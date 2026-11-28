@@ -22,21 +22,30 @@ struct SearchSheet: View {
         @Bindable var mapModel = mapModel
         
         NavigationStack(path: $mapModel.navigationPath) {
-            List(Adventure.search(query: query, in: adventures)) { adventure in
-                Button {
-                    mapModel.select(adventure)
-                    mapModel.navigationPath.append(adventure)
-                } label: {
-                    HStack {
-                        AdventureRow(adventure: adventure, font: .caption.bold())
-                        Spacer()
-                        Image(systemName: "chevron.right")
-                            .font(.footnote.weight(.semibold))
-                            .foregroundStyle(.tertiary)
+            // TODO: Dispable swipe-to-delete when searching on public adventures. 
+            List {
+                ForEach(Adventure.search(query: query, in: adventures)) { adventure in
+                    Button {
+                        mapModel.select(adventure)
+                        mapModel.navigationPath.append(adventure)
+                    } label: {
+                        HStack {
+                            AdventureRow(adventure: adventure, font: .caption.bold())
+                            Spacer()
+                            Image(systemName: "chevron.right")
+                                .font(.footnote.weight(.semibold))
+                                .foregroundStyle(.tertiary)
+                        }
+                        .contentShape(Rectangle()) // Makes the entire row tappable
                     }
-                    .contentShape(Rectangle()) // Makes the entire row tappable
+                    .buttonStyle(.plain)
                 }
-                .buttonStyle(.plain)
+                .onDelete { offsets in
+                    let filtered = Adventure.search(query: query, in: adventures)
+                    for index in offsets {
+                        modelContext.delete(filtered[index])
+                    }
+                }
             }
             .navigationTitle("Search")
             .navigationBarTitleDisplayMode(.inline)
