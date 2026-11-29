@@ -152,7 +152,7 @@ import MapKit
 
     /// Makes `pointLegs` connect each waypoint to the next one in `orderedWaypoints`.
     ///
-    /// A leg that already joins the same two waypoints is kept, along with its transport type and recorded path.
+    /// A leg that already joins the same two waypoints is kept, along with its transport type and travel stats.
     /// Missing legs are created with `defaultTransportType`, and legs that no longer join consecutive waypoints are deleted.
     func rebuildLegs() {
         let ordered = orderedWaypoints

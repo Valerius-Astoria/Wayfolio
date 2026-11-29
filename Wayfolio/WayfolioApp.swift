@@ -12,6 +12,8 @@ import SwiftData
 @main
 struct WayfolioApp: App {
     let modelContainer: ModelContainer
+    
+    @UIApplicationDelegateAdaptor(AppDelegate.self) var delegate
 
     init() {
         let schema = Schema([

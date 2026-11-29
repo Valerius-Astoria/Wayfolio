@@ -26,6 +26,7 @@ struct SearchSheet: View {
             List {
                 ForEach(Adventure.search(query: query, in: adventures)) { adventure in
                     Button {
+                        mapModel.isEditingAdventure = false
                         mapModel.select(adventure)
                         mapModel.navigationPath.append(adventure)
                     } label: {
@@ -59,14 +60,22 @@ struct SearchSheet: View {
             .navigationDestination(for: Waypoint.self) { waypoint in
                 WaypointDetail(waypoint: waypoint)
             }
+            .navigationDestination(for: Clue.self) { clue in
+                ClueDetail(clue: clue)
+            }
             .navigationDestination(for: MKMapItem.self) { item in
                 POIDetailView(item: item)
             }
             .toolbar {
                 ToolbarItem(placement: .automatic) {
                     Button {
-                        modelContext.insert(Adventure(name: "New Adventure", brief: nil, intro: ""))
+                        let adventure = Adventure(name: "New Adventure", brief: nil, intro: "")
+                        modelContext.insert(adventure)
                         try? modelContext.save()
+                        mapModel.select(adventure)
+                        mapModel.isEditingAdventure = true
+                        mapModel.sheetDetent = .large
+                        mapModel.navigationPath.append(adventure)
                     } label: {
                         Image(systemName: "plus")
                     }

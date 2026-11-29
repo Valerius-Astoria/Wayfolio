@@ -25,11 +25,23 @@ class MapModel: NSObject, MKLocalSearchCompleterDelegate {
     var navigationPath = NavigationPath() // Tracks the sheet's navigation stack
     /// Height of the search sheet over the map.
     var sheetDetent: PresentationDetent = .medium
+    /// `AdventureDetail`'s edit mode. Stays on while a route is pushed from the editor.
+    var adventureEditMode: EditMode = .inactive
+    var isEditingAdventure: Bool {
+        get { adventureEditMode.isEditing }
+        set { adventureEditMode = newValue ? .active : .inactive }
+    }
     /// `RouteDetail`'s edit mode. Stays on while a POI is pushed so that page can add a waypoint.
     var routeEditMode: EditMode = .inactive
     var isEditingRoute: Bool {
         get { routeEditMode.isEditing }
         set { routeEditMode = newValue ? .active : .inactive }
+    }
+    /// `ClueDetail`'s edit mode. Turned on when a new clue is added.
+    var clueEditMode: EditMode = .inactive
+    var isEditingClue: Bool {
+        get { clueEditMode.isEditing }
+        set { clueEditMode = newValue ? .active : .inactive }
     }
     /// Skips camera updates when the path is rewritten while a POI page is on screen.
     private var ignoreNextPop = false
@@ -192,15 +204,21 @@ class MapModel: NSObject, MKLocalSearchCompleterDelegate {
             return
         }
         switch newCount {
+        case 3:
+            isEditingClue = false
         case 2:
+            isEditingClue = false
             if let selectedRoute { select(selectedRoute) }
         case 1:
+            isEditingClue = false
             if let selectedAdventure { select(selectedAdventure) }
         default:
             selectedAdventure = nil
             selectedRoute = nil
             selectedWaypoint = nil
+            isEditingAdventure = false
             isEditingRoute = false
+            isEditingClue = false
         }
     }
 
@@ -215,7 +233,7 @@ class MapModel: NSObject, MKLocalSearchCompleterDelegate {
     /// Fills `drawnRoutes` from the current selection's point legs.
     ///
     /// A selected route uses only that route's legs; otherwise every leg of the selected adventure is used.
-    /// Official legs request Apple Maps directions; recorded legs use their stored coordinates.
+    /// Each leg requests Apple Maps directions.
     func loadDirectionsForSelection() async {
         let routes: [Route] = if let selectedRoute {
             [selectedRoute]
@@ -233,11 +251,9 @@ class MapModel: NSObject, MKLocalSearchCompleterDelegate {
         for (index, route) in routes.enumerated() {
             for leg in route.orderedPointlegs {
                 if Task.isCancelled { return }
-                if leg.useCustomRoute {
-                    drawnRoutes[index].customPaths.append(leg.customPolylineCoordinates)
-                } else if let mkRoute = try? await leg.getOfficialDirections() {
+                if let mkRoute = try? await leg.getOfficialDirections() {
                     if Task.isCancelled { return }
-                    drawnRoutes[index].officialPaths.append(mkRoute)
+                    drawnRoutes[index].paths.append(mkRoute)
                 }
             }
         }
@@ -283,6 +299,5 @@ extension MapModel {
 struct DrawnRoute: Identifiable {
     let id: PersistentIdentifier
     let color: Color
-    var officialPaths: [MKRoute] = []
-    var customPaths: [[CLLocationCoordinate2D]] = []
+    var paths: [MKRoute] = []
 }

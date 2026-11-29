@@ -11,8 +11,6 @@ import SwiftData
 /// An adventure's detail page: a header with the cover, name, and size,
 /// followed by its introduction, routes, and notes.
 struct AdventureDetail: View {
-    /// Owned here rather than read from the environment, because this view is the one that sets it.
-    @State private var editMode: EditMode = .inactive
     /// The day whose routes are listed, or `nil` for all days.
     @State private var day: Int?
     /// The days whose routes are hidden under their "Day" subtitle.
@@ -20,11 +18,12 @@ struct AdventureDetail: View {
     
     @Bindable var adventure: Adventure
     @Environment(MapModel.self) var mapModel
-    private var isEditing: Bool { editMode.isEditing }
+    private var isEditing: Bool { mapModel.isEditingAdventure }
     
     @FocusState private var isTextFieldFocused: Bool
 
     var body: some View {
+        @Bindable var mapModel = mapModel
         VStack(alignment: .leading) {
             AdventureRow(adventure: adventure, imageWidth: 84, imageHeight: 112, font: .footnote, isEditing: isEditing)
                 .padding(.horizontal)
@@ -43,6 +42,14 @@ struct AdventureDetail: View {
                             TextField("Intro", text: $adventure.brief.orEmpty, axis: .vertical)
                                 .foregroundStyle(.secondary)
                                 .focused($isTextFieldFocused)
+                        }
+                        HStack {
+                            Text("Days").padding(.trailing, 5)
+                            Stepper(value: dayCountBinding, in: 1...Adventure.maxDays) {
+                                Text("\(adventure.dayCount)")
+                                    .foregroundStyle(.secondary)
+                                    .frame(minWidth: 24, alignment: .leading)
+                            }
                         }
                         HStack {
                             Text("Kind").padding(.trailing, 5)
@@ -87,22 +94,20 @@ struct AdventureDetail: View {
                 }
                 Section {
                     let rows = routeListRows
-                    if isEditing {
-                        ForEach(rows) { row in
-                            routeRow(row)
+                    ForEach(rows) { row in
+                        routeRow(row)
+                    }
+                    .onDelete { offsets in
+                        let doomed = offsets.compactMap { offset -> Route? in
+                            guard rows.indices.contains(offset),
+                                  case .route(let route) = rows[offset] else { return nil }
+                            return route
                         }
-                        .onDelete { offsets in
-                            let doomed = offsets.compactMap { offset -> Route? in
-                                guard rows.indices.contains(offset),
-                                      case .route(let route) = rows[offset] else { return nil }
-                                return route
-                            }
-                            adventure.delete(doomed)
-                        }
-                    } else {
-                        ForEach(rows) { row in
-                            routeRow(row)
-                        }
+                        adventure.delete(doomed)
+                    }
+                    .onMove { source, destination in
+                        guard isEditing else { return }
+                        moveRoutes(from: source, to: destination, in: rows)
                     }
                 } header: {
                     HStack {
@@ -130,9 +135,16 @@ struct AdventureDetail: View {
                         .listRowBackground(Color.clear)
                     }
                     .onDelete(perform: adventure.deleteNotes(at:))
+                    .onMove { source, destination in
+                        guard isEditing else { return }
+                        adventure.moveNotes(from: source, to: destination)
+                    }
                     if isEditing {
                         Button {
-                            adventure.notes.append(Note(icon: Note.Symbol.others.rawValue, body: "New Attention"))
+                            let order = (adventure.notes.map(\.order).max() ?? -1) + 1
+                            adventure.notes.append(
+                                Note(order: order, icon: Note.Symbol.others.rawValue, body: "New Attention")
+                            )
                             try? adventure.modelContext?.save()
                         } label: {
                             AddRow("Add a note")
@@ -148,26 +160,83 @@ struct AdventureDetail: View {
                 EditButton()
             }
         }
-        .environment(\.editMode, $editMode)
+        .environment(\.editMode, $mapModel.adventureEditMode)
+        .onAppear { adventure.ensureDayCountCoversRoutes() }
+        .onChange(of: adventure.dayCount) { _, newCount in
+            if let day, day > newCount { self.day = nil }
+        }
+        .onChange(of: isEditing) { _, editing in
+            if !editing, let day, !occupiedDays.contains(day) {
+                self.day = nil
+            }
+        }
     }
 
-    /// The days that have at least one route, in order.
-    private var days: [Int] {
+    private var dayCountBinding: Binding<Int> {
+        Binding(
+            get: { adventure.dayCount },
+            set: { adventure.setDayCount($0) }
+        )
+    }
+
+    /// Days that currently have at least one route, in order.
+    private var occupiedDays: [Int] {
         Set(adventure.routes.map(\.day)).sorted()
     }
 
-    /// The day picked in `dayPicker`, or every day with routes if it's All Days.
+    /// Every planned day, from 1 through `dayCount`.
+    private var allDays: [Int] {
+        Array(1...max(adventure.dayCount, 1))
+    }
+
+    /// The day picked in `dayPicker`, or every day that should be listed.
     ///
-    /// In edit mode with no routes yet, day 1 is shown so the add-route row can appear.
+    /// Browse mode hides empty days. Edit mode lists every planned day so routes can be moved onto them.
     private var visibleDays: [Int] {
         if let day { return [day] }
-        if days.isEmpty, isEditing { return [1] }
-        return days
+        return isEditing ? allDays : occupiedDays
     }
 
     /// The routes on `day`, sorted by `order`.
     private func routes(on day: Int) -> [Route] {
         adventure.routes(on: day)
+    }
+
+    /// Reorders routes and can move them onto another day, based on where they land among the list rows.
+    private func moveRoutes(from source: IndexSet, to destination: Int, in rows: [RouteListRow]) {
+        var rows = rows
+        let moved = source.sorted().compactMap { index -> Route? in
+            guard rows.indices.contains(index), case .route(let route) = rows[index] else { return nil }
+            return route
+        }
+        guard !moved.isEmpty else { return }
+
+        for index in source.sorted(by: >) {
+            guard rows.indices.contains(index), case .route = rows[index] else { continue }
+            rows.remove(at: index)
+        }
+        let insertion = min(destination - source.count(where: { $0 < destination }), rows.count)
+        rows.insert(contentsOf: moved.map(RouteListRow.route), at: insertion)
+
+        var currentDay = visibleDays.first ?? 1
+        var nextOrder: [Int: Int] = [:]
+        for row in rows {
+            switch row {
+            case .header(let dayNumber):
+                currentDay = dayNumber
+            case .route(let route):
+                route.day = currentDay
+                let order = nextOrder[currentDay, default: 0]
+                route.order = order
+                nextOrder[currentDay] = order + 1
+            case .add:
+                break
+            }
+        }
+        for route in moved {
+            collapsedDays.remove(route.day)
+        }
+        try? adventure.modelContext?.save()
     }
 
     /// Headers, routes, and add rows for the Routes section, in list order.
@@ -197,6 +266,7 @@ struct AdventureDetail: View {
             } else {
                 Button {
                     mapModel.select(route)
+                    mapModel.isEditingRoute = false
                     mapModel.navigationPath.append(route)
                 } label: {
                     RouteRow(route: route)
@@ -206,9 +276,11 @@ struct AdventureDetail: View {
             }
         case .add(let dayNumber):
             Button {
-                withAnimation {
-                    adventure.addRoute(on: dayNumber)
-                }
+                let route = adventure.addRoute(on: dayNumber)
+                mapModel.select(route)
+                mapModel.isEditingRoute = true
+                mapModel.sheetDetent = .large
+                mapModel.navigationPath.append(route)
             } label: {
                 AddRow("Add a route")
             }
@@ -251,7 +323,7 @@ struct AdventureDetail: View {
         Menu {
             Picker("Day", selection: $day) {
                 Text("All Days").tag(Int?.none)
-                ForEach(days, id: \.self) { day in
+                ForEach(isEditing ? allDays : occupiedDays, id: \.self) { day in
                     Text("Day \(day)").tag(Int?.some(day))
                 }
             }

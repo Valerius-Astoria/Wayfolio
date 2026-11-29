@@ -14,6 +14,7 @@ struct WaypointDetail: View {
     @FocusState private var isTextFieldFocused: Bool
     
     @Bindable var waypoint: Waypoint
+    @Environment(MapModel.self) var mapModel
     private var isEditing: Bool { editMode.isEditing }
     
     var body: some View {
@@ -84,19 +85,32 @@ struct WaypointDetail: View {
                         if isEditing {
                             clueEditor(clue)
                         } else {
-                            NavigationLink {
-                                ClueDetail(clue: clue)
+                            Button {
+                                mapModel.isEditingClue = false
+                                mapModel.navigationPath.append(clue)
                             } label: {
-                                clueRow(clue)
+                                HStack {
+                                    clueRow(clue)
+                                    Spacer()
+                                    Image(systemName: "chevron.right")
+                                        .font(.footnote.weight(.semibold))
+                                        .foregroundStyle(.tertiary)
+                                }
                             }
+                            .buttonStyle(.plain)
                         }
                     }
                     .onDelete(perform: waypoint.deleteClues(at:))
+                    .onMove { source, destination in
+                        guard isEditing else { return }
+                        waypoint.moveClues(from: source, to: destination)
+                    }
                     if isEditing {
                         Button {
-                            withAnimation {
-                                waypoint.addClue()
-                            }
+                            let clue = waypoint.addClue()
+                            mapModel.isEditingClue = true
+                            mapModel.sheetDetent = .large
+                            mapModel.navigationPath.append(clue)
                         } label: {
                             AddRow("Add a clue")
                         }
@@ -243,4 +257,5 @@ struct WaypointDetail: View {
     NavigationStack {
         WaypointDetail(waypoint: Adventure.sampleData.first!.routes.first!.waypoints.first!)
     }
+    .environment(MapModel())
 }

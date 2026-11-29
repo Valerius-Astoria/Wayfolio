@@ -14,11 +14,10 @@ import CoreLocation
     var name: String
     var brief: String?
     var intro: String
+    // TODO: Implement status changing and checking later. 
     var status: Status
     
     var notes: [Note] = []
-    /// The path the user actually walked, recorded by `track(maxAccuracy:minimumDistance:)`.
-    var trace: [RouteCoordinate] = []
     /// The categories the adventure belongs to, shown as icons. See `AdventureType.label`.
     var types: [AdventureType] = []
 
@@ -28,19 +27,26 @@ import CoreLocation
     /// The routes that make up the adventure, usually one per day. Deleting the adventure deletes them too.
     @Relationship(deleteRule: .cascade, inverse: \Route.adventure)
     var routes: [Route] = []
+    /// How many days the adventure spans. Between 1 and `maxDays`.
+    var dayCount: Int = 1
+
+    /// The longest an adventure can last.
+    static let maxDays = 7
 
     init(name: String,
          brief: String?,
          intro: String,
          types: [AdventureType] = [],
          status: Status = .notStarted,
-         image: Data? = nil) {
+         image: Data? = nil,
+         dayCount: Int = 1) {
         self.name = name
         self.brief = brief
         self.intro = intro
         self.status = status
         self.types = types
         self.image = image
+        self.dayCount = min(Self.maxDays, max(1, dayCount))
     }
     
     /// Every waypoint's location across all routes, for framing the map.
@@ -66,35 +72,24 @@ import CoreLocation
         routes.reduce(0) { $0 + $1.waypoints.count }
     }
 
-    /// The number of days the adventure lasts, taken from the highest `day` among its routes.
-    ///
-    /// `0` if there are no routes.
-    var dayCount: Int {
-        routes.map(\.day).max() ?? 0
-    }
-
-    // MARK: Custom map items
-    // Trace-recording UI is forthcoming. `trace` already persists with the adventure.
-
-    /// Tracks the user's location during the adventure and appends each point to `trace`.
-    ///
-    /// Runs until the surrounding `Task` is cancelled. Existing `trace` points are kept,
-    /// so tracking can be stopped and resumed (for example across days).
-    /// - Parameters:
-    ///   - maxAccuracy: Location fixes less accurate than this (in meters) are ignored.
-    ///   - minimumDistance: Points closer than this (in meters) to the previous one are ignored.
-    /// - Throws: `LocationError.permissionDenied` if the user denies location access.
-    @MainActor
-    func track(maxAccuracy: CLLocationAccuracy = 50, minimumDistance: CLLocationDistance = 10) async throws {
-        for try await location in LocationTracker.updates(maxAccuracy: maxAccuracy,
-                                                          minimumDistance: minimumDistance) {
-            trace.append(RouteCoordinate(location.coordinate))
-        }
-    }
-    
     func deleteNotes(at offsets: IndexSet) {
         notes.remove(atOffsets: offsets)
+        renumberNotes()
         try? modelContext?.save()
+    }
+
+    /// Reorders notes and rewrites each note's `order` (0-based).
+    func moveNotes(from source: IndexSet, to destination: Int) {
+        notes.move(fromOffsets: source, toOffset: destination)
+        renumberNotes()
+        try? modelContext?.save()
+    }
+
+    /// Sets each note's `order` to its current index in `notes`.
+    private func renumberNotes() {
+        for index in notes.indices {
+            notes[index].order = index
+        }
     }
 
     /// The routes on `day`, sorted by `order`.
@@ -103,11 +98,40 @@ import CoreLocation
             .sorted { $0.order < $1.order }
     }
 
+    /// Raises `dayCount` if existing routes sit on a later day (for stores created before `dayCount` was stored).
+    func ensureDayCountCoversRoutes() {
+        let occupied = min(Self.maxDays, routes.map(\.day).max() ?? 0)
+        let needed = min(Self.maxDays, max(dayCount, occupied, 1))
+        guard dayCount != needed else { return }
+        dayCount = needed
+        try? modelContext?.save()
+    }
+
+    /// Sets `dayCount` to `count`, clamped to 1...`maxDays`.
+    ///
+    /// Routes past the new last day are moved onto that day.
+    func setDayCount(_ count: Int) {
+        let newCount = min(Self.maxDays, max(1, count))
+        guard newCount != dayCount else { return }
+        if newCount < dayCount {
+            var nextOrder = (routes(on: newCount).map(\.order).max() ?? -1) + 1
+            for route in orderedRoutes where route.day > newCount {
+                route.day = newCount
+                route.order = nextOrder
+                nextOrder += 1
+            }
+        }
+        dayCount = newCount
+        try? modelContext?.save()
+    }
+
     /// Adds an empty route at the end of `day`. No waypoints are created.
     ///
     /// Appends to `routes` so the list updates immediately. Linking only through
     /// `Route`'s `adventure` inverse is not observed until SwiftData autosaves.
-    func addRoute(on day: Int) {
+    @discardableResult
+    func addRoute(on day: Int) -> Route {
+        let day = min(max(1, day), max(dayCount, 1))
         let existing = routes(on: day)
         let route = Route(
             name: "New Route",
@@ -122,6 +146,16 @@ import CoreLocation
         } else {
             routes.append(route)
         }
+        try? modelContext?.save()
+        return route
+    }
+
+    /// Moves `route` to `day`, placing it after any routes already on that day.
+    func move(_ route: Route, toDay day: Int) {
+        guard (1...dayCount).contains(day), route.day != day else { return }
+        let destinationOrder = (routes(on: day).map(\.order).max() ?? -1) + 1
+        route.day = day
+        route.order = destinationOrder
         try? modelContext?.save()
     }
     
@@ -171,6 +205,8 @@ import CoreLocation
 /// A short tip attached to an adventure.
 struct Note: Codable, Identifiable {
     var id: UUID = UUID()
+    /// Position in the adventure's notes list. Starts at 0.
+    var order: Int = 0
 
     /// An SF Symbol name. See `Symbol`.
     var icon: String

@@ -57,7 +57,7 @@ struct RouteDetail: View {
         }
         .task(id: waypointGraphID) {
             route.rebuildLegs()
-            for pointLeg in route.orderedPointlegs where pointLeg.distance == nil && !pointLeg.useCustomRoute {
+            for pointLeg in route.orderedPointlegs where pointLeg.distance == nil {
                 if Task.isCancelled { return }
                 _ = try? await pointLeg.getOfficialDirections()
             }
@@ -97,6 +97,28 @@ private struct RouteDetailList: View {
                     TextField("Intro", text: $route.brief.orEmpty, axis: .vertical)
                         .foregroundStyle(.secondary)
                         .focused($isTextFieldFocused)
+                }
+                HStack {
+                    Text("Day").padding(.trailing, 5)
+                    Picker("Day", selection: dayBinding) {
+                        ForEach(1...max(route.adventure.dayCount, 1), id: \.self) { number in
+                            Text("Day \(number)").tag(number)
+                        }
+                    }
+                    .labelsHidden()
+                    .pickerStyle(.menu)
+                }
+                HStack {
+                    Text("Transport").padding(.trailing, 5)
+                    Picker("Transport", selection: $route.defaultTransportType) {
+                        ForEach(TransportType.allCases, id: \.self) { type in
+                            Label(type.label.name, systemImage: type.label.icon)
+                                .tag(type)
+                        }
+                    }
+                    .labelsHidden()
+                    .pickerStyle(.menu)
+                    .font(.caption)
                 }
             }
             if !isPlaceSearchPresented, isEditing || route.intro != nil {
@@ -143,6 +165,13 @@ private struct RouteDetailList: View {
         }
         .listStyle(.plain)
         .environment(\.defaultMinListRowHeight, 0)
+    }
+
+    private var dayBinding: Binding<Int> {
+        Binding(
+            get: { route.day },
+            set: { route.adventure.move(route, toDay: $0) }
+        )
     }
 }
 
@@ -249,15 +278,13 @@ struct Timeline: View {
             .frame(width: 2, height: 14)
     }
 
-    /// A binding to `leg`'s transport type that fetches new directions when it changes,
-    /// unless the leg uses a recorded path.
+    /// A binding to `leg`'s transport type that fetches new directions when it changes.
     private func transportType(of leg: PointLeg) -> Binding<TransportType> {
         Binding(
             get: { leg.transportType },
             set: { newType in
                 guard newType != leg.transportType else { return }
                 leg.transportType = newType
-                guard !leg.useCustomRoute else { return }
                 Task { _ = try? await leg.getOfficialDirections() }
             }
         )

@@ -10,7 +10,7 @@ import PhotosUI
 
 struct ClueDetail: View {
     @Bindable var clue: Clue
-    @State private var editMode: EditMode = .inactive
+    @Environment(MapModel.self) var mapModel
 
     @State private var selectedPhoto: PhotosPickerItem?
     @State private var referencePhoto: PhotosPickerItem?
@@ -30,7 +30,7 @@ struct ClueDetail: View {
     @FocusState private var isTextFieldFocused: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private var isEditing: Bool { editMode.isEditing }
+    private var isEditing: Bool { mapModel.isEditingClue }
 
     init(clue: Clue) {
         self.clue = clue
@@ -38,6 +38,7 @@ struct ClueDetail: View {
     }
 
     var body: some View {
+        @Bindable var mapModel = mapModel
         List {
             if isEditing {
                 Section {
@@ -52,6 +53,11 @@ struct ClueDetail: View {
                         TextField("Brief", text: $clue.brief.orEmpty, axis: .vertical)
                             .foregroundStyle(.secondary)
                             .focused($isTextFieldFocused)
+                    }
+                    HStack {
+                        Text("Icon").padding(.trailing, 5)
+                        IconMenu(selection: $clue.icon, choices: Clue.Symbol.allCases)
+                            .foregroundStyle(.blue)
                     }
                 }
             }
@@ -108,15 +114,15 @@ struct ClueDetail: View {
         .toolbar {
             EditButton()
         }
-        .environment(\.editMode, $editMode)
-        .onChange(of: editMode) { wasEditing, isEditing in
+        .environment(\.editMode, $mapModel.clueEditMode)
+        .onChange(of: mapModel.clueEditMode) { wasEditing, isEditing in
             guard wasEditing.isEditing, !isEditing.isEditing else { return }
             guard let question = clue.question, !question.isFilled else {
                 questionEditorError = nil
                 answerEditorError = nil
                 return
             }
-            editMode = .active
+            mapModel.clueEditMode = .active
             showQuestionEditorErrors()
         }
         .onChange(of: referencePhoto) { _, item in
@@ -545,16 +551,19 @@ struct ClueDetail: View {
     NavigationStack {
         ClueDetail(clue: Adventure.sampleData.first!.routes.first!.orderedWaypoints[1].clues.first { $0.order == 0 }!)
     }
+    .environment(MapModel())
 }
 
 #Preview("All Conditions") {
     NavigationStack {
         ClueDetail(clue: Adventure.sampleData.first!.routes.first!.orderedWaypoints[1].clues.first { $0.order == 2 }!)
     }
+    .environment(MapModel())
 }
 
 #Preview("No Conditions") {
     NavigationStack {
         ClueDetail(clue: Adventure.sampleData.first!.routes.first { $0.day == 1 }!.orderedWaypoints[0].clues.first { $0.order == 0 }!)
     }
+    .environment(MapModel())
 }

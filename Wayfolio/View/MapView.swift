@@ -38,15 +38,9 @@ struct MapView: View {
                 }
                 // Display routes.
                 ForEach(mapModel.drawnRoutes) { drawn in
-                    ForEach(drawn.officialPaths, id: \.self) { path in
+                    ForEach(drawn.paths, id: \.self) { path in
                         MapPolyline(path)
                             .stroke(drawn.color, lineWidth: 5)
-                    }
-                    ForEach(Array(drawn.customPaths.enumerated()), id: \.offset) { _, coordinates in
-                        if coordinates.count >= 2 {
-                            MapPolyline(coordinates: coordinates)
-                                .stroke(drawn.color, lineWidth: 5)
-                        }
                     }
                 }
             }

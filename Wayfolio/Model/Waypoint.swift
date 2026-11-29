@@ -112,7 +112,8 @@ import SwiftData
     }
 
     /// Adds an empty clue at the end of the list.
-    func addClue() {
+    @discardableResult
+    func addClue() -> Clue {
         let clue = Clue(
             clueName: "New Clue",
             detail: "",
@@ -125,6 +126,7 @@ import SwiftData
             clues.append(clue)
         }
         try? modelContext?.save()
+        return clue
     }
 
     func deleteClues(at offsets: IndexSet) {
@@ -133,7 +135,31 @@ import SwiftData
         for clue in doomed {
             modelContext?.delete(clue)
         }
+        renumberClues()
         try? modelContext?.save()
+    }
+
+    /// Reorders clues in `orderedClues` and rewrites each clue's `order` (0-based).
+    func moveClues(from source: IndexSet, to destination: Int) {
+        var ordered = orderedClues
+        let moved = source.sorted().map { ordered[$0] }
+        for index in source.sorted(by: >) {
+            ordered.remove(at: index)
+        }
+        let insertion = min(destination - source.count(where: { $0 < destination }), ordered.count)
+        ordered.insert(contentsOf: moved, at: insertion)
+        for (index, clue) in ordered.enumerated() {
+            clue.order = index
+        }
+        clues = ordered
+        try? modelContext?.save()
+    }
+
+    /// Sets each remaining clue's `order` to its index in `orderedClues`.
+    private func renumberClues() {
+        for (index, clue) in orderedClues.enumerated() {
+            clue.order = index
+        }
     }
 
     // MARK: - GET MKMapItem
