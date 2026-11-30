@@ -25,6 +25,8 @@ class MapModel: NSObject, MKLocalSearchCompleterDelegate {
     var navigationPath = NavigationPath() // Tracks the sheet's navigation stack
     /// Height of the search sheet over the map.
     var sheetDetent: PresentationDetent = .medium
+    /// Live height of the presented sheet, updated while the user drags.
+    var sheetHeight: CGFloat = 0
     /// `AdventureDetail`'s edit mode. Stays on while a route is pushed from the editor.
     var adventureEditMode: EditMode = .inactive
     var isEditingAdventure: Bool {

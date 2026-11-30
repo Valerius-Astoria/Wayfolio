@@ -19,6 +19,8 @@ struct MapView: View {
     var body: some View {
         GeometryReader { proxy in
             @Bindable var mapModel = mapModel
+            let maxPadding = proxy.size.height * 0.5
+            let sheetPadding = mapModel.sheetHeight > 0 ? mapModel.sheetHeight : maxPadding
             Map(position: $mapModel.cameraPosition, selection: $selection) {
                 // Display user location.
                 UserAnnotation()
@@ -47,9 +49,9 @@ struct MapView: View {
             .task(id: mapModel.directionsFingerprint) {
                 await mapModel.loadDirectionsForSelection()
             }
-            // Shifts the camera's center point, legal label, and controls up into the visible area
-            .safeAreaPadding(.bottom, bottomPadding(for: proxy.size.height))
-            .animation(.easeInOut(duration: 0.25), value: mapModel.sheetDetent)
+            // Shifts the camera, legal label, and controls into the area not covered by the sheet.
+            // Uses the sheet's live height so the map fills in while dragging, not after the detent snaps.
+            .safeAreaPadding(.bottom, min(sheetPadding, maxPadding))
             .mapControls {
                 MapUserLocationButton()
             }
@@ -82,19 +84,7 @@ struct MapView: View {
                 mapModel.handleNavigationPop(from: oldCount, to: newCount)
             }
         }
-    }
-
-    /// Matches the sheet's visible height so the camera stays centered in the uncovered portion.
-    private func bottomPadding(for totalHeight: CGFloat) -> CGFloat {
-        switch mapModel.sheetDetent {
-        case .fraction(0.15):
-            return totalHeight * 0.15
-        case .medium:
-            return totalHeight * 0.5
-        default:
-            // When .large is active, keep the .medium offset so the camera doesn't jump wildly
-            return totalHeight * 0.5
-        }
+        .ignoresSafeArea()
     }
 }
 
