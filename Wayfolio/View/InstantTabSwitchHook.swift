@@ -12,9 +12,10 @@ import UIKit
 struct InstantTabSwitchHook<Tab: Hashable>: UIViewRepresentable {
     @Binding var selection: Tab
     var tabs: [Tab]
+    var isTabBarHidden: Bool = false
 
     func makeCoordinator() -> Coordinator {
-        Coordinator(selection: $selection, tabs: tabs)
+        Coordinator(selection: $selection, tabs: tabs, isTabBarHidden: isTabBarHidden)
     }
 
     func makeUIView(context: Context) -> ProbeView {
@@ -30,27 +31,40 @@ struct InstantTabSwitchHook<Tab: Hashable>: UIViewRepresentable {
     func updateUIView(_ uiView: ProbeView, context: Context) {
         context.coordinator.selection = $selection
         context.coordinator.tabs = tabs
+        context.coordinator.isTabBarHidden = isTabBarHidden
         uiView.onAttached = { [coordinator = context.coordinator] probe in
             coordinator.attach(from: probe)
         }
         context.coordinator.attach(from: uiView)
+        context.coordinator.applyTabBarVisibility()
     }
 
     final class Coordinator: NSObject, UITabBarControllerDelegate {
         var selection: Binding<Tab>
         var tabs: [Tab]
+        var isTabBarHidden: Bool
+        private weak var tabBarController: UITabBarController?
         private var isApplying = false
 
-        init(selection: Binding<Tab>, tabs: [Tab]) {
+        init(selection: Binding<Tab>, tabs: [Tab], isTabBarHidden: Bool) {
             self.selection = selection
             self.tabs = tabs
+            self.isTabBarHidden = isTabBarHidden
         }
 
         func attach(from view: UIView) {
             DispatchQueue.main.async { [weak self] in
                 guard let self, let tabBarController = view.nearestTabBarController() else { return }
+                self.tabBarController = tabBarController
                 tabBarController.delegate = self
+                self.applyTabBarVisibility(in: tabBarController)
             }
+        }
+
+        func applyTabBarVisibility(in tabBarController: UITabBarController? = nil) {
+            let controller = tabBarController ?? self.tabBarController
+            guard let controller, controller.isTabBarHidden != isTabBarHidden else { return }
+            controller.setTabBarHidden(isTabBarHidden, animated: false)
         }
 
         func tabBarController(_ tabBarController: UITabBarController, shouldSelectTab tab: UITab) -> Bool {

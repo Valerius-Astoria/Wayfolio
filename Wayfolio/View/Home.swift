@@ -31,7 +31,11 @@ struct Home: View {
                         SearchSheet()
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
                             .background {
-                                InstantTabSwitchHook(selection: $selectedTab, tabs: [.map, .user])
+                                InstantTabSwitchHook(
+                                    selection: $selectedTab,
+                                    tabs: [.map, .user],
+                                    isTabBarHidden: !isTabPresented
+                                )
                             }
                     }
 
@@ -45,11 +49,14 @@ struct Home: View {
                         }
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .background {
-                            InstantTabSwitchHook(selection: $selectedTab, tabs: [.map, .user])
+                            InstantTabSwitchHook(
+                                selection: $selectedTab,
+                                tabs: [.map, .user],
+                                isTabBarHidden: !isTabPresented
+                            )
                         }
                     }
                 }
-                .toolbarVisibility(isTabPresented ? .visible : .hidden, for: .tabBar)
                 .transaction(value: selectedTab) { transaction in
                     transaction.disablesAnimations = true
                 }
