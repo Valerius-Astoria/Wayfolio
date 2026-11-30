@@ -8,26 +8,51 @@
 import SwiftUI
 import SwiftData
 
+private enum HomeTab: Hashable {
+    case map
+    case user
+}
+
 struct Home: View {
     @Bindable var mapModel: MapModel
+    @Query private var users: [User]
+    @Environment(\.modelContext) private var modelContext
     @State private var isSheetPresented = true
     @State private var isTabPresented = true
+    @State private var selectedTab: HomeTab = .map
 
     var body: some View {
         MapView()
             .environment(mapModel)
             .sheet(isPresented: $isSheetPresented) {
-                TabView {
-                    Tab("Map", systemImage: "map") {
+                TabView(selection: $selectedTab.animation(nil)) {
+                    Tab("Map", systemImage: "map", value: .map) {
                         SearchSheet()
-                            .toolbarVisibility(isTabPresented ? .visible : .hidden, for: .tabBar)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                            .background {
+                                InstantTabSwitchHook(selection: $selectedTab, tabs: [.map, .user])
+                            }
                     }
 
-                    Tab("User", systemImage: "person.fill") {
-                        Text("User Detail")
-                            .toolbarVisibility(isTabPresented ? .visible : .hidden, for: .tabBar)
+                    Tab("User", systemImage: "person.fill", value: .user) {
+                        Group {
+                            if let user = users.first {
+                                UserView(user: user)
+                            } else {
+                                ProgressView()
+                            }
+                        }
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .background {
+                            InstantTabSwitchHook(selection: $selectedTab, tabs: [.map, .user])
+                        }
                     }
                 }
+                .toolbarVisibility(isTabPresented ? .visible : .hidden, for: .tabBar)
+                .transaction(value: selectedTab) { transaction in
+                    transaction.disablesAnimations = true
+                }
+                .geometryGroup()
                 .onGeometryChange(for: CGFloat.self) { proxy in
                     proxy.size.height
                 } action: { height in
@@ -45,6 +70,7 @@ struct Home: View {
                     isTabPresented = newValue != .fraction(0.15)
                 }
             }
+            .onAppear { _ = User.ensureLocal(in: modelContext) }
     }
 }
 

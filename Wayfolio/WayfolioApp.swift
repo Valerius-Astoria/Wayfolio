@@ -22,6 +22,7 @@ struct WayfolioApp: App {
             Clue.self,
             PointLeg.self,
             Route.self,
+            User.self,
             Waypoint.self
         ])
         let storeURL = URL.applicationSupportDirectory.appending(path: "Wayfolio.store")
@@ -47,11 +48,10 @@ struct WayfolioApp: App {
 
     /// Inserts the sample adventure the first time the on-disk store is empty.
     private static func seedIfEmpty(_ context: ModelContext) {
+        let owner = User.ensureLocal(in: context)
         let count = (try? context.fetchCount(FetchDescriptor<Adventure>())) ?? 0
         guard count == 0 else { return }
-        for adventure in Adventure.sampleData {
-            context.insert(adventure)
-        }
+        context.insert(Adventure.createSampleAdventure(owner: owner))
         try? context.save()
     }
 }

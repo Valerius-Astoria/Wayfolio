@@ -27,6 +27,7 @@ import CoreLocation
     /// The routes that make up the adventure, usually one per day. Deleting the adventure deletes them too.
     @Relationship(deleteRule: .cascade, inverse: \Route.adventure)
     var routes: [Route] = []
+    var owner: User
     /// How many days the adventure spans. Between 1 and `maxDays`.
     var dayCount: Int = 1
 
@@ -39,7 +40,8 @@ import CoreLocation
          types: [AdventureType] = [],
          status: Status = .notStarted,
          image: Data? = nil,
-         dayCount: Int = 1) {
+         dayCount: Int = 1,
+         owner: User) {
         self.name = name
         self.brief = brief
         self.intro = intro
@@ -47,6 +49,7 @@ import CoreLocation
         self.types = types
         self.image = image
         self.dayCount = min(Self.maxDays, max(1, dayCount))
+        self.owner = owner
     }
     
     /// Every waypoint's location across all routes, for framing the map.
@@ -199,6 +202,106 @@ import CoreLocation
         if brief?.localizedStandardContains(query) == true { return 1 }
         if intro.localizedStandardContains(query) { return 2 }
         return nil
+    }
+
+    // MARK: - Copying
+
+    /// A new adventure owned by `owner`, with the same routes, waypoints, legs, and clues.
+    /// Checked progress is reset so the copy starts unplayed.
+    func copied(for owner: User) -> Adventure {
+        let copy = Adventure(
+            name: name,
+            brief: brief,
+            intro: intro,
+            types: types,
+            status: .notStarted,
+            image: image,
+            dayCount: dayCount,
+            owner: owner
+        )
+        copy.notes = notes.map { Note(order: $0.order, icon: $0.icon, body: $0.body) }
+
+        var copiedRoutes: [Route] = []
+        for route in orderedRoutes {
+            let routeCopy = Route(
+                name: route.name,
+                brief: route.brief,
+                intro: route.intro,
+                on: route.day,
+                order: route.order,
+                in: copy,
+                defaultTransportType: route.defaultTransportType
+            )
+
+            var waypointByID: [PersistentIdentifier: Waypoint] = [:]
+            var copiedWaypoints: [Waypoint] = []
+            for waypoint in route.orderedWaypoints {
+                let waypointCopy = Waypoint(
+                    name: waypoint.name,
+                    icon: waypoint.icon,
+                    intro: waypoint.intro ?? "",
+                    schedule: waypoint.schedule,
+                    latitude: waypoint.latitude,
+                    longitude: waypoint.longitude,
+                    phoneNumber: waypoint.phoneNumber,
+                    fullAddress: waypoint.fullAddress,
+                    shortAddress: waypoint.shortAddress,
+                    url: waypoint.url,
+                    order: waypoint.order,
+                    route: routeCopy
+                )
+                waypointCopy.poiIdentifier = waypoint.poiIdentifier
+                waypointCopy.hours = waypoint.hours
+                if var location = waypoint.location {
+                    location.isChecked = false
+                    waypointCopy.location = location
+                }
+
+                waypointCopy.clues = waypoint.orderedClues.map { clue in
+                    var location = clue.location
+                    location?.isChecked = false
+                    var photo = clue.photo
+                    photo?.isChecked = false
+                    var question = clue.question
+                    question?.isChecked = false
+                    question?.response = nil
+                    return Clue(
+                        clueName: clue.name,
+                        brief: clue.brief,
+                        detail: clue.detail,
+                        icon: clue.icon,
+                        location: location,
+                        photo: photo,
+                        question: question,
+                        waypoint: waypointCopy,
+                        order: clue.order
+                    )
+                }
+
+                waypointByID[waypoint.persistentModelID] = waypointCopy
+                copiedWaypoints.append(waypointCopy)
+            }
+            routeCopy.waypoints = copiedWaypoints
+
+            routeCopy.pointLegs = route.orderedPointlegs.compactMap { leg in
+                guard let start = waypointByID[leg.startingPoint.persistentModelID],
+                      let end = waypointByID[leg.endPoint.persistentModelID] else { return nil }
+                let legCopy = PointLeg(
+                    startingPoint: start,
+                    endPoint: end,
+                    transportType: leg.transportType,
+                    order: leg.order,
+                    route: routeCopy
+                )
+                legCopy.expectedTravelTime = leg.expectedTravelTime
+                legCopy.distance = leg.distance
+                return legCopy
+            }
+
+            copiedRoutes.append(routeCopy)
+        }
+        copy.routes = copiedRoutes
+        return copy
     }
 }
 

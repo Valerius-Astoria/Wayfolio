@@ -29,6 +29,7 @@ class SampleData {
             Clue.self,
             PointLeg.self,
             Route.self,
+            User.self,
             Waypoint.self
         ])
         let modelConfiguration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
@@ -43,9 +44,8 @@ class SampleData {
     }
 
     private func insertSampleData() {
-        for adventure in Adventure.sampleData {
-            context.insert(adventure)
-        }
+        let owner = User.ensureLocal(in: context)
+        context.insert(Adventure.createSampleAdventure(owner: owner))
     }
 }
 
@@ -56,14 +56,15 @@ extension Adventure {
     ///
     /// The adventure isn't inserted into any context, so it's only suitable for previews
     /// that don't need SwiftData queries.
-    static func createSampleAdventure() -> Adventure {
+    static func createSampleAdventure(owner: User = .sample) -> Adventure {
         let sample = Adventure(
             name: "达芬奇密码",
             brief: "An adventure we all like, an adventure we all admire.",
             intro: "This is a really cool adventure that brings you back to the late century. During this adventure, you'll visit the village that only exists in your imagination, rivers as clear as crystal, and statues so vivid that you doubt if they are real.",
             types: [.pilgrimage, .cityWalk],
             image: UIImage(imageLiteralResourceName: "davinci_code").jpegData(compressionQuality: 0.8),
-            dayCount: 2
+            dayCount: 2,
+            owner: owner
         )
         sample.notes = [
             Note(order: 0, icon: "bus", body: "Remember to take buses as you can, taxies are expensive"),

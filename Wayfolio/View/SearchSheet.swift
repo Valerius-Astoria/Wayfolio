@@ -8,7 +8,6 @@
 import SwiftUI
 import PhotosUI
 import SwiftData
-import MapKit
 
 /// Lists all adventures and filters them as the user types. See `Adventure.search(query:in:)`.
 struct SearchSheet: View {
@@ -22,7 +21,6 @@ struct SearchSheet: View {
         @Bindable var mapModel = mapModel
         
         NavigationStack(path: $mapModel.navigationPath) {
-            // TODO: Dispable swipe-to-delete when searching on public adventures. 
             List {
                 ForEach(Adventure.search(query: query, in: adventures)) { adventure in
                     Button {
@@ -37,51 +35,57 @@ struct SearchSheet: View {
                                 .font(.footnote.weight(.semibold))
                                 .foregroundStyle(.tertiary)
                         }
-                        .contentShape(Rectangle()) // Makes the entire row tappable
+                        .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                }
-                .onDelete { offsets in
-                    let filtered = Adventure.search(query: query, in: adventures)
-                    for index in offsets {
-                        modelContext.delete(filtered[index])
+                    .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                        Button {
+                            addCopy(of: adventure)
+                        } label: {
+                            Label("Add", systemImage: "plus")
+                        }
+                        .tint(.green.opacity(0.8))
                     }
                 }
             }
             .navigationTitle("Search")
             .navigationBarTitleDisplayMode(.inline)
+            .toolbarBackgroundVisibility(.visible, for: .navigationBar)
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search adventures")
-            .navigationDestination(for: Adventure.self) { adventure in
-                AdventureDetail(adventure: adventure)
-            }
-            .navigationDestination(for: Route.self) { route in
-                RouteDetail(route: route)
-            }
-            .navigationDestination(for: Waypoint.self) { waypoint in
-                WaypointDetail(waypoint: waypoint)
-            }
-            .navigationDestination(for: Clue.self) { clue in
-                ClueDetail(clue: clue)
-            }
-            .navigationDestination(for: MKMapItem.self) { item in
-                POIDetailView(item: item)
-            }
+            .mapSheetDestinations()
             .toolbar {
                 ToolbarItem(placement: .automatic) {
                     Button {
-                        let adventure = Adventure(name: "New Adventure", brief: nil, intro: "")
+                        let adventure = Adventure(
+                            name: "New Adventure",
+                            brief: nil,
+                            intro: "",
+                            owner: User.ensureLocal(in: modelContext)
+                        )
                         modelContext.insert(adventure)
                         try? modelContext.save()
                         mapModel.select(adventure)
                         mapModel.isEditingAdventure = true
                         mapModel.sheetDetent = .large
                         mapModel.navigationPath.append(adventure)
+                        mapModel.beginDraft(adventure, depth: mapModel.navigationPath.count, stack: .map)
                     } label: {
                         Image(systemName: "plus")
                     }
                 }
             }
         }
+        .environment(\.sheetPath, $mapModel.navigationPath)
+        .environment(\.sheetStack, .map)
+        .onChange(of: mapModel.navigationPath.count) { oldCount, newCount in
+            guard newCount < oldCount else { return }
+            mapModel.discardDrafts(in: .map, deeperThan: newCount, in: modelContext)
+        }
+    }
+
+    /// Copies `adventure` onto the local user so it can be edited independently.
+    private func addCopy(of adventure: Adventure) {
+        User.ensureLocal(in: modelContext).add(adventure)
     }
 }
 

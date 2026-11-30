@@ -34,7 +34,11 @@ struct RouteDetail: View {
         .navigationTitle(route.name)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            EditButton()
+            if mapModel.isDraft(route) && isEditing {
+                Button("Done", action: submitDraft)
+            } else {
+                EditButton()
+            }
         }
         .environment(\.editMode, $mapModel.routeEditMode)
         .onChange(of: placeQuery) { _, query in
@@ -62,6 +66,12 @@ struct RouteDetail: View {
                 _ = try? await pointLeg.getOfficialDirections()
             }
         }
+    }
+
+    private func submitDraft() {
+        mapModel.commitDraft(route)
+        mapModel.isEditingRoute = false
+        try? route.modelContext?.save()
     }
 
     /// Waypoint identity, visit order, and coordinates — any change means the legs are stale.

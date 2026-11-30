@@ -84,7 +84,7 @@ struct MapView: View {
                 mapModel.handleNavigationPop(from: oldCount, to: newCount)
             }
         }
-        .ignoresSafeArea()
+//        .ignoresSafeArea()
     }
 }
 

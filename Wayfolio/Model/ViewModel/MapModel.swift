@@ -47,6 +47,8 @@ class MapModel: NSObject, MKLocalSearchCompleterDelegate {
     }
     /// Skips camera updates when the path is rewritten while a POI page is on screen.
     private var ignoreNextPop = false
+    /// New adventures and routes that have not been submitted with Done.
+    private var drafts: [NavigationDraft] = []
 
     /// The map area currently on screen, used to rank place-search results.
     var visibleRegion: MKCoordinateRegion = .beijing
@@ -232,6 +234,57 @@ class MapModel: NSObject, MKLocalSearchCompleterDelegate {
         return Self.routeColors[index % Self.routeColors.count]
     }
 
+    // MARK: - Drafts
+
+    /// Remembers a newly created adventure or route until Done, or until the user pops it.
+    func beginDraft(_ model: some PersistentModel, depth: Int, stack: SheetStack) {
+        drafts.removeAll { $0.id == model.persistentModelID }
+        drafts.append(NavigationDraft(id: model.persistentModelID, depth: depth, stack: stack))
+    }
+
+    /// Keeps a new adventure or route after the user submits with Done.
+    func commitDraft(_ model: some PersistentModel) {
+        drafts.removeAll { $0.id == model.persistentModelID }
+    }
+
+    func isDraft(_ model: some PersistentModel) -> Bool {
+        drafts.contains { $0.id == model.persistentModelID }
+    }
+
+    /// Deletes unsubmitted drafts whose pages are no longer on `stack`.
+    func discardDrafts(in stack: SheetStack, deeperThan depth: Int, in context: ModelContext) {
+        let doomed = drafts
+            .filter { $0.stack == stack && $0.depth > depth }
+            .sorted { $0.depth > $1.depth }
+        guard !doomed.isEmpty else { return }
+
+        for draft in doomed {
+            discard(draft, in: context)
+        }
+        let doomedIDs = Set(doomed.map(\.id))
+        drafts.removeAll { doomedIDs.contains($0.id) }
+        try? context.save()
+    }
+
+    private func discard(_ draft: NavigationDraft, in context: ModelContext) {
+        if let adventure: Adventure = context.registeredModel(for: draft.id) {
+            if selectedAdventure?.persistentModelID == adventure.persistentModelID {
+                selectedAdventure = nil
+                selectedRoute = nil
+                selectedWaypoint = nil
+            }
+            isEditingAdventure = false
+            context.delete(adventure)
+        } else if let route: Route = context.registeredModel(for: draft.id) {
+            if selectedRoute?.persistentModelID == route.persistentModelID {
+                selectedRoute = nil
+                selectedWaypoint = nil
+            }
+            isEditingRoute = false
+            route.adventure.delete([route])
+        }
+    }
+
     /// Fills `drawnRoutes` from the current selection's point legs.
     ///
     /// A selected route uses only that route's legs; otherwise every leg of the selected adventure is used.
@@ -295,6 +348,19 @@ extension MapModel {
     func completer(_ completer: MKLocalSearchCompleter, didFailWithError error: Error) {
         placeCompletions = []
     }
+}
+
+/// Which tab's `NavigationStack` a draft was created on.
+enum SheetStack: Hashable {
+    case map
+    case user
+}
+
+/// A newly created adventure or route that still needs Done to be kept.
+private struct NavigationDraft: Equatable {
+    var id: PersistentIdentifier
+    var depth: Int
+    var stack: SheetStack
 }
 
 /// Drawable geometry for one `Route`, including the color used for its path and pins.

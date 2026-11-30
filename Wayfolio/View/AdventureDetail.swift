@@ -18,6 +18,8 @@ struct AdventureDetail: View {
     
     @Bindable var adventure: Adventure
     @Environment(MapModel.self) var mapModel
+    @Environment(\.sheetPath) private var sheetPath
+    @Environment(\.sheetStack) private var sheetStack
     private var isEditing: Bool { mapModel.isEditingAdventure }
     
     @FocusState private var isTextFieldFocused: Bool
@@ -157,7 +159,11 @@ struct AdventureDetail: View {
             .listStyle(.plain)
             .scrollDismissesKeyboard(.interactively)
             .toolbar {
-                EditButton()
+                if mapModel.isDraft(adventure) && isEditing {
+                    Button("Done", action: submitDraft)
+                } else {
+                    EditButton()
+                }
             }
         }
         .environment(\.editMode, $mapModel.adventureEditMode)
@@ -170,6 +176,12 @@ struct AdventureDetail: View {
                 self.day = nil
             }
         }
+    }
+
+    private func submitDraft() {
+        mapModel.commitDraft(adventure)
+        mapModel.isEditingAdventure = false
+        try? adventure.modelContext?.save()
     }
 
     private var dayCountBinding: Binding<Int> {
@@ -267,7 +279,7 @@ struct AdventureDetail: View {
                 Button {
                     mapModel.select(route)
                     mapModel.isEditingRoute = false
-                    mapModel.navigationPath.append(route)
+                    sheetPath.wrappedValue.append(route)
                 } label: {
                     RouteRow(route: route)
                 }
@@ -280,7 +292,8 @@ struct AdventureDetail: View {
                 mapModel.select(route)
                 mapModel.isEditingRoute = true
                 mapModel.sheetDetent = .large
-                mapModel.navigationPath.append(route)
+                sheetPath.wrappedValue.append(route)
+                mapModel.beginDraft(route, depth: sheetPath.wrappedValue.count, stack: sheetStack)
             } label: {
                 AddRow("Add a route")
             }

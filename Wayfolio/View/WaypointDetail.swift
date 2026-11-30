@@ -15,6 +15,7 @@ struct WaypointDetail: View {
     
     @Bindable var waypoint: Waypoint
     @Environment(MapModel.self) var mapModel
+    @Environment(\.sheetPath) private var sheetPath
     private var isEditing: Bool { editMode.isEditing }
     
     var body: some View {
@@ -87,7 +88,7 @@ struct WaypointDetail: View {
                         } else {
                             Button {
                                 mapModel.isEditingClue = false
-                                mapModel.navigationPath.append(clue)
+                                sheetPath.wrappedValue.append(clue)
                             } label: {
                                 HStack {
                                     clueRow(clue)
@@ -110,7 +111,7 @@ struct WaypointDetail: View {
                             let clue = waypoint.addClue()
                             mapModel.isEditingClue = true
                             mapModel.sheetDetent = .large
-                            mapModel.navigationPath.append(clue)
+                            sheetPath.wrappedValue.append(clue)
                         } label: {
                             AddRow("Add a clue")
                         }
