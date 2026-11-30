@@ -34,14 +34,6 @@ struct UserView: View {
 
                     if isEditing {
                         HStack {
-                            Text("Username").padding(.trailing, 5)
-                            TextField("Username", text: $user.username)
-                                .foregroundStyle(.secondary)
-                                .textInputAutocapitalization(.never)
-                                .autocorrectionDisabled()
-                                .focused($isTextFieldFocused)
-                        }
-                        HStack {
                             Text("Nickname").padding(.trailing, 5)
                             TextField("Nickname", text: $user.nickname)
                                 .foregroundStyle(.secondary)
@@ -92,8 +84,10 @@ struct UserView: View {
         .environment(\.sheetPath, $path)
         .environment(\.sheetStack, .user)
         .onChange(of: path.count) { oldCount, newCount in
-            guard newCount < oldCount else { return }
-            mapModel.discardDrafts(in: .user, deeperThan: newCount, in: modelContext)
+            if newCount < oldCount {
+                mapModel.discardDrafts(in: .user, deeperThan: newCount, in: modelContext)
+            }
+            mapModel.handleNavigationPop(from: oldCount, to: newCount, listDepth: 1)
         }
         .onChange(of: selectedPhoto) { _, newItem in
             Task { await loadAvatar(from: newItem) }

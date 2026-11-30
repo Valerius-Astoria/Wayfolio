@@ -28,7 +28,7 @@ struct MyAdventuresView: View {
                     open(adventure)
                 } label: {
                     HStack {
-                        AdventureRow(adventure: adventure, font: .caption.bold())
+                        AdventureRow(adventure: adventure, font: .caption.bold(), isInDetailView: false)
                         Spacer()
                         Image(systemName: "chevron.right")
                             .font(.footnote.weight(.semibold))

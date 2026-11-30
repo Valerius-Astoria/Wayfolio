@@ -197,8 +197,13 @@ class MapModel: NSObject, MKLocalSearchCompleterDelegate {
     }
 
     /// After a back navigation, frames the map on the page that's now on top.
-    func handleNavigationPop(from oldCount: Int, to newCount: Int) {
-        guard newCount < oldCount else { return }
+    ///
+    /// `listDepth` is the stack index of the adventure list: `0` for Search, `1` for My Adventures
+    /// (under the profile). Counts are mapped to that list so both tabs share the same camera rules.
+    func handleNavigationPop(from oldCount: Int, to newCount: Int, listDepth: Int = 0) {
+        let oldDepth = oldCount - listDepth
+        let newDepth = newCount - listDepth
+        guard newDepth < oldDepth else { return }
         if ignoreNextPop {
             ignoreNextPop = false
             return
@@ -207,7 +212,7 @@ class MapModel: NSObject, MKLocalSearchCompleterDelegate {
             selectedPOI = nil
             return
         }
-        switch newCount {
+        switch newDepth {
         case 3:
             isEditingClue = false
         case 2:

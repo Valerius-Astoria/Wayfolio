@@ -37,18 +37,44 @@ import SwiftData
         return copy
     }
 
+    /// Username of the on-device profile, used until Firebase Auth supplies a real user.
+    static let localUsername = "zaka"
+    /// Username of the extra sample profile that owns adventures the local user does not.
+    static let otherUsername = "guest"
+
     /// Preview and first-launch profile, used until Firebase Auth supplies a real user.
     static var sample: User {
         User(
-            username: "zaka",
+            username: localUsername,
             nickname: "ZAKA",
-            intro: "I plan adventures and follow the clues wherever they lead."
+            intro: "I plan adventures and follow the clues wherever they lead.",
+            avatar: UIImage(imageLiteralResourceName: "apple").jpegData(compressionQuality: 0.8),
+            motto: "Follow the clues."
         )
     }
 
-    /// Returns the first stored user, or inserts `sample` if the store has none.
+    /// Another profile, used so sample data can include adventures the local user does not own.
+    static var otherSample: User {
+        User(
+            username: otherUsername,
+            nickname: "Guest",
+            intro: "I publish adventures for others to try."
+        )
+    }
+
+    /// Returns the local profile, or inserts `sample` if the store has none.
     static func ensureLocal(in context: ModelContext) -> User {
-        if let existing = try? context.fetch(FetchDescriptor<User>()).first {
+        let username = localUsername
+        var descriptor = FetchDescriptor<User>(predicate: #Predicate { $0.username == username })
+        descriptor.fetchLimit = 1
+        if let existing = try? context.fetch(descriptor).first {
+            if existing.avatar == nil {
+                existing.avatar = UIImage(imageLiteralResourceName: "apple").jpegData(compressionQuality: 0.8)
+            }
+            if existing.motto == nil { existing.motto = "Follow the clues." }
+            if existing.intro == nil {
+                existing.intro = "I plan adventures and follow the clues wherever they lead."
+            }
             return existing
         }
         let user = User.sample

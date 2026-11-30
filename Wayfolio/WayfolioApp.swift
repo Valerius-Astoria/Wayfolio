@@ -46,12 +46,31 @@ struct WayfolioApp: App {
         .modelContainer(modelContainer)
     }
 
-    /// Inserts the sample adventure the first time the on-disk store is empty.
+    /// Inserts sample users and adventures the first time the on-disk store is empty.
     private static func seedIfEmpty(_ context: ModelContext) {
         let owner = User.ensureLocal(in: context)
         let count = (try? context.fetchCount(FetchDescriptor<Adventure>())) ?? 0
-        guard count == 0 else { return }
-        context.insert(Adventure.createSampleAdventure(owner: owner))
+        if count == 0 {
+            context.insert(Adventure.createSampleAdventure(owner: owner))
+        }
+        seedUnownedEmptyAdventure(in: context)
         try? context.save()
+    }
+
+    /// Adds an empty adventure owned by another user, so Search can show items the local user does not own.
+    private static func seedUnownedEmptyAdventure(in context: ModelContext) {
+        let username = User.otherUsername
+        var descriptor = FetchDescriptor<User>(predicate: #Predicate { $0.username == username })
+        descriptor.fetchLimit = 1
+        let otherOwner: User
+        if let existing = try? context.fetch(descriptor).first {
+            otherOwner = existing
+        } else {
+            otherOwner = User.otherSample
+            context.insert(otherOwner)
+        }
+        if otherOwner.myAdventures.isEmpty {
+            context.insert(Adventure.createEmptyAdventure(owner: otherOwner))
+        }
     }
 }

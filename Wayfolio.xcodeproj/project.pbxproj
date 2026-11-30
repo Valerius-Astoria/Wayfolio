@@ -6,6 +6,11 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		31FA70D930BD3E8A00D1F2E1 /* FirebaseAuth in Frameworks */ = {isa = PBXBuildFile; productRef = 31FA70D830BD3E8A00D1F2E1 /* FirebaseAuth */; };
+		31FA70DB30BD3E8A00D1F2E1 /* FirebaseCore in Frameworks */ = {isa = PBXBuildFile; productRef = 31FA70DA30BD3E8A00D1F2E1 /* FirebaseCore */; };
+/* End PBXBuildFile section */
+
 /* Begin PBXFileReference section */
 		31265E5A30AEB4270009BDD4 /* Wayfolio.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Wayfolio.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
@@ -23,6 +28,8 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				31FA70DB30BD3E8A00D1F2E1 /* FirebaseCore in Frameworks */,
+				31FA70D930BD3E8A00D1F2E1 /* FirebaseAuth in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -65,6 +72,8 @@
 			);
 			name = Wayfolio;
 			packageProductDependencies = (
+				31FA70D830BD3E8A00D1F2E1 /* FirebaseAuth */,
+				31FA70DA30BD3E8A00D1F2E1 /* FirebaseCore */,
 			);
 			productName = Wayfolio;
 			productReference = 31265E5A30AEB4270009BDD4 /* Wayfolio.app */;
@@ -94,6 +103,9 @@
 			);
 			mainGroup = 31265E5130AEB4270009BDD4;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				31FA70D730BD3E8A00D1F2E1 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 31265E5B30AEB4270009BDD4 /* Products */;
 			projectDirPath = "";
@@ -334,6 +346,30 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		31FA70D730BD3E8A00D1F2E1 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/firebase/firebase-ios-sdk";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 13.2.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		31FA70D830BD3E8A00D1F2E1 /* FirebaseAuth */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 31FA70D730BD3E8A00D1F2E1 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseAuth;
+		};
+		31FA70DA30BD3E8A00D1F2E1 /* FirebaseCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 31FA70D730BD3E8A00D1F2E1 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseCore;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 31265E5230AEB4270009BDD4 /* Project object */;
 }

@@ -9,7 +9,9 @@ import SwiftUI
 import PhotosUI
 import SwiftData
 
-/// Lists all adventures and filters them as the user types. See `Adventure.search(query:in:)`.
+/// Lists published adventures and filters them as the user types. See `Adventure.search(query:in:)`.
+///
+/// Privacy filtering is local until a backend search API exists.
 struct SearchSheet: View {
     @Query(sort: \Adventure.name) private var adventures: [Adventure]
     
@@ -22,14 +24,14 @@ struct SearchSheet: View {
         
         NavigationStack(path: $mapModel.navigationPath) {
             List {
-                ForEach(Adventure.search(query: query, in: adventures)) { adventure in
+                ForEach(visibleAdventures) { adventure in
                     Button {
                         mapModel.isEditingAdventure = false
                         mapModel.select(adventure)
                         mapModel.navigationPath.append(adventure)
                     } label: {
                         HStack {
-                            AdventureRow(adventure: adventure, font: .caption.bold())
+                            AdventureRow(adventure: adventure, font: .caption.bold(), isInDetailView: false)
                             Spacer()
                             Image(systemName: "chevron.right")
                                 .font(.footnote.weight(.semibold))
@@ -39,12 +41,21 @@ struct SearchSheet: View {
                     }
                     .buttonStyle(.plain)
                     .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                        Button {
-                            addCopy(of: adventure)
-                        } label: {
-                            Label("Add", systemImage: "plus")
+                        if !(adventure.owner.username == User.localUsername) {
+                            Button {
+                                addCopy(of: adventure)
+                            } label: {
+                                Label("Add", systemImage: "plus")
+                            }
+                            .tint(.green.opacity(0.8))
+                        } else {
+                            Button {
+                                removeCopy(of: adventure)
+                            } label: {
+                                Label("Remove", systemImage: "minus")
+                            }
+                            .tint(.red.opacity(0.8))
                         }
-                        .tint(.green.opacity(0.8))
                     }
                 }
             }
@@ -52,6 +63,19 @@ struct SearchSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbarBackgroundVisibility(.visible, for: .navigationBar)
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search adventures")
+            .overlay {
+                if visibleAdventures.isEmpty {
+                    if query.isEmpty {
+                        ContentUnavailableView(
+                            "No Public Adventures",
+                            systemImage: "globe",
+                            description: Text("Published adventures will appear here.")
+                        )
+                    } else {
+                        ContentUnavailableView.search
+                    }
+                }
+            }
             .mapSheetDestinations()
             .toolbar {
                 ToolbarItem(placement: .automatic) {
@@ -83,9 +107,18 @@ struct SearchSheet: View {
         }
     }
 
+    /// Published adventures matching the search field. Backend search will replace this later.
+    private var visibleAdventures: [Adventure] {
+        Adventure.search(query: query, in: adventures.filter(\.isPublished))
+    }
+
     /// Copies `adventure` onto the local user so it can be edited independently.
     private func addCopy(of adventure: Adventure) {
         User.ensureLocal(in: modelContext).add(adventure)
+    }
+    
+    private func removeCopy(of adventure: Adventure) {
+        User.ensureLocal(in: modelContext).modelContext?.delete(adventure)
     }
 }
 
@@ -96,15 +129,17 @@ struct AdventureRow: View {
     let imageHeight: CGFloat
     let font: Font
     let isEditing: Bool
+    let isInDetailView: Bool
     
     @State private var selectedPhoto: PhotosPickerItem?
     
-    init(adventure: Adventure, imageWidth: CGFloat = 54, imageHeight: CGFloat = 72, font: Font, isEditing: Bool = false) {
+    init(adventure: Adventure, imageWidth: CGFloat = 54, imageHeight: CGFloat = 72, font: Font, isEditing: Bool = false, isInDetailView: Bool) {
         self.adventure = adventure
         self.imageWidth = imageWidth
         self.imageHeight = imageHeight
         self.font = font
         self.isEditing = isEditing
+        self.isInDetailView = isInDetailView
     }
     
     var body: some View {
@@ -140,11 +175,12 @@ struct AdventureRow: View {
             
             VStack(alignment: .leading) {
                 Text(adventure.name).font(.headline)
+                       
                 if let brief = adventure.brief {
                     Text(brief).font(.subheadline).foregroundStyle(.secondary)
                 } else {
                     Spacer()
-                        .frame(height: 40)
+                        .frame(height: isInDetailView ? 40 : 25)
                 }
                 HStack {
                     Text("\(adventure.routes.count) routes · \(adventure.waypointCount) places · \(adventure.dayCount) days")

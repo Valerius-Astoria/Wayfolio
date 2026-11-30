@@ -18,17 +18,31 @@ struct AdventureDetail: View {
     
     @Bindable var adventure: Adventure
     @Environment(MapModel.self) var mapModel
+    @Environment(\.modelContext) private var modelContext
     @Environment(\.sheetPath) private var sheetPath
     @Environment(\.sheetStack) private var sheetStack
     private var isEditing: Bool { mapModel.isEditingAdventure }
+    private var isOwnedByCurrentUser: Bool {
+        adventure.owner.username == User.localUsername
+    }
     
     @FocusState private var isTextFieldFocused: Bool
+    @State private var publishFailureMessage: String?
 
     var body: some View {
         @Bindable var mapModel = mapModel
         VStack(alignment: .leading) {
-            AdventureRow(adventure: adventure, imageWidth: 84, imageHeight: 112, font: .footnote, isEditing: isEditing)
+            AdventureRow(adventure: adventure, imageWidth: 84, imageHeight: 112, font: .footnote, isEditing: isEditing, isInDetailView: true)
                 .padding(.horizontal)
+
+            if let publishFailureMessage {
+                Text(publishFailureMessage)
+                    .font(.footnote)
+                    .foregroundStyle(.red)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal)
+                    .transition(.opacity.combined(with: .move(edge: .top)))
+            }
             
             List() {
                 if isEditing {
@@ -81,7 +95,6 @@ struct AdventureDetail: View {
                                 .buttonStyle(.plain)
                             }
                         }
-                        
                     }
                 }
                 Section("Introduction") {
@@ -159,12 +172,28 @@ struct AdventureDetail: View {
             .listStyle(.plain)
             .scrollDismissesKeyboard(.interactively)
             .toolbar {
-                if mapModel.isDraft(adventure) && isEditing {
-                    Button("Done", action: submitDraft)
+                if isOwnedByCurrentUser {
+                    if mapModel.isDraft(adventure) && isEditing {
+                        Button("Done", action: submitDraft)
+                    } else {
+                        EditButton()
+                    }
+                    
+                    AdventurePublishButton(adventure: adventure, failureMessage: $publishFailureMessage)
+                    
                 } else {
-                    EditButton()
+                    Button("Add", systemImage: "plus") {
+                        let copy = User.ensureLocal(in: modelContext).add(adventure)
+                        mapModel.select(copy)
+                        var path = sheetPath.wrappedValue
+                        path.removeLast()
+                        path.append(copy)
+                        sheetPath.wrappedValue = path
+                    }
+                    
                 }
             }
+            
         }
         .environment(\.editMode, $mapModel.adventureEditMode)
         .onAppear { adventure.ensureDayCountCoversRoutes() }
@@ -176,6 +205,7 @@ struct AdventureDetail: View {
                 self.day = nil
             }
         }
+        .animation(.easeInOut(duration: 0.25), value: publishFailureMessage)
     }
 
     private func submitDraft() {

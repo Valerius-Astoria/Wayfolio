@@ -15,7 +15,8 @@ private enum HomeTab: Hashable {
 
 struct Home: View {
     @Bindable var mapModel: MapModel
-    @Query private var users: [User]
+    @Query(filter: #Predicate<User> { $0.username == "zaka" })
+    private var users: [User]
     @Environment(\.modelContext) private var modelContext
     @State private var isSheetPresented = true
     @State private var isTabPresented = true

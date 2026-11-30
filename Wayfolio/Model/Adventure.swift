@@ -16,6 +16,7 @@ import CoreLocation
     var intro: String
     // TODO: Implement status changing and checking later. 
     var status: Status
+    var privacy: Privacy
     
     var notes: [Note] = []
     /// The categories the adventure belongs to, shown as icons. See `AdventureType.label`.
@@ -41,15 +42,17 @@ import CoreLocation
          status: Status = .notStarted,
          image: Data? = nil,
          dayCount: Int = 1,
-         owner: User) {
+         owner: User,
+         privacy: Privacy = .isPrivate) {
         self.name = name
         self.brief = brief
         self.intro = intro
         self.status = status
         self.types = types
         self.image = image
-        self.dayCount = min(Self.maxDays, max(1, dayCount))
+        self.dayCount = min(Self.maxDays, max(1, dayCount)) // Ensures dayCount ranges from 1 to maxDays.
         self.owner = owner
+        self.privacy = privacy
     }
     
     /// Every waypoint's location across all routes, for framing the map.
@@ -73,6 +76,55 @@ import CoreLocation
     /// The total number of waypoints across all routes.
     var waypointCount: Int {
         routes.reduce(0) { $0 + $1.waypoints.count }
+    }
+
+    /// Whether this adventure is visible in Search.
+    var isPublished: Bool { privacy == .isPublished }
+
+    // MARK: - Publishing
+
+    /// Why this adventure cannot be published. Empty means it is ready.
+    func publishBlockers() -> [PublishBlocker] {
+        var blockers: [PublishBlocker] = []
+        if name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            blockers.append(.missingName)
+        }
+        if intro.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            blockers.append(.missingIntro)
+        }
+        if image == nil || image?.isEmpty == true {
+            blockers.append(.missingCover)
+        }
+        if types.isEmpty {
+            blockers.append(.missingTypes)
+        }
+        if routes.isEmpty {
+            blockers.append(.missingRoutes)
+        } else if orderedRoutes.contains(where: { $0.waypoints.isEmpty }) {
+            blockers.append(.emptyRoute)
+        }
+        return blockers
+    }
+
+    /// Whether `publish()` would succeed.
+    var canPublish: Bool { publishBlockers().isEmpty }
+
+    /// Sets privacy to published if the adventure is complete.
+    ///
+    /// - Returns: `nil` on success, or the blockers that prevented publishing.
+    @discardableResult
+    func publish() -> [PublishBlocker]? {
+        let blockers = publishBlockers()
+        guard blockers.isEmpty else { return blockers }
+        privacy = .isPublished
+        try? modelContext?.save()
+        return nil
+    }
+
+    /// Hides the adventure from Search. Always allowed.
+    func unpublish() {
+        privacy = .isPrivate
+        try? modelContext?.save()
     }
 
     func deleteNotes(at offsets: IndexSet) {
@@ -195,6 +247,7 @@ import CoreLocation
               .map(\.adventure)
       }
 
+    // TODO: Fix the matching logic. 
     /// - Returns: `0` for a name match, `1` for a brief match, `2` for an intro match,
     ///   or `nil` if nothing matches. Lower is better.
     private func searchRank(for query: String) -> Int? {
@@ -217,7 +270,8 @@ import CoreLocation
             status: .notStarted,
             image: image,
             dayCount: dayCount,
-            owner: owner
+            owner: owner,
+            privacy: .isPrivate
         )
         copy.notes = notes.map { Note(order: $0.order, icon: $0.icon, body: $0.body) }
 
@@ -342,5 +396,30 @@ struct Note: Codable, Identifiable {
 ///
 /// Stored in SwiftData by raw value, so renaming a case breaks existing data.
 enum Status: String, Codable {
-    case notStarted, stared, ended, abondened
+    case notStarted, stared, ended
+}
+
+enum Privacy: String, Codable {
+    case isPrivate, isPublished
+}
+
+/// A missing piece that blocks publishing an adventure.
+enum PublishBlocker: Equatable {
+    case missingName
+    case missingIntro
+    case missingCover
+    case missingTypes
+    case missingRoutes
+    case emptyRoute
+
+    var message: String {
+        switch self {
+        case .missingName: "Add a title before publishing."
+        case .missingIntro: "Write an introduction before publishing."
+        case .missingCover: "Add a cover image before publishing."
+        case .missingTypes: "Choose at least one kind before publishing."
+        case .missingRoutes: "Add at least one route before publishing."
+        case .emptyRoute: "Give every route at least one place before publishing."
+        }
+    }
 }

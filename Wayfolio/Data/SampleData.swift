@@ -44,8 +44,12 @@ class SampleData {
     }
 
     private func insertSampleData() {
-        let owner = User.ensureLocal(in: context)
+        let owner = User.sample
+        let otherOwner = User.otherSample
+        context.insert(owner)
+        context.insert(otherOwner)
         context.insert(Adventure.createSampleAdventure(owner: owner))
+        context.insert(Adventure.createEmptyAdventure(owner: otherOwner))
     }
 }
 
@@ -64,7 +68,8 @@ extension Adventure {
             types: [.pilgrimage, .cityWalk],
             image: UIImage(imageLiteralResourceName: "davinci_code").jpegData(compressionQuality: 0.8),
             dayCount: 2,
-            owner: owner
+            owner: owner,
+            privacy: .isPublished
         )
         sample.notes = [
             Note(order: 0, icon: "bus", body: "Remember to take buses as you can, taxies are expensive"),
@@ -154,8 +159,18 @@ extension Adventure {
         return sample
     }
 
+    /// An adventure with no routes, waypoints, or cover, owned by someone other than the local user.
+    static func createEmptyAdventure(owner: User = .otherSample) -> Adventure {
+        Adventure(
+            name: "Empty Adventure",
+            brief: nil,
+            intro: "",
+            owner: owner
+        )
+    }
+
     /// Adventures for previews, inserted by `SampleData`.
     static var sampleData: [Adventure] {
-        [createSampleAdventure()]
+        [createSampleAdventure(), createEmptyAdventure()]
     }
 }
