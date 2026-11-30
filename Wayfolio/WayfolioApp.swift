@@ -12,7 +12,8 @@ import SwiftData
 @main
 struct WayfolioApp: App {
     let modelContainer: ModelContainer
-    
+    @State private var mapModel = MapModel()
+
     @UIApplicationDelegateAdaptor(AppDelegate.self) var delegate
 
     init() {
@@ -38,7 +39,8 @@ struct WayfolioApp: App {
 
     var body: some Scene {
         WindowGroup {
-            MapView(mapModel: MapModel())
+            Home(mapModel: mapModel)
+                .environment(mapModel)
         }
         .modelContainer(modelContainer)
     }

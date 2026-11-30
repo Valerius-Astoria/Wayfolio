@@ -1,0 +1,46 @@
+[debug] [2026-11-30T01:07:17.400Z] [Firebase Plugin] Activating Firebase extension.
+[debug] [2026-11-30T01:07:21.522Z] [Firebase Plugin] requireAuthWrapper
+[debug] [2026-11-30T01:07:21.523Z] > command requires scopes: ["email","openid","https://www.googleapis.com/auth/cloudplatformprojects.readonly","https://www.googleapis.com/auth/firebase","https://www.googleapis.com/auth/cloud-platform"]
+[debug] [2026-11-30T01:07:21.523Z] > authorizing via signed-in user (valeriusastoria@gmail.com)
+[debug] [2026-11-30T01:07:21.525Z] Checked if tokens are valid: false, expires at: 1795964179722
+[debug] [2026-11-30T01:07:21.525Z] Checked if tokens are valid: false, expires at: 1795964179722
+[debug] [2026-11-30T01:07:21.525Z] > refreshing access token with scopes: []
+[debug] [2026-11-30T01:07:21.526Z] >>> [apiv2][query] POST https://www.googleapis.com/oauth2/v3/token [none]
+[debug] [2026-11-30T01:07:21.526Z] >>> [apiv2][body] POST https://www.googleapis.com/oauth2/v3/token [omitted]
+[debug] [2026-11-30T01:07:21.534Z] [Firebase Plugin] VSCode notification server listening on port 40001
+[info] [Firebase Plugin] Starting SQL Connect toolkit (version 3.4.29) on port 50001
+[debug] [2026-11-30T01:07:23.030Z] I1130 09:07:23.019507    3863 control.go:113] [projects/emulator/locations/emulator/services/wayfolio 04c2] UpdateResources(): done
+Main schema: sources: schema/schema.gql [1992B] 
+Connector "example": sources: example/mutations.gql [1243B] example/queries.gql [1801B] 
+ {"metadata":{"emulator":{"name":"dataconnect"},"message":"I1130 09:07:23.019507    3863 control.go:113] [projects/emulator/locations/emulator/services/wayfolio 04c2] UpdateResources(): done\nMain schema: sources: schema/schema.gql [1992B] \nConnector \"example\": sources: example/mutations.gql [1243B] example/queries.gql [1801B] \n"}}
+[debug] [2026-11-30T01:07:23.031Z] Ignoring unsupported arg: auto_download {"metadata":{"emulator":{"name":"dataconnect"},"message":"Ignoring unsupported arg: auto_download"}}
+[debug] [2026-11-30T01:07:23.031Z] Ignoring unsupported arg: port {"metadata":{"emulator":{"name":"dataconnect"},"message":"Ignoring unsupported arg: port"}}
+[debug] [2026-11-30T01:07:23.031Z] Starting SQL Connect Emulator with command {"binary":"/Users/zaka/.cache/firebase/emulators/dataconnect-emulator-3.4.29","args":["--logtostderr","-v=2","dev","--listen=localhost:50001","--config_dir=/Users/zaka/Library/Files For School/CS & AI/待完成项目/Wayfolio/dataconnect","--enable_output_schema_extensions=true","--enable_output_generated_sdk=true"],"optionalArgs":["listen","config_dir","enable_output_schema_extensions","enable_output_generated_sdk"],"joinArgs":true,"shell":false,"port":9399} {"metadata":{"emulator":{"name":"dataconnect"},"message":"Starting SQL Connect Emulator with command {\"binary\":\"/Users/zaka/.cache/firebase/emulators/dataconnect-emulator-3.4.29\",\"args\":[\"--logtostderr\",\"-v=2\",\"dev\",\"--listen=localhost:50001\",\"--config_dir=/Users/zaka/Library/Files For School/CS & AI/待完成项目/Wayfolio/dataconnect\",\"--enable_output_schema_extensions=true\",\"--enable_output_generated_sdk=true\"],\"optionalArgs\":[\"listen\",\"config_dir\",\"enable_output_schema_extensions\",\"enable_output_generated_sdk\"],\"joinArgs\":true,\"shell\":false,\"port\":9399}"}}
+[info] i  dataconnect: SQL Connect Emulator logging to dataconnect-debug.log {"metadata":{"emulator":{"name":"dataconnect"},"message":"SQL Connect Emulator logging to dataconnect-debug.log"}}
+[debug] [2026-11-30T01:07:23.093Z] I1130 09:07:23.091810    3914 load.go:31] Reloading schema and connectors...
+ {"metadata":{"emulator":{"name":"dataconnect"},"message":"I1130 09:07:23.091810    3914 load.go:31] Reloading schema and connectors...\n"}}
+[debug] [2026-11-30T01:07:23.144Z] I1130 09:07:23.141290    3914 control.go:113] [projects/emulator/locations/emulator/services/wayfolio ba05] UpdateResources(): done
+Main schema: sources: schema/schema.gql [1992B] 
+Connector "example": sources: example/mutations.gql [1243B] example/queries.gql [1801B] 
+ {"metadata":{"emulator":{"name":"dataconnect"},"message":"I1130 09:07:23.141290    3914 control.go:113] [projects/emulator/locations/emulator/services/wayfolio ba05] UpdateResources(): done\nMain schema: sources: schema/schema.gql [1992B] \nConnector \"example\": sources: example/mutations.gql [1243B] example/queries.gql [1801B] \n"}}
+[debug] [2026-11-30T01:07:23.172Z] I1130 09:07:23.171365    3914 codegen.go:102] [connector "example" swiftSdk] Generating sources into "/Users/zaka/Library/Files For School/CS & AI/待完成项目/FirebaseDataConnectGenerated/DataConnectGenerated"
+ {"metadata":{"emulator":{"name":"dataconnect"},"message":"I1130 09:07:23.171365    3914 codegen.go:102] [connector \"example\" swiftSdk] Generating sources into \"/Users/zaka/Library/Files For School/CS & AI/待完成项目/FirebaseDataConnectGenerated/DataConnectGenerated\"\n"}}
+[debug] [2026-11-30T01:07:23.180Z] I1130 09:07:23.178754    3914 collector.go:107] schema extensions wrote into "/Users/zaka/Library/Files For School/CS & AI/待完成项目/Wayfolio/dataconnect/.dataconnect/schema"
+Generated sources: main/relation.gql [14318B] main/query.gql [5099B] prelude.gql [94538B] main/mutation.gql [13679B] main/implicit.gql [1261B] main/input.gql [29309B] 
+ {"metadata":{"emulator":{"name":"dataconnect"},"message":"I1130 09:07:23.178754    3914 collector.go:107] schema extensions wrote into \"/Users/zaka/Library/Files For School/CS & AI/待完成项目/Wayfolio/dataconnect/.dataconnect/schema\"\nGenerated sources: main/relation.gql [14318B] main/query.gql [5099B] prelude.gql [94538B] main/mutation.gql [13679B] main/implicit.gql [1261B] main/input.gql [29309B] \n"}}
+[debug] [2026-11-30T01:07:23.186Z] I1130 09:07:23.185836    3914 collector.go:107] connector "example" swiftSdk wrote into "/Users/zaka/Library/Files For School/CS & AI/待完成项目/FirebaseDataConnectGenerated/DataConnectGenerated"
+Generated sources: Sources/ExampleClient.swift [2090B] Sources/ExampleKeys.swift [4734B] Sources/ExampleOperations.swift [30062B] README.md [4495B] Package.swift [831B] 
+I1130 09:07:23.185867    3914 load.go:109] Finished reloading
+ {"metadata":{"emulator":{"name":"dataconnect"},"message":"I1130 09:07:23.185836    3914 collector.go:107] connector \"example\" swiftSdk wrote into \"/Users/zaka/Library/Files For School/CS & AI/待完成项目/FirebaseDataConnectGenerated/DataConnectGenerated\"\nGenerated sources: Sources/ExampleClient.swift [2090B] Sources/ExampleKeys.swift [4734B] Sources/ExampleOperations.swift [30062B] README.md [4495B] Package.swift [831B] \nI1130 09:07:23.185867    3914 load.go:109] Finished reloading\n"}}
+[debug] [2026-11-30T01:07:23.193Z] I1130 09:07:23.193331    3914 dev.go:103] Listening on address (HTTP + gRPC): 127.0.0.1:50001
+ {"metadata":{"emulator":{"name":"dataconnect"},"message":"I1130 09:07:23.193331    3914 dev.go:103] Listening on address (HTTP + gRPC): 127.0.0.1:50001\n"}}
+[debug] [2026-11-30T01:07:23.365Z] <<< [apiv2][status] POST https://www.googleapis.com/oauth2/v3/token 200
+[debug] [2026-11-30T01:07:23.365Z] <<< [apiv2][body] POST https://www.googleapis.com/oauth2/v3/token [omitted]
+[debug] [2026-11-30T01:07:23.380Z] [Firebase Plugin] User found:  valeriusastoria@gmail.com
+[info] [Firebase Plugin] (Core:Project) New user detected, fetching projects
+[debug] [2026-11-30T01:07:23.381Z] Checked if tokens are valid: true, expires at: 1796004442365
+[debug] [2026-11-30T01:07:23.381Z] >>> [apiv2][query] GET https://firebase.googleapis.com/v1beta1/projects pageSize=1000
+[debug] [2026-11-30T01:07:23.593Z] I1130 09:07:23.593371    3914 engine.go:216] [projects/emulator/locations/emulator/services/wayfolio ba05] ExecuteGraphqlRead query IntrospectionQuery: succeeded. 
+ {"metadata":{"emulator":{"name":"dataconnect"},"message":"I1130 09:07:23.593371    3914 engine.go:216] [projects/emulator/locations/emulator/services/wayfolio ba05] ExecuteGraphqlRead query IntrospectionQuery: succeeded. \n"}}
+[debug] [2026-11-30T01:07:24.331Z] <<< [apiv2][status] GET https://firebase.googleapis.com/v1beta1/projects 200
+[debug] [2026-11-30T01:07:24.332Z] <<< [apiv2][body] GET https://firebase.googleapis.com/v1beta1/projects [omitted]

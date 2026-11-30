@@ -10,15 +10,15 @@ import MapKit
 import SwiftData
 
 struct MapView: View {
-    @State private var isSheetPresented = true
     @State private var selection: MapSelection<MapMarkerID>?
     
-    @Bindable var mapModel: MapModel
+    @Environment(MapModel.self) var mapModel
 
     private let locationManager = CLLocationManager()
 
     var body: some View {
         GeometryReader { proxy in
+            @Bindable var mapModel = mapModel
             Map(position: $mapModel.cameraPosition, selection: $selection) {
                 // Display user location.
                 UserAnnotation()
@@ -81,13 +81,6 @@ struct MapView: View {
             .onChange(of: mapModel.navigationPath.count) { oldCount, newCount in
                 mapModel.handleNavigationPop(from: oldCount, to: newCount)
             }
-            .sheet(isPresented: $isSheetPresented) {
-                SearchSheet()
-                    .presentationDetents([.fraction(0.15), .medium, .large], selection: $mapModel.sheetDetent)
-                    .presentationBackgroundInteraction(.enabled(upThrough: .medium))
-                    .interactiveDismissDisabled()
-                    .environment(mapModel)
-            }
         }
     }
 
@@ -113,5 +106,6 @@ private enum MapMarkerID: Hashable {
 }
 
 #Preview {
-    MapView(mapModel: MapModel())
+    MapView()
+        .environment(MapModel())
 }
