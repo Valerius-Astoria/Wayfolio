@@ -8,14 +8,43 @@
 import SwiftUI
 import PhotosUI
 import SwiftData
+import MapKit
 
 /// Lists published adventures and filters them as the user types. See `Adventure.search(query:in:)`.
 ///
-/// Privacy filtering is local until a backend search API exists.
+/// Local lists adventures whose first stop is on the visible map before the rest.
+/// Global keeps the search ranking and ignores the map.
 struct SearchSheet: View {
+    enum DayFilter: String, CaseIterable, Identifiable {
+        case singleDay = "1 Day"
+        case twoToThree = "2–3 Days"
+        case fourPlus = "4+ Days"
+
+        var id: Self { self }
+
+        func matches(_ dayCount: Int) -> Bool {
+            switch self {
+            case .singleDay: dayCount == 1
+            case .twoToThree: (2...3).contains(dayCount)
+            case .fourPlus: dayCount >= 4
+            }
+        }
+    }
+
+    enum Scope: String, CaseIterable, Identifiable {
+        case local = "Local"
+        case global = "Global"
+
+        var id: Self { self }
+    }
+
     @Query(sort: \Adventure.name) private var adventures: [Adventure]
     
     @State private var query = ""
+    @State private var selectedTypes: Set<AdventureType> = []
+    @State private var selectedDays: Set<DayFilter> = []
+    @State private var scope: Scope = .global
+
     @Environment(MapModel.self) var mapModel
     @Environment(\.modelContext) private var modelContext
     
@@ -59,13 +88,18 @@ struct SearchSheet: View {
                     }
                 }
             }
+            .safeAreaInset(edge: .top, spacing: 0) {
+                if mapModel.sheetDetent != .fraction(0.15) {
+                    filterBar
+                }
+            }
             .navigationTitle("Search")
             .navigationBarTitleDisplayMode(.inline)
             .toolbarBackgroundVisibility(.visible, for: .navigationBar)
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search adventures")
             .overlay {
                 if visibleAdventures.isEmpty {
-                    if query.isEmpty {
+                    if query.isEmpty && !hasActiveFilters {
                         ContentUnavailableView(
                             "No Public Adventures",
                             systemImage: "globe",
@@ -103,9 +137,124 @@ struct SearchSheet: View {
         .environment(\.sheetStack, .map)
     }
 
-    /// Published adventures matching the search field. Backend search will replace this later.
+    /// Three single-line filter menus pinned directly below the search bar.
+    private var filterBar: some View {
+        GlassEffectContainer(spacing: 8) {
+            HStack(spacing: 8) {
+                // 1. Kind Filter Menu
+                Menu {
+                    ForEach(AdventureType.allCases, id: \.self) { type in
+                        Toggle(isOn: typeBinding(type)) {
+                            Label(type.label.name, systemImage: type.label.icon)
+                        }
+                        .menuActionDismissBehavior(.disabled)
+                    }
+                } label: {
+                    filterMenuLabel(title: "Kind", isActive: !selectedTypes.isEmpty)
+                }
+
+                Menu {
+                    ForEach(DayFilter.allCases) { option in
+                        Toggle(isOn: dayBinding(option)) {
+                            Text(option.rawValue)
+                        }
+                        .menuActionDismissBehavior(.disabled)
+                    }
+                } label: {
+                    filterMenuLabel(title: "Days", isActive: !selectedDays.isEmpty)
+                }
+
+                Menu {
+                    Picker("Scope", selection: $scope) {
+                        ForEach(Scope.allCases) { option in
+                            Text(option.rawValue).tag(option)
+                        }
+                    }
+                    .menuActionDismissBehavior(.disabled)
+                } label: {
+                    filterMenuLabel(
+                        title: scope.rawValue,
+                        isActive: scope == .local
+                    )
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 8)
+        }
+    }
+
+    @ViewBuilder
+    private func filterMenuLabel(title: String, isActive: Bool) -> some View {
+        HStack(spacing: 4) {
+            Text(title)
+                .lineLimit(1)
+            Image(systemName: "chevron.down")
+                .font(.caption2.weight(.semibold))
+        }
+        .font(.subheadline.weight(isActive ? .semibold : .regular))
+        .foregroundStyle(isActive ? .white : .primary)
+        .frame(maxWidth: .infinity)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 8)
+        .glassEffect(
+            isActive ? .regular.tint(.blue).interactive() : .regular.interactive(),
+            in: .capsule
+        )
+    }
+
+    private var hasActiveFilters: Bool {
+        !selectedTypes.isEmpty || !selectedDays.isEmpty
+    }
+
+    /// Published adventures matching the query, kind, and length.
+    /// Local puts adventures whose first stop is inside the visible map first.
     private var visibleAdventures: [Adventure] {
-        Adventure.search(query: query, in: adventures.filter(\.isPublished))
+        let matches = Adventure.search(query: query, in: adventures.filter(\.isPublished))
+            .filter { matchesType($0) && matchesDays($0) }
+        guard scope == .local else { return matches }
+        let region = mapModel.visibleRegion
+        return matches.filter { isInMapRegion($0, region: region) }
+            + matches.filter { !isInMapRegion($0, region: region) }
+    }
+
+    /// The map cover uses this same stop, so a pin on screen sorts to the top.
+    private func isInMapRegion(_ adventure: Adventure, region: MKCoordinateRegion) -> Bool {
+        guard let firstStop = adventure.orderedWaypoints.first else { return false }
+        return region.contains(firstStop.coordinate)
+    }
+
+    private func matchesType(_ adventure: Adventure) -> Bool {
+        selectedTypes.isEmpty || adventure.types.contains { selectedTypes.contains($0) }
+    }
+
+    private func matchesDays(_ adventure: Adventure) -> Bool {
+        selectedDays.isEmpty || selectedDays.contains { $0.matches(adventure.dayCount) }
+    }
+
+    private func typeBinding(_ type: AdventureType) -> Binding<Bool> {
+        Binding(
+            get: { selectedTypes.contains(type) },
+            set: { isOn in
+                if isOn {
+                    selectedTypes.insert(type)
+                } else {
+                    selectedTypes.remove(type)
+                }
+            }
+        )
+    }
+
+    private func dayBinding(_ option: DayFilter) -> Binding<Bool> {
+        Binding(
+            get: { selectedDays.contains(option) },
+            set: { isOn in
+                if isOn {
+                    selectedDays.insert(option)
+                } else {
+                    selectedDays.remove(option)
+                }
+            }
+        )
     }
 
     /// Copies `adventure` onto the local user so it can be edited independently.
@@ -126,9 +275,9 @@ struct AdventureRow: View {
     let font: Font
     let isEditing: Bool
     let isInDetailView: Bool
-    
+
     @State private var selectedPhoto: PhotosPickerItem?
-    
+
     init(adventure: Adventure, imageWidth: CGFloat = 54, imageHeight: CGFloat = 72, font: Font, isEditing: Bool = false, isInDetailView: Bool) {
         self.adventure = adventure
         self.imageWidth = imageWidth
@@ -137,7 +286,7 @@ struct AdventureRow: View {
         self.isEditing = isEditing
         self.isInDetailView = isInDetailView
     }
-    
+
     var body: some View {
         HStack(alignment: .bottom) {
             PhotosPicker(selection: $selectedPhoto, matching: .images) {
@@ -168,10 +317,10 @@ struct AdventureRow: View {
                     }
                 }
             }
-            
+
             VStack(alignment: .leading) {
                 Text(adventure.name).font(.headline)
-                       
+
                 if let brief = adventure.brief {
                     Text(brief).font(.subheadline).foregroundStyle(.secondary)
                 } else {

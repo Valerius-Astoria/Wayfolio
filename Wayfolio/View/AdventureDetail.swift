@@ -36,7 +36,7 @@ struct AdventureDetail: View {
     /// Path length while this page is visible, so a push doesn't look like Back.
     @State private var stackDepthAtAppear = 0
     private static let continueTapWindow: TimeInterval = 0.2
-    private static let continueHoldDuration: TimeInterval = 1.5
+    private static let continueHoldDuration: TimeInterval = 1
     @GestureState private var isPressingContinue = false
     @State private var continuePressBegan = Date.now
     @State private var isConfirmingEnd = false
