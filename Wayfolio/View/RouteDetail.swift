@@ -12,10 +12,15 @@ import MapKit
 /// A route's detail page: its introduction and a timeline of its waypoints.
 struct RouteDetail: View {
     @Environment(MapModel.self) var mapModel
+    @Environment(\.modelContext) private var modelContext
+    @Environment(\.sheetPath) private var sheetPath
     @State private var placeQuery = ""
     @State private var isPlaceSearchPresented = false
+    /// Path length while this page is visible, so a push doesn't look like Back.
+    @State private var stackDepthAtAppear = 0
     
     @Bindable var route: Route
+    let navigation: RouteNavigation
     
     private var isEditing: Bool { mapModel.isEditingRoute }
     
@@ -24,11 +29,11 @@ struct RouteDetail: View {
         Group {
             if isEditing {
                 Group {
-                    RouteDetailList(route: route, placeQuery: $placeQuery, isPlaceSearchPresented: $isPlaceSearchPresented)
+                    RouteDetailList(route: route, navigation: navigation, placeQuery: $placeQuery, isPlaceSearchPresented: $isPlaceSearchPresented)
                 }
                 .searchable(text: $placeQuery, isPresented: $isPlaceSearchPresented, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search places")
             } else {
-                RouteDetailList(route: route, placeQuery: $placeQuery, isPlaceSearchPresented: $isPlaceSearchPresented)
+                RouteDetailList(route: route, navigation: navigation, placeQuery: $placeQuery, isPlaceSearchPresented: $isPlaceSearchPresented)
             }
         }
         .navigationTitle(route.name)
@@ -59,6 +64,23 @@ struct RouteDetail: View {
             isPlaceSearchPresented = false
             mapModel.searchPlaces("")
         }
+        .onAppear {
+            stackDepthAtAppear = sheetPath.wrappedValue.count
+        }
+        .onDisappear {
+            let depth = stackDepthAtAppear
+            guard depth > 0, sheetPath.wrappedValue.count < depth else { return }
+            let draftID = mapModel.isDraft(route) ? route.persistentModelID : nil
+            Task { @MainActor in
+                try? await Task.sleep(for: .milliseconds(400))
+                if sheetPath.wrappedValue.count < depth {
+                    mapModel.isEditingRoute = false
+                }
+                if let draftID {
+                    mapModel.discardDraft(id: draftID, in: modelContext)
+                }
+            }
+        }
         .task(id: waypointGraphID) {
             route.rebuildLegs()
             for pointLeg in route.orderedPointlegs where pointLeg.distance == nil {
@@ -85,6 +107,7 @@ struct RouteDetail: View {
 /// The route's list. Hides title fields while the place-search field is active.
 private struct RouteDetailList: View {
     @Bindable var route: Route
+    let navigation: RouteNavigation
     @Binding var placeQuery: String
     @Binding var isPlaceSearchPresented: Bool
 
@@ -169,7 +192,7 @@ private struct RouteDetailList: View {
                     }
                     .listRowBackground(Color.clear)
                 } else {
-                    Timeline(route: route)
+                    Timeline(route: route, navigation: navigation)
                 }
             }
         }
@@ -189,11 +212,13 @@ private struct RouteDetailList: View {
 /// connected by lines that show how to travel each leg.
 ///
 /// Produces one list row per waypoint and per leg, so place it directly inside a `List` or `Section`.
-struct Timeline: View {
+private struct Timeline: View {
     let route: Route
+    let navigation: RouteNavigation
     
     @Environment(MapModel.self) var mapModel
     @Environment(\.editMode) private var editMode
+    @Environment(\.sheetPath) private var sheetPath
     
     private var isEditing: Bool { editMode?.wrappedValue.isEditing ?? false }
     
@@ -222,7 +247,9 @@ struct Timeline: View {
             waypointRow(waypoint)
         } else {
             Button {
+                navigation.select(waypoint)
                 mapModel.select(waypoint)
+                sheetPath.wrappedValue.append(RoutePage.waypoint(navigation))
             } label: {
                 waypointRow(waypoint)
             }
@@ -330,7 +357,8 @@ private extension View {
 
 #Preview {
     NavigationStack {
-        RouteDetail(route: Adventure.sampleData.first!.routes.first!)
+        let route = Adventure.sampleData.first!.routes.first!
+        RouteDetail(route: route, navigation: RouteNavigation(route: route))
     }
     .environment(MapModel())
 }

@@ -101,10 +101,6 @@ struct SearchSheet: View {
         }
         .environment(\.sheetPath, $mapModel.navigationPath)
         .environment(\.sheetStack, .map)
-        .onChange(of: mapModel.navigationPath.count) { oldCount, newCount in
-            guard newCount < oldCount else { return }
-            mapModel.discardDrafts(in: .map, deeperThan: newCount, in: modelContext)
-        }
     }
 
     /// Published adventures matching the search field. Backend search will replace this later.

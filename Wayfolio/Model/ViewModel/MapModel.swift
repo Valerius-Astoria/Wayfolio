@@ -22,7 +22,11 @@ class MapModel: NSObject, MKLocalSearchCompleterDelegate {
     var selectedPOI: MKMapItem?
     /// Paths to draw for the current selection, grouped by route so each can use its own color.
     var drawnRoutes: [DrawnRoute] = []
-    var navigationPath = NavigationPath() // Tracks the sheet's navigation stack
+    var navigationPath = NavigationPath() // Map tab sheet stack
+    /// User tab sheet stack, so a place picked on the map can open `POIDetailView` there too.
+    var userNavigationPath = NavigationPath()
+    /// Which sheet tab is showing. Place pages are pushed onto that tab's stack.
+    var selectedSheetTab: SheetStack = .map
     /// Height of the search sheet over the map.
     var sheetDetent: PresentationDetent = .medium
     /// Live height of the presented sheet, updated while the user drags.
@@ -96,11 +100,13 @@ class MapModel: NSObject, MKLocalSearchCompleterDelegate {
         }
     }
     
-    func select(_ adventure: Adventure) {
+    func select(_ adventure: Adventure, preservesRouteEditing: Bool = false) {
         selectedAdventure = adventure
         selectedRoute = nil
         selectedWaypoint = nil
-        isEditingRoute = false
+        if !preservesRouteEditing {
+            isEditingRoute = false
+        }
         
         guard let rect = Self.fittingRect(for: adventure.coordinates) else { return }
         withAnimation(.easeInOut(duration: 1.5)) {
@@ -120,9 +126,10 @@ class MapModel: NSObject, MKLocalSearchCompleterDelegate {
     }
     
     func select(_ waypoint: Waypoint) {
+        selectedAdventure = waypoint.route.adventure
+        selectedRoute = waypoint.route
         selectedWaypoint = waypoint
         focusCamera(on: waypoint)
-        revealInSheet(waypoint)
     }
 
     /// Frames the map on `waypoint`.
@@ -172,28 +179,38 @@ class MapModel: NSObject, MKLocalSearchCompleterDelegate {
             ignoreNextPop = true
             selectedPOI = nil
         }
-        selectedAdventure = waypoint.route.adventure
-        selectedRoute = waypoint.route
-        selectedWaypoint = waypoint
+        select(waypoint)
+        let navigation = RouteNavigation(route: waypoint.route)
+        navigation.select(waypoint)
         var path = NavigationPath()
         path.append(waypoint.route.adventure)
-        path.append(waypoint.route)
-        path.append(waypoint)
+        path.append(RoutePage.route(navigation))
+        path.append(RoutePage.waypoint(navigation))
         navigationPath = path
     }
 
-    /// Pushes the place onto the current sheet stack so Back returns to the page underneath.
+    /// Pushes the place onto the visible sheet stack so Back returns to the page underneath.
     func revealInSheet(_ item: MKMapItem) {
         if let currentID = selectedPOI?.identifier?.rawValue,
            currentID == item.identifier?.rawValue {
             return
         }
-        if selectedPOI != nil {
-            ignoreNextPop = true
-            navigationPath.removeLast()
+        mutateActivePath { path in
+            if selectedPOI != nil {
+                ignoreNextPop = true
+                if !path.isEmpty { path.removeLast() }
+            }
+            path.append(item)
         }
         selectedPOI = item
-        navigationPath.append(item)
+    }
+
+    /// Writes `body` into the navigation stack of the sheet tab that is on screen.
+    private func mutateActivePath(_ body: (inout NavigationPath) -> Void) {
+        switch selectedSheetTab {
+        case .map: body(&navigationPath)
+        case .user: body(&userNavigationPath)
+        }
     }
 
     /// After a back navigation, frames the map on the page that's now on top.
@@ -220,13 +237,12 @@ class MapModel: NSObject, MKLocalSearchCompleterDelegate {
             if let selectedRoute { select(selectedRoute) }
         case 1:
             isEditingClue = false
-            if let selectedAdventure { select(selectedAdventure) }
+            // Keep route edit mode until RouteDetail has left, so its toolbar doesn't change mid-pop.
+            if let selectedAdventure { select(selectedAdventure, preservesRouteEditing: true) }
         default:
             selectedAdventure = nil
             selectedRoute = nil
             selectedWaypoint = nil
-            isEditingAdventure = false
-            isEditingRoute = false
             isEditingClue = false
         }
     }
@@ -256,18 +272,11 @@ class MapModel: NSObject, MKLocalSearchCompleterDelegate {
         drafts.contains { $0.id == model.persistentModelID }
     }
 
-    /// Deletes unsubmitted drafts whose pages are no longer on `stack`.
-    func discardDrafts(in stack: SheetStack, deeperThan depth: Int, in context: ModelContext) {
-        let doomed = drafts
-            .filter { $0.stack == stack && $0.depth > depth }
-            .sorted { $0.depth > $1.depth }
-        guard !doomed.isEmpty else { return }
-
-        for draft in doomed {
-            discard(draft, in: context)
-        }
-        let doomedIDs = Set(doomed.map(\.id))
-        drafts.removeAll { doomedIDs.contains($0.id) }
+    /// Deletes one unsubmitted draft after its page has left the stack.
+    func discardDraft(id: PersistentIdentifier, in context: ModelContext) {
+        guard let draft = drafts.first(where: { $0.id == id }) else { return }
+        discard(draft, in: context)
+        drafts.removeAll { $0.id == id }
         try? context.save()
     }
 
@@ -277,15 +286,15 @@ class MapModel: NSObject, MKLocalSearchCompleterDelegate {
                 selectedAdventure = nil
                 selectedRoute = nil
                 selectedWaypoint = nil
+                isEditingAdventure = false
             }
-            isEditingAdventure = false
             context.delete(adventure)
         } else if let route: Route = context.registeredModel(for: draft.id) {
             if selectedRoute?.persistentModelID == route.persistentModelID {
                 selectedRoute = nil
                 selectedWaypoint = nil
+                isEditingRoute = false
             }
-            isEditingRoute = false
             route.adventure.delete([route])
         }
     }

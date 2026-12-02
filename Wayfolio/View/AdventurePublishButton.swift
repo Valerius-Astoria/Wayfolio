@@ -4,8 +4,7 @@ import SwiftUI
 struct AdventurePublishButton: View {
     @Bindable var adventure: Adventure
     @Binding var failureMessage: String?
-
-    @State private var isConfirming = false
+    @Binding var isConfirming: Bool
 
     private var isPublished: Bool { adventure.isPublished }
 
@@ -18,43 +17,55 @@ struct AdventurePublishButton: View {
             failureMessage = nil
             isConfirming = true
         }
-        .sheet(isPresented: $isConfirming) {
-            VStack(spacing: 16) {
-                Text(title)
-                    .font(.headline)
-
-                Text(
-                    isPublished
-                        ? "This adventure will be hidden from Search."
-                        : "This adventure will appear in Search for others."
-                )
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-
-                Button(role: isPublished ? .destructive : nil) {
-                    commit()
-                } label: {
-                    Text(title)
-                        .font(.headline)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 14)
-                        .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 14))
-                }
-
-                Button("Cancel", role: .cancel) {
-                    isConfirming = false
-                }
-                .font(.subheadline)
-            }
-            .padding()
-            .presentationDetents([.height(240)])
-        }
         .task(id: failureMessage) {
             guard failureMessage != nil else { return }
             try? await Task.sleep(for: .seconds(4))
             failureMessage = nil
         }
+    }
+}
+
+/// Confirmation for publishing or hiding an adventure. Presented by `AdventureDetail`, not the toolbar button.
+struct AdventurePublishConfirmation: View {
+    @Bindable var adventure: Adventure
+    @Binding var failureMessage: String?
+    @Binding var isConfirming: Bool
+
+    private var isPublished: Bool { adventure.isPublished }
+
+    private var title: String { isPublished ? "Set to Private" : "Publish" }
+
+    var body: some View {
+        VStack(spacing: 16) {
+            Text(title)
+                .font(.headline)
+
+            Text(
+                isPublished
+                    ? "This adventure will be hidden from Search."
+                    : "This adventure will appear in Search for others."
+            )
+            .font(.subheadline)
+            .foregroundStyle(.secondary)
+            .multilineTextAlignment(.center)
+
+            Button(role: isPublished ? .destructive : nil) {
+                commit()
+            } label: {
+                Text(title)
+                    .font(.headline)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 14)
+                    .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 14))
+            }
+
+            Button("Cancel", role: .cancel) {
+                isConfirming = false
+            }
+            .font(.subheadline)
+        }
+        .padding()
+        .presentationDetents([.height(240)])
     }
 
     private func commit() {

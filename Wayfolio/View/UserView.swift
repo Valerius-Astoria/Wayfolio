@@ -15,7 +15,6 @@ struct UserView: View {
     @Environment(MapModel.self) private var mapModel
     @Environment(\.modelContext) private var modelContext
     @State private var editMode: EditMode = .inactive
-    @State private var path = NavigationPath()
     @State private var selectedPhoto: PhotosPickerItem?
     @FocusState private var isTextFieldFocused: Bool
 
@@ -27,7 +26,8 @@ struct UserView: View {
     }
 
     var body: some View {
-        NavigationStack(path: $path) {
+        @Bindable var mapModel = mapModel
+        NavigationStack(path: $mapModel.userNavigationPath) {
             List {
                 Section {
                     UserProfileHeader(user: user, isEditing: isEditing, selectedPhoto: $selectedPhoto)
@@ -81,12 +81,9 @@ struct UserView: View {
             }
             .mapSheetDestinations()
         }
-        .environment(\.sheetPath, $path)
+        .environment(\.sheetPath, $mapModel.userNavigationPath)
         .environment(\.sheetStack, .user)
-        .onChange(of: path.count) { oldCount, newCount in
-            if newCount < oldCount {
-                mapModel.discardDrafts(in: .user, deeperThan: newCount, in: modelContext)
-            }
+        .onChange(of: mapModel.userNavigationPath.count) { oldCount, newCount in
             mapModel.handleNavigationPop(from: oldCount, to: newCount, listDepth: 1)
         }
         .onChange(of: selectedPhoto) { _, newItem in

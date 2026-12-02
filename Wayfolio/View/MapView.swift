@@ -11,7 +11,10 @@ import SwiftData
 
 struct MapView: View {
     @State private var selection: MapSelection<MapMarkerID>?
-    
+    @State private var selectedPOICategories: Set<MKPointOfInterestCategory> = []
+    /// Ties the location button to this map when the control sits in an overlay.
+    @Namespace private var mapScope
+
     @Environment(MapModel.self) var mapModel
 
     private let locationManager = CLLocationManager()
@@ -21,40 +24,40 @@ struct MapView: View {
             @Bindable var mapModel = mapModel
             let maxPadding = proxy.size.height * 0.5
             let sheetPadding = mapModel.sheetHeight > 0 ? mapModel.sheetHeight : maxPadding
-            Map(position: $mapModel.cameraPosition, selection: $selection) {
-                // Display user location.
+            Map(position: $mapModel.cameraPosition, selection: $selection, scope: mapScope) {
                 UserAnnotation()
-                // Display waypoints on the current routes, numbered by visit order.
-                ForEach(mapModel.visibleWaypoints, id: \.persistentModelID) { waypoint in
-                    Marker(
-                        waypoint.name,
-                        monogram: Text("\(waypoint.order + 1)"),
-                        coordinate: waypoint.coordinate
-                    )
-                    .tint(mapModel.color(for: waypoint.route))
-                    .tag(MapSelection(MapMarkerID.waypoint(waypoint.persistentModelID)))
-                }
-                if let place = mapModel.highlightedPlace {
-                    Marker(place.name ?? "Place", coordinate: place.location.coordinate)
-                        .tag(MapSelection(MapMarkerID.highlightedPlace))
-                }
-                // Display routes.
-                ForEach(mapModel.drawnRoutes) { drawn in
-                    ForEach(drawn.paths, id: \.self) { path in
-                        MapPolyline(path)
-                            .stroke(drawn.color, lineWidth: 5)
-                    }
-                }
+                waypointMarkers
+                highlightedPlaceMarker
+                routeOverlays
             }
+            .mapStyle(.standard(pointsOfInterest: selectedPOICategories.isEmpty
+                ? .all
+                : .including(Array(selectedPOICategories))))
             .task(id: mapModel.directionsFingerprint) {
                 await mapModel.loadDirectionsForSelection()
             }
             // Shifts the camera, legal label, and controls into the area not covered by the sheet.
             // Uses the sheet's live height so the map fills in while dragging, not after the detent snaps.
             .safeAreaPadding(.bottom, min(sheetPadding, maxPadding))
-            .mapControls {
-                MapUserLocationButton()
-            }
+            .overlay(alignment: .topTrailing) {
+               GlassEffectContainer(spacing: 10) {
+                   VStack(spacing: 10) {
+                       MapUserLocationButton(scope: mapScope)
+                           .buttonStyle(.plain)
+                           .buttonBorderShape(.circle)
+                           .frame(width: 44, height: 44)
+                           .glassEffect(.regular.interactive(), in: .circle)
+
+                       MapPOIFilterMenu(selectedCategories: $selectedPOICategories)
+                   }
+               }
+               .padding(.trailing, 12)
+               .padding(.top, 8)
+           }
+        .mapControls {
+//
+           }
+            .mapScope(mapScope)
             .mapFeatureSelectionDisabled { feature in
                 feature.kind != .pointOfInterest   // ignore city labels, terrain, etc.
             }
@@ -67,7 +70,6 @@ struct MapView: View {
             .onChange(of: selection) { _, newSelection in
                 if case .waypoint(let id) = newSelection?.value,
                    let waypoint = mapModel.visibleWaypoints.first(where: { $0.persistentModelID == id }) {
-                    mapModel.focusCamera(on: waypoint)
                     mapModel.revealInSheet(waypoint)
                 }
             }
@@ -85,6 +87,39 @@ struct MapView: View {
             }
         }
 //        .ignoresSafeArea()
+    }
+
+    /// Waypoints on the current routes, numbered by visit order.
+    @MapContentBuilder
+    private var waypointMarkers: some MapContent {
+        ForEach(mapModel.visibleWaypoints, id: \.persistentModelID) { waypoint in
+            waypointMarker(waypoint)
+        }
+    }
+
+    private func waypointMarker(_ waypoint: Waypoint) -> some MapContent {
+        let number = Text(verbatim: String(waypoint.order + 1))
+        return Marker(waypoint.name, monogram: number, coordinate: waypoint.coordinate)
+            .tint(mapModel.color(for: waypoint.route))
+            .tag(MapSelection(MapMarkerID.waypoint(waypoint.persistentModelID)))
+    }
+
+    @MapContentBuilder
+    private var highlightedPlaceMarker: some MapContent {
+        if let place = mapModel.highlightedPlace {
+            Marker(place.name ?? "Place", coordinate: place.location.coordinate)
+                .tag(MapSelection(MapMarkerID.highlightedPlace))
+        }
+    }
+
+    @MapContentBuilder
+    private var routeOverlays: some MapContent {
+        ForEach(mapModel.drawnRoutes) { drawn in
+            ForEach(drawn.paths, id: \.self) { path in
+                MapPolyline(path)
+                    .stroke(drawn.color, lineWidth: 5)
+            }
+        }
     }
 }
 

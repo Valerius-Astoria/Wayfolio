@@ -22,12 +22,28 @@ struct AdventureDetail: View {
     @Environment(\.sheetPath) private var sheetPath
     @Environment(\.sheetStack) private var sheetStack
     private var isEditing: Bool { mapModel.isEditingAdventure }
+    /// Hidden while editing, and while the sheet rests at the bottom of the screen.
+    private var showsProgressButton: Bool {
+        !isEditing && mapModel.sheetDetent != .fraction(0.15)
+    }
     private var isOwnedByCurrentUser: Bool {
         adventure.owner.username == User.localUsername
     }
     
     @FocusState private var isTextFieldFocused: Bool
     @State private var publishFailureMessage: String?
+    @State private var isConfirmingPublish = false
+    /// Path length while this page is visible, so a push doesn't look like Back.
+    @State private var stackDepthAtAppear = 0
+    private static let continueTapWindow: TimeInterval = 0.2
+    private static let continueHoldDuration: TimeInterval = 1.5
+    @GestureState private var isPressingContinue = false
+    @State private var continuePressBegan = Date.now
+    @State private var isConfirmingEnd = false
+    /// True once a press has lasted past the tap window and now ends the adventure.
+    @State private var showsEndLabel = false
+    @State private var endHoldFeedback = 0
+    @State private var continuePressID = 0
 
     var body: some View {
         @Bindable var mapModel = mapModel
@@ -67,34 +83,7 @@ struct AdventureDetail: View {
                                     .frame(minWidth: 24, alignment: .leading)
                             }
                         }
-                        HStack {
-                            Text("Kind").padding(.trailing, 5)
-                            ForEach(AdventureType.allCases, id: \.self) { type in
-                                let isSelected = adventure.types.contains(type)
-                                
-                                Button {
-                                    withAnimation(.easeInOut(duration: 0.2)) {
-                                        if isSelected {
-                                            adventure.types.removeAll { $0 == type }
-                                        } else {
-                                            adventure.types.append(type)
-                                        }
-                                    }
-                                } label: {
-                                    Text(type.label.name)
-                                        .font(.footnote)
-                                        .fontWeight(isSelected ? .semibold : .regular)
-                                        .foregroundStyle(isSelected ? .white : type.label.color)
-                                        .padding(.horizontal, 8)
-                                        .padding(.vertical, 4)
-                                        .background(
-                                            type.label.color.opacity(isSelected ? 0.85 : 0.2),
-                                            in: RoundedRectangle(cornerRadius: 10)
-                                        )
-                                }
-                                .buttonStyle(.plain)
-                            }
-                        }
+                        kindPicker
                     }
                 }
                 Section("Introduction") {
@@ -171,32 +160,83 @@ struct AdventureDetail: View {
             }
             .listStyle(.plain)
             .scrollDismissesKeyboard(.interactively)
+            .safeAreaInset(edge: .bottom) {
+                if showsProgressButton {
+                    switch adventure.status {
+                    case .stared:
+                        continueButton
+                    case .ended:
+                        progressButton("Restart", systemImage: "arrow.counterclockwise", action: restartAdventure)
+                    case .notStarted:
+                        progressButton("Start", systemImage: "play.fill", action: startAdventure)
+                    }
+                }
+            }
             .toolbar {
                 if isOwnedByCurrentUser {
-                    if mapModel.isDraft(adventure) && isEditing {
-                        Button("Done", action: submitDraft)
-                    } else {
-                        EditButton()
+                    ToolbarItem(placement: .topBarTrailing) {
+                        if mapModel.isDraft(adventure) && isEditing {
+                            Button("Done", action: submitDraft)
+                        } else {
+                            EditButton()
+                        }
                     }
-                    
-                    AdventurePublishButton(adventure: adventure, failureMessage: $publishFailureMessage)
-                    
+                    ToolbarItem(placement: .topBarTrailing) {
+                        AdventurePublishButton(
+                            adventure: adventure,
+                            failureMessage: $publishFailureMessage,
+                            isConfirming: $isConfirmingPublish
+                        )
+                        .disabled(isEditing)
+                    }
                 } else {
-                    Button("Add", systemImage: "plus") {
-                        let copy = User.ensureLocal(in: modelContext).add(adventure)
-                        mapModel.select(copy)
-                        var path = sheetPath.wrappedValue
-                        path.removeLast()
-                        path.append(copy)
-                        sheetPath.wrappedValue = path
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button("Add", systemImage: "plus") {
+                            let copy = User.ensureLocal(in: modelContext).add(adventure)
+                            mapModel.select(copy)
+                            var path = sheetPath.wrappedValue
+                            path.removeLast()
+                            path.append(copy)
+                            sheetPath.wrappedValue = path
+                        }
                     }
-                    
                 }
             }
             
         }
         .environment(\.editMode, $mapModel.adventureEditMode)
-        .onAppear { adventure.ensureDayCountCoversRoutes() }
+    
+        .sheet(isPresented: $isConfirmingPublish) {
+            AdventurePublishConfirmation(
+                adventure: adventure,
+                failureMessage: $publishFailureMessage,
+                isConfirming: $isConfirmingPublish
+            )
+        }
+        .alert("End Adventure?", isPresented: $isConfirmingEnd) {
+            Button("End", role: .destructive, action: endAdventure)
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Restart plays it again from the first stop.")
+        }
+        .onAppear {
+            adventure.ensureDayCountCoversRoutes()
+            stackDepthAtAppear = sheetPath.wrappedValue.count
+        }
+        .onDisappear {
+            let depth = stackDepthAtAppear
+            guard depth > 0, sheetPath.wrappedValue.count < depth else { return }
+            let draftID = mapModel.isDraft(adventure) ? adventure.persistentModelID : nil
+            Task { @MainActor in
+                try? await Task.sleep(for: .milliseconds(400))
+                if sheetPath.wrappedValue.count < depth {
+                    mapModel.isEditingAdventure = false
+                }
+                if let draftID {
+                    mapModel.discardDraft(id: draftID, in: modelContext)
+                }
+            }
+        }
         .onChange(of: adventure.dayCount) { _, newCount in
             if let day, day > newCount { self.day = nil }
         }
@@ -206,6 +246,171 @@ struct AdventureDetail: View {
             }
         }
         .animation(.easeInOut(duration: 0.25), value: publishFailureMessage)
+        .animation(.easeInOut(duration: 0.2), value: adventure.status)
+        
+    }
+
+    private func progressButton(
+        _ title: LocalizedStringKey,
+        systemImage: String,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            Label(title, systemImage: systemImage)
+                .font(.headline)
+                .padding(.horizontal, 32)
+                .padding(.vertical, 14)
+        }
+        .buttonStyle(.plain)
+        .glassEffect(.regular.interactive(), in: .capsule)
+        .padding(.horizontal, 24)
+        .padding(.bottom, 8)
+    }
+
+    /// A tap opens the next stop. Holding for one second asks to end the adventure.
+    private var continueButton: some View {
+        Label(showsEndLabel ? "End" : "Continue", systemImage: "arrow.forward")
+            .font(.headline)
+            .padding(.horizontal, 32)
+            .padding(.vertical, 14)
+            .background {
+                Rectangle()
+                    .fill(.red.opacity(0.5))
+                    .scaleEffect(x: isPressingContinue ? 1 : 0, y: 1, anchor: .leading)
+                    .animation(
+                        isPressingContinue
+                            ? .linear(duration: Self.continueHoldDuration - Self.continueTapWindow)
+                                .delay(Self.continueTapWindow)
+                            : nil,
+                        value: isPressingContinue
+                    )
+                    .clipShape(.capsule)
+            }
+            .glassEffect(.regular.interactive(), in: .capsule)
+            .contentShape(.capsule)
+            .scaleEffect(isPressingContinue ? 0.96 : 1)
+            .animation(.easeInOut(duration: 0.15), value: showsEndLabel)
+            .gesture(continuePress)
+            .padding(.horizontal, 24)
+            .padding(.bottom, 8)
+            .sensoryFeedback(.impact(weight: .medium), trigger: endHoldFeedback)
+            .onChange(of: isPressingContinue) { _, pressing in
+                if pressing {
+                    armEndLabel()
+                } else {
+                    continuePressID += 1
+                    showsEndLabel = false
+                }
+            }
+            .accessibilityAddTraits(.isButton)
+            .accessibilityHint("Hold for one second to end the adventure")
+            .accessibilityAction(.default, continueAdventure)
+            .accessibilityAction(named: Text("End Adventure")) {
+                isConfirmingEnd = true
+            }
+    }
+
+    /// After the tap window, a continued press is a hold: show End and vibrate once.
+    private func armEndLabel() {
+        continuePressID += 1
+        let pressID = continuePressID
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(Self.continueTapWindow))
+            guard pressID == continuePressID, isPressingContinue else { return }
+            showsEndLabel = true
+            endHoldFeedback += 1
+        }
+    }
+
+    private var continuePress: some Gesture {
+        DragGesture(minimumDistance: 0)
+            .updating($isPressingContinue) { value, isPressing, _ in
+                if !isPressing {
+                    continuePressBegan = value.time
+                    isPressing = true
+                }
+            }
+            .onEnded { value in
+                let moved = hypot(value.translation.width, value.translation.height)
+                guard moved < 24 else { return }
+                let duration = value.time.timeIntervalSince(continuePressBegan)
+                if duration >= Self.continueHoldDuration {
+                    isConfirmingEnd = true
+                } else if duration < Self.continueTapWindow {
+                    continueAdventure()
+                }
+            }
+    }
+
+    /// Marks the adventure as started and opens its first stop.
+    private func startAdventure() {
+        guard let waypoint = adventure.orderedWaypoints.first else { return }
+        adventure.status = .stared
+        try? adventure.modelContext?.save()
+        open(waypoint)
+    }
+
+    /// Opens the first stop that has not been checked.
+    private func continueAdventure() {
+        guard let waypoint = adventure.nextUncheckedWaypoint else { return }
+        open(waypoint)
+    }
+
+    /// Marks the adventure ended. A tap on Restart plays it again from the first stop.
+    private func endAdventure() {
+        guard adventure.isStarted else { return }
+        adventure.status = .ended
+        try? adventure.modelContext?.save()
+    }
+
+    /// Clears checked progress and opens the first stop.
+    private func restartAdventure() {
+        guard adventure.status == .ended else { return }
+        adventure.resetProgress()
+        startAdventure()
+    }
+
+    /// Pushes the stop's route, then the stop, so Back returns through both.
+    private func open(_ waypoint: Waypoint) {
+        let navigation = RouteNavigation(route: waypoint.route)
+        navigation.select(waypoint)
+        mapModel.isEditingRoute = false
+        mapModel.select(waypoint)
+        var path = sheetPath.wrappedValue
+        path.append(RoutePage.route(navigation))
+        path.append(RoutePage.waypoint(navigation))
+        sheetPath.wrappedValue = path
+    }
+
+    private var kindPicker: some View {
+        HStack {
+            Text("Kind").padding(.trailing, 5)
+            ForEach(AdventureType.allCases, id: \.self) { type in
+                let isSelected = adventure.types.contains(type)
+
+                Button {
+                    withAnimation(.easeInOut(duration: 0.2)) {
+                        if isSelected {
+                            adventure.types.removeAll { $0 == type }
+                        } else {
+                            adventure.types.append(type)
+                        }
+                    }
+                } label: {
+                    Text(type.label.name)
+                        .font(.footnote)
+                        .fontWeight(isSelected ? .semibold : .regular)
+                        .foregroundStyle(isSelected ? .white : type.label.color)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 4)
+                        .background(
+                            type.label.color.opacity(isSelected ? 0.85 : 0.2),
+                            in: RoundedRectangle(cornerRadius: 10)
+                        )
+                }
+                .buttonStyle(.plain)
+            }
+        }
     }
 
     private func submitDraft() {
@@ -309,7 +514,7 @@ struct AdventureDetail: View {
                 Button {
                     mapModel.select(route)
                     mapModel.isEditingRoute = false
-                    sheetPath.wrappedValue.append(route)
+                    sheetPath.wrappedValue.append(RoutePage.route(RouteNavigation(route: route)))
                 } label: {
                     RouteRow(route: route)
                 }
@@ -322,7 +527,7 @@ struct AdventureDetail: View {
                 mapModel.select(route)
                 mapModel.isEditingRoute = true
                 mapModel.sheetDetent = .large
-                sheetPath.wrappedValue.append(route)
+                sheetPath.wrappedValue.append(RoutePage.route(RouteNavigation(route: route)))
                 mapModel.beginDraft(route, depth: sheetPath.wrappedValue.count, stack: sheetStack)
             } label: {
                 AddRow("Add a route")

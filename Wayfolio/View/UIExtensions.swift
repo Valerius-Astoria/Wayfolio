@@ -7,6 +7,7 @@
 
 import SwiftUI
 import MapKit
+import SwiftData
 
 /// An SF Symbol offered in `IconMenu`.
 protocol IconPickable: Identifiable, Hashable {
@@ -39,11 +40,8 @@ extension View {
             .navigationDestination(for: Adventure.self) { adventure in
                 AdventureDetail(adventure: adventure)
             }
-            .navigationDestination(for: Route.self) { route in
-                RouteDetail(route: route)
-            }
-            .navigationDestination(for: Waypoint.self) { waypoint in
-                WaypointDetail(waypoint: waypoint)
+            .navigationDestination(for: RoutePage.self) { page in
+                RouteDestination(page: page)
             }
             .navigationDestination(for: Clue.self) { clue in
                 ClueDetail(clue: clue)
@@ -54,4 +52,34 @@ extension View {
     }
 }
 
+private struct RouteDestination: View {
+    let page: RoutePage
+
+    var body: some View {
+        switch page {
+        case .route(let navigation):
+            RouteDetail(route: navigation.route, navigation: navigation)
+                .id(navigation.route.persistentModelID)
+        case .waypoint(let navigation):
+            if let waypoint = navigation.waypoint {
+                WaypointDetail(waypoint: waypoint, navigation: navigation)
+                    .id(waypoint.persistentModelID)
+                    .sensoryFeedback(.selection, trigger: waypoint.persistentModelID)
+            }
+        }
+    }
+}
+
+struct TrailingIconLabelStyle: LabelStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: 6) {
+            configuration.title
+            configuration.icon
+        }
+    }
+}
+
+extension LabelStyle where Self == TrailingIconLabelStyle {
+    static var trailingIcon: TrailingIconLabelStyle { TrailingIconLabelStyle() }
+}
 

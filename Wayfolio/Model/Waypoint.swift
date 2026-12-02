@@ -201,12 +201,32 @@ import SwiftData
         location = LocationCondition(latitude: latitude, longitude: longitude, radius: radius)
     }
 
-    /// Checks `location` and marks the waypoint as checked if it's met.
-    ///
-    /// - Throws: `ConditionFailure` or `LocationError` if the user isn't at the waypoint.
+    /// Saves the checked status after validating the waypoint's optional location requirement.
     func check() async throws {
-        try await location?.check()
-        isChecked = true
+        var checkedLocation = location
+        try await checkedLocation?.check()
+        try saveCheckStatus(true, location: checkedLocation)
+    }
+
+    /// Clears the waypoint's checked status and any recorded arrival.
+    func uncheck() throws {
+        var uncheckedLocation = location
+        uncheckedLocation?.isChecked = false
+        try saveCheckStatus(false, location: uncheckedLocation)
+    }
+
+    private func saveCheckStatus(_ isChecked: Bool, location: LocationCondition?) throws {
+        let previousStatus = self.isChecked
+        let previousLocation = self.location
+        self.isChecked = isChecked
+        self.location = location
+        do {
+            try modelContext?.save()
+        } catch {
+            self.isChecked = previousStatus
+            self.location = previousLocation
+            throw error
+        }
     }
 }
 

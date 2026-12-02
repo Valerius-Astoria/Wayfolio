@@ -8,11 +8,6 @@
 import SwiftUI
 import SwiftData
 
-private enum HomeTab: Hashable {
-    case map
-    case user
-}
-
 struct Home: View {
     @Bindable var mapModel: MapModel
     @Query(filter: #Predicate<User> { $0.username == "zaka" })
@@ -20,19 +15,18 @@ struct Home: View {
     @Environment(\.modelContext) private var modelContext
     @State private var isSheetPresented = true
     @State private var isTabPresented = true
-    @State private var selectedTab: HomeTab = .map
 
     var body: some View {
         MapView()
             .environment(mapModel)
             .sheet(isPresented: $isSheetPresented) {
-                TabView(selection: $selectedTab.animation(nil)) {
+                TabView(selection: $mapModel.selectedSheetTab.animation(nil)) {
                     Tab("Map", systemImage: "map", value: .map) {
                         SearchSheet()
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
                             .background {
                                 InstantTabSwitchHook(
-                                    selection: $selectedTab,
+                                    selection: $mapModel.selectedSheetTab,
                                     tabs: [.map, .user],
                                     isTabBarHidden: !isTabPresented
                                 )
@@ -50,14 +44,14 @@ struct Home: View {
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .background {
                             InstantTabSwitchHook(
-                                selection: $selectedTab,
+                                selection: $mapModel.selectedSheetTab,
                                 tabs: [.map, .user],
                                 isTabBarHidden: !isTabPresented
                             )
                         }
                     }
                 }
-                .transaction(value: selectedTab) { transaction in
+                .transaction(value: mapModel.selectedSheetTab) { transaction in
                     transaction.disablesAnimations = true
                 }
                 .geometryGroup()

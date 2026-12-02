@@ -81,6 +81,43 @@ import CoreLocation
     /// Whether this adventure is visible in Search.
     var isPublished: Bool { privacy == .isPublished }
 
+    /// Whether the user has begun this adventure.
+    var isStarted: Bool { status == .stared }
+
+    /// The first stop that has not been checked, in day, route, and visit order.
+    var nextUncheckedWaypoint: Waypoint? {
+        orderedWaypoints.first { !$0.isChecked }
+    }
+
+    /// Clears every stop and clue so the adventure can be played again.
+    func resetProgress() {
+        for waypoint in orderedWaypoints {
+            waypoint.isChecked = false
+            if var location = waypoint.location {
+                location.isChecked = false
+                waypoint.location = location
+            }
+            for clue in waypoint.clues {
+                clue.ismanualChecked = false
+                if var location = clue.location {
+                    location.isChecked = false
+                    clue.location = location
+                }
+                if var photo = clue.photo {
+                    photo.isChecked = false
+                    clue.photo = photo
+                }
+                if var question = clue.question {
+                    question.isChecked = false
+                    question.response = nil
+                    clue.question = question
+                }
+            }
+        }
+        status = .notStarted
+        try? modelContext?.save()
+    }
+
     // MARK: - Publishing
 
     /// Why this adventure cannot be published. Empty means it is ready.

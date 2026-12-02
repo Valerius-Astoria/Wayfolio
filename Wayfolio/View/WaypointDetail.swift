@@ -6,18 +6,32 @@
 //
 
 import SwiftUI
+import SwiftData
 
 struct WaypointDetail: View {
     @State private var editMode: EditMode = .inactive
     @State private var isEditingHours = false
     @State private var draftHours = Hours()
+    @State private var isCheckingWaypoint = false
+    @State private var checkPressCount = 0
+    @State private var checkFailureMessage = ""
+    @State private var isShowingCheckFailure = false
     @FocusState private var isTextFieldFocused: Bool
     
     @Bindable var waypoint: Waypoint
+    let navigation: RouteNavigation
     @Environment(MapModel.self) var mapModel
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.sheetPath) private var sheetPath
     private var isEditing: Bool { editMode.isEditing }
-    
+    private var isOwnedByCurrentUser: Bool {
+        waypoint.route.adventure.owner.username == User.localUsername
+    }
+    /// Hidden while editing, and while the sheet rests at the bottom of the screen.
+    private var showsWaypointControls: Bool {
+        !isEditing && mapModel.sheetDetent != .fraction(0.15)
+    }
+
     var body: some View {
         if !isEditing {
             HStack {
@@ -184,6 +198,71 @@ struct WaypointDetail: View {
             }
         }
         .listStyle(.plain)
+        .safeAreaInset(edge: .bottom) {
+            if showsWaypointControls {
+                let neighbors = navigation.neighbors
+                GlassEffectContainer(spacing: 12) {
+                    HStack {
+                        Button {
+                            navigate(to: neighbors.previous)
+                        } label: {
+                            Label("Prev", systemImage: "chevron.left")
+                                .font(.headline)
+                                .padding(.horizontal, 20)
+                                .padding(.vertical, 14)
+                        }
+                        .buttonStyle(.plain)
+                        .glassEffect(.regular.interactive(), in: .capsule)
+                        .disabled(neighbors.previous == nil)
+
+                        Spacer(minLength: 0)
+
+                        Button(action: toggleWaypointCheck) {
+                            let checkmark = Image(systemName: "checkmark")
+                                .font(.headline.weight(.bold))
+                            checkmark
+                                .foregroundStyle(.primary)
+                                .overlay {
+                                    Color.green
+                                        .scaleEffect(y: waypoint.isChecked ? 1 : 0, anchor: .bottom)
+                                        .mask(checkmark)
+                                }
+                                .animation(.easeInOut(duration: 0.25), value: waypoint.isChecked)
+                                .symbolEffect(.wiggle, value: !reduceMotion && waypoint.isChecked)
+                                .opacity(isCheckingWaypoint ? 0 : 1)
+                                .overlay {
+                                    if isCheckingWaypoint { ProgressView() }
+                                }
+                                .frame(width: 50, height: 50)
+                                .contentShape(.circle)
+                        }
+                        .buttonStyle(.plain)
+                        .glassEffect(.regular.interactive(), in: .circle)
+                        .sensoryFeedback(.impact(weight: .light), trigger: checkPressCount)
+                        .accessibilityLabel(checkButtonLabel)
+                        .disabled(isCheckingWaypoint || !isOwnedByCurrentUser)
+
+                        Spacer(minLength: 0)
+
+                        Button {
+                            navigate(to: neighbors.next)
+                        } label: {
+                            Label("Next", systemImage: "chevron.right")
+                                .labelStyle(.trailingIcon)
+                                .font(.headline)
+                                .padding(.horizontal, 20)
+                                .padding(.vertical, 14)
+                        }
+                        .buttonStyle(.plain)
+                        .glassEffect(.regular.interactive(), in: .capsule)
+                        .disabled(neighbors.next == nil)
+                    }
+                }
+                .padding(.horizontal, 24)
+                .padding(.bottom, 8)
+
+            }
+        }
         // Outside the list, because SwiftUI ignores a destination placed in a lazy container's row.
         .navigationDestination(isPresented: $isEditingHours) {
             HoursEditor(hours: $draftHours)
@@ -193,6 +272,10 @@ struct WaypointDetail: View {
             if wasEditing, !isEditingNow {
                 commitHoursEditor()
             }
+        }
+        .alert("Unable to Update Waypoint Status", isPresented: $isShowingCheckFailure) {
+        } message: {
+            Text(checkFailureMessage)
         }
         .navigationTitle(waypoint.name)
         .navigationBarTitleDisplayMode(.inline)
@@ -211,6 +294,46 @@ struct WaypointDetail: View {
     /// Writes the draft if the user picked any days; otherwise leaves hours unset.
     private func commitHoursEditor() {
         waypoint.hours = draftHours.periods.isEmpty ? nil : draftHours
+    }
+
+    private func navigate(to destination: Waypoint?) {
+        guard let destination, navigation.waypoint == waypoint else { return }
+        navigation.select(destination)
+        mapModel.select(destination)
+    }
+
+    private var checkButtonLabel: LocalizedStringKey {
+        if isCheckingWaypoint { return "Checking Waypoint" }
+        return waypoint.isChecked ? "Uncheck Waypoint" : "Check Waypoint"
+    }
+
+    private func toggleWaypointCheck() {
+        guard !isCheckingWaypoint, isOwnedByCurrentUser else { return }
+        checkPressCount += 1
+        if waypoint.isChecked {
+            do {
+                try waypoint.uncheck()
+            } catch {
+                showCheckFailure(error)
+            }
+            return
+        }
+
+        isCheckingWaypoint = true
+        Task { @MainActor in
+            defer { isCheckingWaypoint = false }
+
+            do {
+                try await waypoint.check()
+            } catch {
+                showCheckFailure(error)
+            }
+        }
+    }
+
+    private func showCheckFailure(_ error: Error) {
+        checkFailureMessage = error.localizedDescription
+        isShowingCheckFailure = true
     }
 
     private func clueEditor(_ clue: Clue) -> some View {
@@ -255,8 +378,10 @@ struct WaypointDetail: View {
 }
 
 #Preview {
+    let waypoint = Adventure.sampleData.first!.routes.first!.waypoints.first!
+    let navigation = RouteNavigation(route: waypoint.route)
     NavigationStack {
-        WaypointDetail(waypoint: Adventure.sampleData.first!.routes.first!.waypoints.first!)
+        WaypointDetail(waypoint: waypoint, navigation: navigation)
     }
     .environment(MapModel())
 }
