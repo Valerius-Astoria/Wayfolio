@@ -324,6 +324,7 @@ struct AdventureRow: View {
     let isInDetailView: Bool
 
     @State private var selectedPhoto: PhotosPickerItem?
+    @State private var framingImage: FramingImage?
 
     init(adventure: Adventure, imageWidth: CGFloat = 54, imageHeight: CGFloat = 72, font: Font, isEditing: Bool = false, isInDetailView: Bool) {
         self.adventure = adventure
@@ -357,12 +358,25 @@ struct AdventureRow: View {
             .buttonStyle(.plain)
             .allowsHitTesting(isEditing)
             .onChange(of: selectedPhoto) { _, newItem in
+                guard newItem != nil else { return }
                 Task {
-                    if let data = try? await newItem?.loadTransferable(type: Data.self) {
-                        adventure.image = data
-                        try? adventure.modelContext?.save()
-                    }
+                    let framed = await FramingImage.load(from: newItem)
+                    selectedPhoto = nil
+                    framingImage = framed
                 }
+            }
+            .fullScreenCover(item: $framingImage) { framing in
+                ImageFramer(
+                    image: framing.image,
+                    kind: .cover,
+                    onCancel: { framingImage = nil },
+                    onChoose: { data in
+                        adventure.image = data
+                        adventure.noteModification()
+                        try? adventure.modelContext?.save()
+                        framingImage = nil
+                    }
+                )
             }
 
             VStack(alignment: .leading) {

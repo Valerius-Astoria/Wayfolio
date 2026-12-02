@@ -16,6 +16,7 @@ struct UserView: View {
     @Environment(\.modelContext) private var modelContext
     @State private var editMode: EditMode = .inactive
     @State private var selectedPhoto: PhotosPickerItem?
+    @State private var framingImage: FramingImage?
     @FocusState private var isTextFieldFocused: Bool
 
     private var isEditing: Bool { editMode.isEditing }
@@ -87,7 +88,24 @@ struct UserView: View {
             mapModel.handleNavigationPop(from: oldCount, to: newCount, listDepth: 1)
         }
         .onChange(of: selectedPhoto) { _, newItem in
-            Task { await loadAvatar(from: newItem) }
+            guard newItem != nil else { return }
+            Task {
+                let framed = await FramingImage.load(from: newItem)
+                selectedPhoto = nil
+                framingImage = framed
+            }
+        }
+        .fullScreenCover(item: $framingImage) { framing in
+            ImageFramer(
+                image: framing.image,
+                kind: .avatar,
+                onCancel: { framingImage = nil },
+                onChoose: { data in
+                    user.avatar = data
+                    try? modelContext.save()
+                    framingImage = nil
+                }
+            )
         }
         .onChange(of: isEditing) { _, editing in
             if !editing {
@@ -96,11 +114,6 @@ struct UserView: View {
         }
     }
 
-    private func loadAvatar(from item: PhotosPickerItem?) async {
-        guard let data = try? await item?.loadTransferable(type: Data.self) else { return }
-        user.avatar = data
-        try? modelContext.save()
-    }
 }
 
 #Preview {
