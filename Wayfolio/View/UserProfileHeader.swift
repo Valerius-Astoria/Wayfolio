@@ -45,20 +45,18 @@ struct UserProfileHeader: View {
             .allowsHitTesting(isEditing)
             .accessibilityLabel("Avatar")
 
-            if !isEditing {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(user.nickname)
-                        .font(.title2.bold())
-                    Text("@\(user.username)")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                    if let motto = user.motto, !motto.isEmpty {
-                        Text(motto)
-                            .font(.subheadline)
-                    }
+            VStack(alignment: .leading, spacing: 4) {
+                Text(user.nickname)
+                    .font(.title2.bold())
+                Text("@\(user.username)")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                if let motto = user.motto, !motto.isEmpty {
+                    Text(motto)
+                        .font(.subheadline)
                 }
-                .accessibilityElement(children: .combine)
             }
+            .accessibilityElement(children: .combine)
         }
         .listRowInsets(EdgeInsets(top: 12, leading: 16, bottom: 12, trailing: 16))
     }

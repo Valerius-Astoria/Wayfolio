@@ -85,11 +85,13 @@ struct WaypointDetail: View {
                     ScheduleEditor(schedule: $waypoint.schedule)
                 }
             }
-            if let intro  = waypoint.intro {
+            if isEditing || waypoint.intro?.isEmpty == false {
                 Section("Introduction") {
                     if isEditing {
                         TextField("Intro", text: $waypoint.intro.orEmpty, axis: .vertical)
-                    } else {
+                            .lineLimit(1...)
+                            .focused($isTextFieldFocused)
+                    } else if let intro = waypoint.intro {
                         Text(intro)
                     }
                 }
@@ -217,32 +219,34 @@ struct WaypointDetail: View {
 
                         Spacer(minLength: 0)
 
-                        Button(action: toggleWaypointCheck) {
-                            let checkmark = Image(systemName: "checkmark")
-                                .font(.headline.weight(.bold))
-                            checkmark
-                                .foregroundStyle(.primary)
-                                .overlay {
-                                    Color.green
-                                        .scaleEffect(y: waypoint.isChecked ? 1 : 0, anchor: .bottom)
-                                        .mask(checkmark)
-                                }
-                                .animation(.easeInOut(duration: 0.25), value: waypoint.isChecked)
-                                .symbolEffect(.wiggle, value: !reduceMotion && waypoint.isChecked)
-                                .opacity(isCheckingWaypoint ? 0 : 1)
-                                .overlay {
-                                    if isCheckingWaypoint { ProgressView() }
-                                }
-                                .frame(width: 50, height: 50)
-                                .contentShape(.circle)
-                        }
-                        .buttonStyle(.plain)
-                        .glassEffect(.regular.interactive(), in: .circle)
-                        .sensoryFeedback(.impact(weight: .light), trigger: checkPressCount)
-                        .accessibilityLabel(checkButtonLabel)
-                        .disabled(isCheckingWaypoint || !isOwnedByCurrentUser)
+                        if waypoint.route.adventure.isStarted {
+                            Button(action: toggleWaypointCheck) {
+                                let checkmark = Image(systemName: "checkmark")
+                                    .font(.headline.weight(.bold))
+                                checkmark
+                                    .foregroundStyle(.primary)
+                                    .overlay {
+                                        Color.green
+                                            .scaleEffect(y: waypoint.isChecked ? 1 : 0, anchor: .bottom)
+                                            .mask(checkmark)
+                                    }
+                                    .animation(.easeInOut(duration: 0.25), value: waypoint.isChecked)
+                                    .symbolEffect(.wiggle, value: !reduceMotion && waypoint.isChecked)
+                                    .opacity(isCheckingWaypoint ? 0 : 1)
+                                    .overlay {
+                                        if isCheckingWaypoint { ProgressView() }
+                                    }
+                                    .frame(width: 50, height: 50)
+                                    .contentShape(.circle)
+                            }
+                            .buttonStyle(.plain)
+                            .glassEffect(.regular.interactive(), in: .circle)
+                            .sensoryFeedback(.impact(weight: .light), trigger: checkPressCount)
+                            .accessibilityLabel(checkButtonLabel)
+                            .disabled(isCheckingWaypoint || !isOwnedByCurrentUser)
 
-                        Spacer(minLength: 0)
+                            Spacer(minLength: 0)
+                        }
 
                         Button {
                             navigate(to: neighbors.next)
@@ -308,7 +312,7 @@ struct WaypointDetail: View {
     }
 
     private func toggleWaypointCheck() {
-        guard !isCheckingWaypoint, isOwnedByCurrentUser else { return }
+        guard !isCheckingWaypoint, isOwnedByCurrentUser, waypoint.route.adventure.isStarted else { return }
         checkPressCount += 1
         if waypoint.isChecked {
             do {
