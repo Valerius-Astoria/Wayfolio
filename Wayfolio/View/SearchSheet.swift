@@ -10,27 +10,28 @@ import PhotosUI
 import SwiftData
 import MapKit
 
+/// Length buckets shared by the Search and My Adventures filters.
+enum DayFilter: String, CaseIterable, Identifiable {
+    case singleDay = "1 Day"
+    case twoToThree = "2–3 Days"
+    case fourPlus = "4+ Days"
+
+    var id: Self { self }
+
+    func matches(_ dayCount: Int) -> Bool {
+        switch self {
+        case .singleDay: dayCount == 1
+        case .twoToThree: (2...3).contains(dayCount)
+        case .fourPlus: dayCount >= 4
+        }
+    }
+}
+
 /// Lists published adventures and filters them as the user types. See `Adventure.search(query:in:)`.
 ///
 /// Local lists adventures whose first stop is on the visible map before the rest.
 /// Global keeps the search ranking and ignores the map.
 struct SearchSheet: View {
-    enum DayFilter: String, CaseIterable, Identifiable {
-        case singleDay = "1 Day"
-        case twoToThree = "2–3 Days"
-        case fourPlus = "4+ Days"
-
-        var id: Self { self }
-
-        func matches(_ dayCount: Int) -> Bool {
-            switch self {
-            case .singleDay: dayCount == 1
-            case .twoToThree: (2...3).contains(dayCount)
-            case .fourPlus: dayCount >= 4
-            }
-        }
-    }
-
     enum Scope: String, CaseIterable, Identifiable {
         case local = "Local"
         case global = "Global"
@@ -44,6 +45,7 @@ struct SearchSheet: View {
     @State private var selectedTypes: Set<AdventureType> = []
     @State private var selectedDays: Set<DayFilter> = []
     @State private var scope: Scope = .global
+    @State private var adventurePendingDeletion: Adventure?
 
     @Environment(MapModel.self) var mapModel
     @Environment(\.modelContext) private var modelContext
@@ -62,6 +64,11 @@ struct SearchSheet: View {
                         HStack {
                             AdventureRow(adventure: adventure, font: .caption.bold(), isInDetailView: false)
                             Spacer()
+                            if adventure.isPinned {
+                                Image(systemName: "pin.fill")
+                                    .font(.footnote)
+                                    .foregroundStyle(.secondary)
+                            }
                             Image(systemName: "chevron.right")
                                 .font(.footnote.weight(.semibold))
                                 .foregroundStyle(.tertiary)
@@ -69,6 +76,14 @@ struct SearchSheet: View {
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
+                    .swipeActions(edge: .leading, allowsFullSwipe: true) {
+                        Button {
+                            togglePin(adventure)
+                        } label: {
+                            Label(adventure.isPinned ? "Unpin" : "Pin", systemImage: adventure.isPinned ? "pin.slash" : "pin")
+                        }
+                        .tint(adventure.isPinned ? .gray : .orange)
+                    }
                     .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                         if !(adventure.owner.username == User.localUsername) {
                             Button {
@@ -79,7 +94,7 @@ struct SearchSheet: View {
                             .tint(.green.opacity(0.8))
                         } else {
                             Button {
-                                removeCopy(of: adventure)
+                                adventurePendingDeletion = adventure
                             } label: {
                                 Label("Remove", systemImage: "minus")
                             }
@@ -135,6 +150,23 @@ struct SearchSheet: View {
         }
         .environment(\.sheetPath, $mapModel.navigationPath)
         .environment(\.sheetStack, .map)
+        .alert(
+            "Delete Adventure?",
+            isPresented: Binding(
+                get: { adventurePendingDeletion != nil },
+                set: { if !$0 { adventurePendingDeletion = nil } }
+            )
+        ) {
+            Button("Delete", role: .destructive) {
+                if let adventure = adventurePendingDeletion {
+                    removeCopy(of: adventure)
+                }
+                adventurePendingDeletion = nil
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("“\(adventurePendingDeletion?.name ?? "This adventure")” will be deleted. This cannot be undone.")
+        }
     }
 
     /// Three single-line filter menus pinned directly below the search bar.
@@ -150,7 +182,7 @@ struct SearchSheet: View {
                         .menuActionDismissBehavior(.disabled)
                     }
                 } label: {
-                    filterMenuLabel(title: "Kind", isActive: !selectedTypes.isEmpty)
+                    FilterMenuLabel(title: "Kind", isActive: !selectedTypes.isEmpty)
                 }
 
                 Menu {
@@ -161,7 +193,7 @@ struct SearchSheet: View {
                         .menuActionDismissBehavior(.disabled)
                     }
                 } label: {
-                    filterMenuLabel(title: "Days", isActive: !selectedDays.isEmpty)
+                    FilterMenuLabel(title: "Days", isActive: !selectedDays.isEmpty)
                 }
 
                 Menu {
@@ -172,7 +204,7 @@ struct SearchSheet: View {
                     }
                     .menuActionDismissBehavior(.disabled)
                 } label: {
-                    filterMenuLabel(
+                    FilterMenuLabel(
                         title: scope.rawValue,
                         isActive: scope == .local
                     )
@@ -183,41 +215,27 @@ struct SearchSheet: View {
         }
     }
 
-    @ViewBuilder
-    private func filterMenuLabel(title: String, isActive: Bool) -> some View {
-        HStack(spacing: 4) {
-            Text(title)
-                .lineLimit(1)
-            Image(systemName: "chevron.down")
-                .font(.caption2.weight(.semibold))
-        }
-        .font(.subheadline.weight(isActive ? .semibold : .regular))
-        .foregroundStyle(isActive ? .white : .primary)
-        .frame(maxWidth: .infinity)
-        .padding(.horizontal, 10)
-        .padding(.vertical, 8)
-        .glassEffect(
-            isActive ? .regular.tint(.blue).interactive() : .regular.interactive(),
-            in: .capsule
-        )
-    }
-
     private var hasActiveFilters: Bool {
         !selectedTypes.isEmpty || !selectedDays.isEmpty
     }
 
     /// Published adventures matching the query, kind, and length.
-    /// Local puts adventures whose first stop is inside the visible map first.
+    /// Pinned matches stay on top. Local then puts adventures whose first stop is inside the visible map first.
     private var visibleAdventures: [Adventure] {
         let matches = Adventure.search(query: query, in: adventures.filter(\.isPublished))
             .filter { matchesType($0) && matchesDays($0) }
-        guard scope == .local else { return matches }
-        let region = mapModel.visibleRegion
-        return matches.filter { isInMapRegion($0, region: region) }
-            + matches.filter { !isInMapRegion($0, region: region) }
+        let ordered: [Adventure]
+        if scope == .local {
+            let region = mapModel.visibleRegion
+            ordered = matches.filter { isInMapRegion($0, region: region) }
+                + matches.filter { !isInMapRegion($0, region: region) }
+        } else {
+            ordered = matches
+        }
+        return ordered.filter(\.isPinned) + ordered.filter { !$0.isPinned }
     }
 
-    /// The map cover uses this same stop, so a pin on screen sorts to the top.
+    /// The map cover uses this same stop, so an on-screen adventure sorts ahead of the others.
     private func isInMapRegion(_ adventure: Adventure, region: MKCoordinateRegion) -> Bool {
         guard let firstStop = adventure.orderedWaypoints.first else { return false }
         return region.contains(firstStop.coordinate)
@@ -261,9 +279,38 @@ struct SearchSheet: View {
     private func addCopy(of adventure: Adventure) {
         User.ensureLocal(in: modelContext).add(adventure)
     }
+
+    private func togglePin(_ adventure: Adventure) {
+        adventure.isPinned.toggle()
+        try? adventure.modelContext?.save()
+    }
     
     private func removeCopy(of adventure: Adventure) {
         User.ensureLocal(in: modelContext).modelContext?.delete(adventure)
+    }
+}
+
+/// The capsule shown on Kind, Days, and the third filter menu.
+struct FilterMenuLabel: View {
+    let title: String
+    let isActive: Bool
+
+    var body: some View {
+        HStack(spacing: 4) {
+            Text(title)
+                .lineLimit(1)
+            Image(systemName: "chevron.down")
+                .font(.caption2.weight(.semibold))
+        }
+        .font(.subheadline.weight(isActive ? .semibold : .regular))
+        .foregroundStyle(isActive ? .white : .primary)
+        .frame(maxWidth: .infinity)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 8)
+        .glassEffect(
+            isActive ? .regular.tint(.blue).interactive() : .regular.interactive(),
+            in: .capsule
+        )
     }
 }
 

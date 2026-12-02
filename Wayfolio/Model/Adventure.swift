@@ -31,9 +31,25 @@ import CoreLocation
     var owner: User
     /// How many days the adventure spans. Between 1 and `maxDays`.
     var dayCount: Int = 1
+    /// Kept at the top of search results. Filters still hide it when it does not match.
+    var isPinned: Bool = false
+    /// When the adventure was created. Existing rows sort as the oldest.
+    var addedAt: Date = Date.distantPast
+    /// When the adventure was last changed. Existing rows sort as the oldest.
+    var modifiedAt: Date = Date.distantPast
 
     /// The longest an adventure can last.
     static let maxDays = 7
+
+    /// Records a change made outside this type, such as editing the title.
+    func noteModification() {
+        modifiedAt = .now
+    }
+
+    private func save() {
+        modifiedAt = .now
+        try? modelContext?.save()
+    }
 
     init(name: String,
          brief: String?,
@@ -53,6 +69,9 @@ import CoreLocation
         self.dayCount = min(Self.maxDays, max(1, dayCount)) // Ensures dayCount ranges from 1 to maxDays.
         self.owner = owner
         self.privacy = privacy
+        let now = Date.now
+        self.addedAt = now
+        self.modifiedAt = now
     }
     
     /// Every waypoint's location across all routes, for framing the map.
@@ -115,7 +134,7 @@ import CoreLocation
             }
         }
         status = .notStarted
-        try? modelContext?.save()
+        save()
     }
 
     // MARK: - Publishing
@@ -154,27 +173,27 @@ import CoreLocation
         let blockers = publishBlockers()
         guard blockers.isEmpty else { return blockers }
         privacy = .isPublished
-        try? modelContext?.save()
+        save()
         return nil
     }
 
     /// Hides the adventure from Search. Always allowed.
     func unpublish() {
         privacy = .isPrivate
-        try? modelContext?.save()
+        save()
     }
 
     func deleteNotes(at offsets: IndexSet) {
         notes.remove(atOffsets: offsets)
         renumberNotes()
-        try? modelContext?.save()
+        save()
     }
 
     /// Reorders notes and rewrites each note's `order` (0-based).
     func moveNotes(from source: IndexSet, to destination: Int) {
         notes.move(fromOffsets: source, toOffset: destination)
         renumberNotes()
-        try? modelContext?.save()
+        save()
     }
 
     /// Sets each note's `order` to its current index in `notes`.
@@ -196,7 +215,7 @@ import CoreLocation
         let needed = min(Self.maxDays, max(dayCount, occupied, 1))
         guard dayCount != needed else { return }
         dayCount = needed
-        try? modelContext?.save()
+        save()
     }
 
     /// Sets `dayCount` to `count`, clamped to 1...`maxDays`.
@@ -214,7 +233,7 @@ import CoreLocation
             }
         }
         dayCount = newCount
-        try? modelContext?.save()
+        save()
     }
 
     /// Adds an empty route at the end of `day`. No waypoints are created.
@@ -238,7 +257,7 @@ import CoreLocation
         } else {
             routes.append(route)
         }
-        try? modelContext?.save()
+        save()
         return route
     }
 
@@ -248,7 +267,7 @@ import CoreLocation
         let destinationOrder = (routes(on: day).map(\.order).max() ?? -1) + 1
         route.day = day
         route.order = destinationOrder
-        try? modelContext?.save()
+        save()
     }
     
     /// Deletes `doomedRoutes`, along with their waypoints and legs.
@@ -257,7 +276,7 @@ import CoreLocation
         for route in doomedRoutes {
             modelContext?.delete(route)
         }
-        try? modelContext?.save()
+        save()
     }
 
     // MARK: - Search
@@ -432,12 +451,27 @@ struct Note: Codable, Identifiable {
 /// The user's progress through an adventure.
 ///
 /// Stored in SwiftData by raw value, so renaming a case breaks existing data.
-enum Status: String, Codable {
+enum Status: String, Codable, CaseIterable {
     case notStarted, stared, ended
+
+    var title: String {
+        switch self {
+        case .notStarted: "Not Started"
+        case .stared: "Started"
+        case .ended: "Ended"
+        }
+    }
 }
 
 enum Privacy: String, Codable {
     case isPrivate, isPublished
+
+    var title: String {
+        switch self {
+        case .isPublished: "Published"
+        case .isPrivate: "Private"
+        }
+    }
 }
 
 /// A missing piece that blocks publishing an adventure.

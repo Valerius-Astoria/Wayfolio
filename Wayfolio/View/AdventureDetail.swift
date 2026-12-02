@@ -223,6 +223,9 @@ struct AdventureDetail: View {
             adventure.ensureDayCountCoversRoutes()
             stackDepthAtAppear = sheetPath.wrappedValue.count
         }
+        .onChange(of: adventure.name) { _, _ in adventure.noteModification() }
+        .onChange(of: adventure.intro) { _, _ in adventure.noteModification() }
+        .onChange(of: adventure.brief) { _, _ in adventure.noteModification() }
         .onDisappear {
             let depth = stackDepthAtAppear
             guard depth > 0, sheetPath.wrappedValue.count < depth else { return }
