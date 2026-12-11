@@ -16,6 +16,8 @@
     "source": "dataconnect"
   },
   "auth": {
-    "providers": {}
+    "providers": {
+      "emailPassword": true
+    }
   }
 }

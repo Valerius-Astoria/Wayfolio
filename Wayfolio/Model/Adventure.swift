@@ -5,9 +5,9 @@
 //  Created by ZAKA on 11/20/26.
 //
 
-import SwiftUI
-import SwiftData
 import CoreLocation
+import SwiftData
+import SwiftUI
 
 /// A multi-day trip, split into routes that each hold the waypoints to visit and the legs between them.
 @Model class Adventure {
@@ -113,7 +113,7 @@ import CoreLocation
 
     /// The creator can edit and publish the original. A copy is play-only.
     var canEdit: Bool {
-        !isCopy && creator.username == User.localUsername
+        !isCopy && creator.isSignedInUser
     }
 
     /// Whether the user has begun this adventure and has not finished or stopped it.

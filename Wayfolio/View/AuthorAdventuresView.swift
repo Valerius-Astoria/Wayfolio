@@ -45,7 +45,7 @@ struct AuthorAdventuresView: View {
         switch membership {
         case .added:
             author.createdAdventures.filter {
-                $0.isCopy && $0.owner.username == User.localUsername
+                $0.isCopy && $0.owner.isSignedInUser
             }
         case .all:
             author.createdAdventures.filter { $0.isPublished && !$0.isCopy }
@@ -78,9 +78,9 @@ struct AuthorAdventuresView: View {
                             Label("Remove", systemImage: "minus")
                         }
                         .tint(.red.opacity(0.8))
-                    } else if adventure.owner.username != User.localUsername {
+                    } else if !adventure.owner.isSignedInUser {
                         Button {
-                            User.ensureLocal(in: modelContext).add(adventure)
+                            User.signedIn(in: modelContext)?.add(adventure)
                             addedAdventureName = adventure.name
                         } label: {
                             Label("Add", systemImage: "plus")
@@ -194,11 +194,11 @@ struct AuthorAdventuresView: View {
 
     /// The visitor's copy of this row: the row itself when it is that copy, otherwise the copy of the original.
     private func visitorCopy(of adventure: Adventure) -> Adventure? {
-        if adventure.isCopy, adventure.owner.username == User.localUsername {
+        if adventure.isCopy, adventure.owner.isSignedInUser {
             return adventure
         }
         return author.createdAdventures.first {
-            $0.isCopy && $0.owner.username == User.localUsername && $0.sourceAdventureId == adventure.id
+            $0.isCopy && $0.owner.isSignedInUser && $0.sourceAdventureId == adventure.id
         }
     }
 

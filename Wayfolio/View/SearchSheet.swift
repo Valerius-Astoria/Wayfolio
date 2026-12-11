@@ -161,11 +161,12 @@ struct SearchSheet: View {
             .toolbar {
                 ToolbarItem(placement: .automatic) {
                     Button {
+                        guard let owner = User.signedIn(in: modelContext) else { return }
                         let adventure = Adventure(
                             name: String(localized: "New Adventure"),
                             brief: nil,
                             intro: "",
-                            owner: User.ensureLocal(in: modelContext)
+                            owner: owner
                         )
                         modelContext.insert(adventure)
                         try? modelContext.save()
@@ -273,7 +274,7 @@ struct SearchSheet: View {
     /// Pinned matches stay on top.
     private var visibleAdventures: [Adventure] {
         let pool = scope == .mine
-            ? adventures.filter { $0.isCopy && $0.owner.username == User.localUsername }
+            ? adventures.filter { $0.isCopy && $0.owner.isSignedInUser }
             : adventures.filter(\.isPublished)
         let matches = Adventure.search(query: query, in: pool)
             .filter { matchesType($0) && matchesDays($0) }
@@ -322,19 +323,19 @@ struct SearchSheet: View {
 
     /// The local user published this adventure, so Remove deletes it rather than a copy.
     private func ownsPublished(_ adventure: Adventure) -> Bool {
-        adventure.isPublished && adventure.creator.username == User.localUsername && !adventure.isCopy
+        adventure.isPublished && adventure.creator.isSignedInUser && !adventure.isCopy
     }
 
     /// The user's single copy of a public adventure, matched by `sourceAdventureId`.
     private func addedCopy(of adventure: Adventure) -> Adventure? {
         adventures.first {
-            $0.owner.username == User.localUsername && $0.sourceAdventureId == adventure.id
+            $0.owner.isSignedInUser && $0.sourceAdventureId == adventure.id
         }
     }
 
     /// Copies `adventure` once. A second add keeps the copy already in My Adventures.
     private func addCopy(of adventure: Adventure) {
-        User.ensureLocal(in: modelContext).add(adventure)
+        User.signedIn(in: modelContext)?.add(adventure)
     }
 
     private func deletePublished(_ adventure: Adventure) {

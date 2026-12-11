@@ -29,10 +29,10 @@ struct AdventureDetail: View {
     /// The record progress is stored on: this adventure when the user holds it, otherwise their added copy.
     private var progressAdventure: Adventure? {
         if isOwnedByCurrentUser { return adventure }
-        return User.ensureLocal(in: modelContext).copy(of: adventure)
+        return User.signedIn(in: modelContext)?.copy(of: adventure)
     }
     private var isOwnedByCurrentUser: Bool {
-        adventure.owner.username == User.localUsername
+        adventure.owner.isSignedInUser
     }
     
     @FocusState private var isTextFieldFocused: Bool
@@ -180,7 +180,9 @@ struct AdventureDetail: View {
                     case .ended, .completed:
                         progressButton("Restart", systemImage: "arrow.counterclockwise", action: restartAdventure)
                     case .notStarted:
-                        progressButton("Start", systemImage: "play.fill", action: startAdventure)
+                        if playing.waypointCount > 0 {
+                            progressButton("Start", systemImage: "play.fill", action: startAdventure)
+                        }
                     }
                 }
             }
@@ -214,7 +216,7 @@ struct AdventureDetail: View {
                 } else if !isOwnedByCurrentUser {
                     ToolbarItem(placement: .topBarTrailing) {
                         Button("Add", systemImage: "plus") {
-                            let copy = User.ensureLocal(in: modelContext).add(adventure)
+                            guard let copy = User.signedIn(in: modelContext)?.add(adventure) else { return }
                             pendingAddedCopy = copy
                             showsAddedPrompt = true
                         }
@@ -432,7 +434,7 @@ struct AdventureDetail: View {
     /// The copy to remove: this page when it is one, otherwise the copy of the original on screen.
     private var addedCopy: Adventure? {
         if adventure.isCopy, isOwnedByCurrentUser { return adventure }
-        return User.ensureLocal(in: modelContext).copy(of: adventure)
+        return User.signedIn(in: modelContext)?.copy(of: adventure)
     }
 
     /// Deletes the added copy after this page has stopped reading it.

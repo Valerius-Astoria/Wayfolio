@@ -448,12 +448,33 @@
         }
       }
     },
+    "Already have an account? Sign in" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已有账号？登录"
+          }
+        }
+      }
+    },
     "Answer" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "答案"
+          }
+        }
+      }
+    },
+    "Apple did not return a sign-in token." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple 没有返回登录凭证。"
           }
         }
       }
@@ -538,6 +559,16 @@
         }
       }
     },
+    "Check your email" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查看你的邮箱"
+          }
+        }
+      }
+    },
     "Check-in" : {
       "localizations" : {
         "zh-Hans" : {
@@ -584,6 +615,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "选取一张新照片"
+          }
+        }
+      }
+    },
+    "Choose a username and nickname. You cannot change the username later." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请设置用户名和昵称。用户名之后不能修改。"
           }
         }
       }
@@ -718,12 +759,43 @@
         }
       }
     },
+    "Could not load your profile" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法载入你的资料"
+          }
+        }
+      }
+    },
+    "Could not load your profile." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法载入你的资料。"
+          }
+        }
+      }
+    },
     "Cover frame" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "封面取景框"
+          }
+        }
+      }
+    },
+    "Create account" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "创建账号"
           }
         }
       }
@@ -868,6 +940,16 @@
         }
       }
     },
+    "Email" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "邮箱"
+          }
+        }
+      }
+    },
     "End" : {
       "localizations" : {
         "zh-Hans" : {
@@ -914,6 +996,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "请输入问题。"
+          }
+        }
+      }
+    },
+    "Enter a username and a nickname." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请输入用户名和昵称。"
           }
         }
       }
@@ -998,6 +1091,39 @@
         }
       }
     },
+    "Google did not return a sign-in token." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google 没有返回登录凭证。"
+          }
+        }
+      }
+    },
+    "Google sign-in could not be presented." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法打开 Google 登录。"
+          }
+        }
+      }
+    },
+    "Google sign-in is not configured yet." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google 登录尚未配置。"
+          }
+        }
+      }
+    },
     "Guide" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1064,6 +1190,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "营业时间"
+          }
+        }
+      }
+    },
+    "I've verified" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "我已验证"
           }
         }
       }
@@ -1318,6 +1454,16 @@
         }
       }
     },
+    "Need an account? Create one" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "还没有账号？创建一个"
+          }
+        }
+      }
+    },
     "New Adventure" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1534,6 +1680,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "公园"
+          }
+        }
+      }
+    },
+    "Password" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "密码"
           }
         }
       }
@@ -1808,6 +1964,16 @@
         }
       }
     },
+    "Resend message" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重新发送"
+          }
+        }
+      }
+    },
     "Reset" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1848,6 +2014,16 @@
         }
       }
     },
+    "Retry" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重试"
+          }
+        }
+      }
+    },
     "Riddle" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1874,6 +2050,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "路线"
+          }
+        }
+      }
+    },
+    "Save" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保存"
           }
         }
       }
@@ -1958,6 +2144,16 @@
         }
       }
     },
+    "Set up your profile" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "设置个人资料"
+          }
+        }
+      }
+    },
     "Shops" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1984,6 +2180,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "在地图上显示"
+          }
+        }
+      }
+    },
+    "Sign in" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "登录"
+          }
+        }
+      }
+    },
+    "Sign in with Google" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用 Google 登录"
+          }
+        }
+      }
+    },
+    "Sign Out" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "退出登录"
           }
         }
       }
@@ -2048,12 +2274,34 @@
         }
       }
     },
+    "That address is not verified yet." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这个邮箱还没有完成验证。"
+          }
+        }
+      }
+    },
     "That answer is not correct. Check the hint and try again." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "答案不正确。请看提示后再试。"
+          }
+        }
+      }
+    },
+    "That username is already taken." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这个用户名已被使用。"
           }
         }
       }
@@ -2278,6 +2526,17 @@
         }
       }
     },
+    "Use 50 characters or fewer." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请不要超过 50 个字符。"
+          }
+        }
+      }
+    },
     "User" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2288,12 +2547,43 @@
         }
       }
     },
+    "Username" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用户名"
+          }
+        }
+      }
+    },
+    "Verification message sent." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "验证邮件已发送。"
+          }
+        }
+      }
+    },
     "walking" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "步行"
+          }
+        }
+      }
+    },
+    "We sent a verification message to %@. Open it to verify your address, then continue." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "我们已向 %@ 发送验证邮件。打开邮件完成验证，然后继续。"
           }
         }
       }
@@ -2314,6 +2604,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "网站"
+          }
+        }
+      }
+    },
+    "When using the local Auth emulator, the message is not delivered to a real inbox. Open the Emulator UI and use the verification link shown there." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用本地 Auth 模拟器时，邮件不会进入真实邮箱。请打开模拟器界面，使用那里显示的验证链接。"
           }
         }
       }

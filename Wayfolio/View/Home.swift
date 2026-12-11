@@ -10,11 +10,15 @@ import SwiftData
 
 struct Home: View {
     @Bindable var mapModel: MapModel
-    @Query(filter: #Predicate<User> { $0.username == "zaka" })
-    private var users: [User]
-    @Environment(\.modelContext) private var modelContext
+    @Environment(AuthSession.self) private var session
+    @Query private var users: [User]
     @State private var isSheetPresented = true
     @State private var isTabPresented = true
+
+    private var currentUser: User? {
+        guard let uid = session.uid else { return nil }
+        return users.first { $0.uid == uid }
+    }
 
     var body: some View {
         MapView()
@@ -35,7 +39,7 @@ struct Home: View {
 
                     Tab("User", systemImage: "person.fill", value: .user) {
                         Group {
-                            if let user = users.first {
+                            if let user = currentUser {
                                 UserView(user: user)
                             } else {
                                 ProgressView()
@@ -72,11 +76,11 @@ struct Home: View {
                     isTabPresented = newValue != .fraction(0.15)
                 }
             }
-            .onAppear { _ = User.ensureLocal(in: modelContext) }
     }
 }
 
 #Preview {
     Home(mapModel: MapModel())
         .modelContainer(SampleData.shared.modelContainer)
+        .environment(AuthSession())
 }

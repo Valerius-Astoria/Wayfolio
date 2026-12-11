@@ -25,7 +25,7 @@ struct WaypointDetail: View {
     @Environment(\.sheetPath) private var sheetPath
     private var isEditing: Bool { editMode.isEditing }
     private var isOwnedByCurrentUser: Bool {
-        waypoint.route.adventure.owner.username == User.localUsername
+        waypoint.route.adventure.owner.isSignedInUser
     }
     /// Hidden while editing, and while the sheet rests at the bottom of the screen.
     private var showsWaypointControls: Bool {

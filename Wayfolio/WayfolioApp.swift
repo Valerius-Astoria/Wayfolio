@@ -5,8 +5,9 @@
 //  Created by ZAKA on 11/19/26.
 //
 
-import SwiftUI
+import GoogleSignIn
 import SwiftData
+import SwiftUI
 
 /// The app's entry point.
 @main
@@ -35,30 +36,61 @@ struct WayfolioApp: App {
             // Application Support/Wayfolio.store (and -wal/-shm) locally, then relaunch.
             fatalError("Could not create ModelContainer: \(error)")
         }
-        Self.seedIfEmpty(modelContainer.mainContext)
+        Self.seedGuestContent(modelContainer.mainContext)
     }
 
     var body: some Scene {
         WindowGroup {
-            Home(mapModel: mapModel)
+            AppGate(mapModel: mapModel)
                 .environment(mapModel)
         }
         .modelContainer(modelContainer)
     }
+}
 
-    /// Inserts sample users and adventures the first time the on-disk store is empty.
-    private static func seedIfEmpty(_ context: ModelContext) {
-        let owner = User.ensureLocal(in: context)
-        let count = (try? context.fetchCount(FetchDescriptor<Adventure>())) ?? 0
-        if count == 0 {
-            context.insert(Adventure.createSampleAdventure(owner: owner))
+/// Shows the map only after sign-in, email verification, and a username.
+struct AppGate: View {
+    @Bindable var mapModel: MapModel
+    @Environment(\.modelContext) private var modelContext
+    @State private var session = AuthSession()
+
+    var body: some View {
+        Group {
+            switch session.phase {
+            case .loading:
+                ProgressView()
+            case .signedOut:
+                SignInView()
+            case .verifyEmail:
+                VerifyEmailView()
+            case .setupProfile:
+                ProfileSetupView()
+            case .ready:
+                Home(mapModel: mapModel)
+            case .unavailable(let message):
+                ServiceUnavailableView(message: message)
+            }
         }
+        .environment(session)
+        .onOpenURL { url in
+            GIDSignIn.sharedInstance.handle(url)
+        }
+        .task {
+            session.start(in: modelContext)
+        }
+    }
+}
+
+private extension WayfolioApp {
+    /// Inserts the guest's published sample the first time the store is empty.
+    /// The signed-in user's own adventures are created after they set a username.
+    static func seedGuestContent(_ context: ModelContext) {
         seedUnownedEmptyAdventure(in: context)
         try? context.save()
     }
 
     /// Adds an empty adventure owned by another user, so Search can show items the local user does not own.
-    private static func seedUnownedEmptyAdventure(in context: ModelContext) {
+    static func seedUnownedEmptyAdventure(in context: ModelContext) {
         let username = User.otherUsername
         var descriptor = FetchDescriptor<User>(predicate: #Predicate { $0.username == username })
         descriptor.fetchLimit = 1
