@@ -129,7 +129,7 @@ private struct RouteDetailList: View {
                 }
                 HStack {
                     Text("Subtitle").padding(.trailing, 5)
-                    TextField("Intro", text: $route.brief.orEmpty, axis: .vertical)
+                    TextField("Subtitle", text: $route.brief.orEmpty, axis: .vertical)
                         .foregroundStyle(.secondary)
                         .focused($isTextFieldFocused)
                 }
@@ -158,7 +158,7 @@ private struct RouteDetailList: View {
             }
             if !isPlaceSearchPresented, isEditing || route.intro != nil {
                 Section("Introduction") {
-                    TextField("Intro", text: $route.intro.orEmpty, axis: .vertical)
+                    TextField("Introduction", text: $route.intro.orEmpty, axis: .vertical)
                 }
             }
             if isEditing, !mapModel.placeCompletions.isEmpty {

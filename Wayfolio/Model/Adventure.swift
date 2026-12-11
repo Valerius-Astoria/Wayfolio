@@ -477,7 +477,7 @@ struct Note: Codable, Identifiable {
             case .food: "Food"
             case .money: "Money"
             case .travel: "Travel"
-            case .others: "Others"
+            case .others: "Other"
             }
         }
     }
@@ -492,7 +492,7 @@ enum Status: String, Codable, CaseIterable {
     var title: String {
         switch self {
         case .notStarted: "Not Started"
-        case .stared: "Started"
+        case .stared: "In Progress"
         case .ended: "Ended"
         case .completed: "Completed"
         }

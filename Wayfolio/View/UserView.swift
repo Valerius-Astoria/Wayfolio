@@ -51,7 +51,7 @@ struct UserView: View {
 
                 Section("Introduction") {
                     if isEditing {
-                        TextField("Intro", text: $user.intro.orEmpty, axis: .vertical)
+                        TextField("Introduction", text: $user.intro.orEmpty, axis: .vertical)
                             .lineLimit(1...)
                             .focused($isTextFieldFocused)
                     } else if let intro = user.intro, !intro.isEmpty {
@@ -64,7 +64,7 @@ struct UserView: View {
 
                 Section("Adventures") {
                     NavigationLink(value: user) {
-                        Label("My adventures", systemImage: "map.fill")
+                        Label("My Adventures", systemImage: "map.fill")
                     }
                 }
             }

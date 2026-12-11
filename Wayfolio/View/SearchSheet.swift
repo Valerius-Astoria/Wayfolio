@@ -8,7 +8,6 @@
 import SwiftUI
 import PhotosUI
 import SwiftData
-import MapKit
 
 /// Length buckets shared by the Search and My Adventures filters.
 enum DayFilter: String, CaseIterable, Identifiable {
@@ -27,14 +26,13 @@ enum DayFilter: String, CaseIterable, Identifiable {
     }
 }
 
-/// Lists published adventures and filters them as the user types. See `Adventure.search(query:in:)`.
+/// Lists adventures and filters them as the user types. See `Adventure.search(query:in:)`.
 ///
-/// Local lists adventures whose first stop is on the visible map before the rest.
-/// Global keeps the search ranking and ignores the map.
+/// Mine lists copies the user added. Public lists every published adventure.
 struct SearchSheet: View {
     enum Scope: String, CaseIterable, Identifiable {
-        case local = "Local"
-        case global = "Global"
+        case mine = "Mine"
+        case publicAdventures = "Public"
 
         var id: Self { self }
     }
@@ -44,7 +42,7 @@ struct SearchSheet: View {
     @State private var query = ""
     @State private var selectedTypes: Set<AdventureType> = []
     @State private var selectedDays: Set<DayFilter> = []
-    @State private var scope: Scope = .global
+    @State private var scope: Scope = .publicAdventures
     @State private var adventurePendingRemoval: Adventure?
     /// True when Remove deletes an adventure this user published, rather than a copy they added.
     @State private var removalDeletesPublishedAdventure = false
@@ -124,9 +122,11 @@ struct SearchSheet: View {
                 if visibleAdventures.isEmpty {
                     if query.isEmpty && !hasActiveFilters {
                         ContentUnavailableView(
-                            "No Public Adventures",
-                            systemImage: "globe",
-                            description: Text("Published adventures will appear here.")
+                            scope == .mine ? "No Added Adventures" : "No Public Adventures",
+                            systemImage: scope == .mine ? "plus.circle" : "globe",
+                            description: Text(scope == .mine
+                                ? "Adventures you add will appear here."
+                                : "Published adventures will appear here.")
                         )
                     } else {
                         ContentUnavailableView.search
@@ -198,7 +198,7 @@ struct SearchSheet: View {
                         .menuActionDismissBehavior(.disabled)
                     }
                 } label: {
-                    FilterMenuLabel(title: "Kind", isActive: !selectedTypes.isEmpty)
+                    FilterMenuLabel(title: "Type", isActive: !selectedTypes.isEmpty)
                 }
 
                 Menu {
@@ -222,7 +222,7 @@ struct SearchSheet: View {
                 } label: {
                     FilterMenuLabel(
                         title: scope.rawValue,
-                        isActive: scope == .local
+                        isActive: scope == .mine
                     )
                 }
             }
@@ -235,26 +235,15 @@ struct SearchSheet: View {
         !selectedTypes.isEmpty || !selectedDays.isEmpty
     }
 
-    /// Published adventures matching the query, kind, and length.
-    /// Pinned matches stay on top. Local then puts adventures whose first stop is inside the visible map first.
+    /// Mine shows copies the user added. Public shows every published adventure.
+    /// Pinned matches stay on top.
     private var visibleAdventures: [Adventure] {
-        let matches = Adventure.search(query: query, in: adventures.filter(\.isPublished))
+        let pool = scope == .mine
+            ? adventures.filter { $0.isCopy && $0.owner.username == User.localUsername }
+            : adventures.filter(\.isPublished)
+        let matches = Adventure.search(query: query, in: pool)
             .filter { matchesType($0) && matchesDays($0) }
-        let ordered: [Adventure]
-        if scope == .local {
-            let region = mapModel.visibleRegion
-            ordered = matches.filter { isInMapRegion($0, region: region) }
-                + matches.filter { !isInMapRegion($0, region: region) }
-        } else {
-            ordered = matches
-        }
-        return ordered.filter(\.isPinned) + ordered.filter { !$0.isPinned }
-    }
-
-    /// The map cover uses this same stop, so an on-screen adventure sorts ahead of the others.
-    private func isInMapRegion(_ adventure: Adventure, region: MKCoordinateRegion) -> Bool {
-        guard let firstStop = adventure.orderedWaypoints.first else { return false }
-        return region.contains(firstStop.coordinate)
+        return matches.filter(\.isPinned) + matches.filter { !$0.isPinned }
     }
 
     private func matchesType(_ adventure: Adventure) -> Bool {

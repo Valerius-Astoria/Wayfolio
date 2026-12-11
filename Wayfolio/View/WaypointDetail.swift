@@ -44,7 +44,7 @@ struct WaypointDetail: View {
                 Divider().frame(height: 36)
                 
                 VStack {
-                    Text("IsOpen").font(.title3)
+                    Text("Open Now").font(.title3)
                     if let isOpening = waypoint.isOpening {
                         Text(isOpening ? "Open" : "Closed")
                             .foregroundStyle(isOpening ? Color.green : .red)
@@ -88,7 +88,7 @@ struct WaypointDetail: View {
             if isEditing || waypoint.intro?.isEmpty == false {
                 Section("Introduction") {
                     if isEditing {
-                        TextField("Intro", text: $waypoint.intro.orEmpty, axis: .vertical)
+                        TextField("Introduction", text: $waypoint.intro.orEmpty, axis: .vertical)
                             .lineLimit(1...)
                             .focused($isTextFieldFocused)
                     } else if let intro = waypoint.intro {
@@ -179,7 +179,7 @@ struct WaypointDetail: View {
                 HStack {
                     Text("Phone").padding(.trailing)
                     if isEditing {
-                        TextField("Intro", text: $waypoint.phoneNumber.orEmpty, axis: .vertical)
+                        TextField("Phone", text: $waypoint.phoneNumber.orEmpty, axis: .vertical)
                     } else {
                         Text(waypoint.phoneNumber ?? "Unknown")
                             .foregroundStyle(.secondary)
@@ -203,7 +203,7 @@ struct WaypointDetail: View {
                 HStack {
                     Text("Address").padding(.trailing)
                     if isEditing {
-                        TextField("Intro", text: $waypoint.fullAddress.orEmpty, axis: .vertical)
+                        TextField("Address", text: $waypoint.fullAddress.orEmpty, axis: .vertical)
                     } else {
                         if waypoint.fullAddress != nil {
                             Text(waypoint.fullAddress ?? "")
@@ -236,7 +236,7 @@ struct WaypointDetail: View {
 
                         Spacer(minLength: 0)
 
-                        if waypoint.route.adventure.isStarted {
+                        if waypoint.route.adventure.isStarted && isOwnedByCurrentUser {
                             Button(action: toggleWaypointCheck) {
                                 let checkmark = Image(systemName: "checkmark")
                                     .font(.headline.weight(.bold))

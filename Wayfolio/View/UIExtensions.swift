@@ -52,6 +52,9 @@ extension View {
             .navigationDestination(for: PublicProfile.self) { profile in
                 PublicProfileDestination(userID: profile.userID)
             }
+            .navigationDestination(for: AuthorAdventuresPage.self) { page in
+                AuthorAdventuresDestination(userID: page.userID)
+            }
     }
 }
 

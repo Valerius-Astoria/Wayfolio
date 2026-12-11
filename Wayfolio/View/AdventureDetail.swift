@@ -22,10 +22,9 @@ struct AdventureDetail: View {
     @Environment(\.sheetPath) private var sheetPath
     @Environment(\.sheetStack) private var sheetStack
     private var isEditing: Bool { mapModel.isEditingAdventure }
-    /// Hidden while editing, and while the sheet rests at the bottom of the screen.
+    /// Hidden while editing, while the sheet rests at the bottom, and unless this user holds the adventure.
     private var showsProgressButton: Bool {
-        !isEditing && mapModel.sheetDetent != .fraction(0.15)
-            && (isOwnedByCurrentUser || adventure.status == .notStarted)
+        !isEditing && mapModel.sheetDetent != .fraction(0.15) && isOwnedByCurrentUser
     }
     private var isOwnedByCurrentUser: Bool {
         adventure.owner.username == User.localUsername
@@ -42,6 +41,10 @@ struct AdventureDetail: View {
     @State private var continuePressBegan = Date.now
     @State private var isConfirmingEnd = false
     @State private var isConfirmingComplete = false
+    @State private var isConfirmingRemoval = false
+    @State private var removalName = ""
+    /// Set when this page itself is the copy being removed, so deletion waits until the page has left.
+    @State private var pendingRemovalID: PersistentIdentifier?
     /// True once a press has lasted past the tap window and now ends the adventure.
     @State private var showsEndLabel = false
     @State private var endHoldFeedback = 0
@@ -73,7 +76,7 @@ struct AdventureDetail: View {
                         }
                         HStack {
                             Text("Subtitle").padding(.trailing, 5)
-                            TextField("Intro", text: $adventure.brief.orEmpty, axis: .vertical)
+                            TextField("Subtitle", text: $adventure.brief.orEmpty, axis: .vertical)
                                 .foregroundStyle(.secondary)
                                 .focused($isTextFieldFocused)
                         }
@@ -90,7 +93,7 @@ struct AdventureDetail: View {
                 }
                 Section("Introduction") {
                     if isEditing {
-                        TextField("Intro", text: $adventure.intro, axis: .vertical)
+                        TextField("Introduction", text: $adventure.intro, axis: .vertical)
                             .lineLimit(1...)
                             .focused($isTextFieldFocused)
                     } else {
@@ -123,7 +126,7 @@ struct AdventureDetail: View {
                     }
                 }
                 
-                Section("Attention") {
+                Section("Notes") {
                     ForEach($adventure.notes) { $note in
                         HStack {
                             IconMenu(selection: $note.icon, choices: Note.Symbol.allCases)
@@ -149,7 +152,7 @@ struct AdventureDetail: View {
                         Button {
                             let order = (adventure.notes.map(\.order).max() ?? -1) + 1
                             adventure.notes.append(
-                                Note(order: order, icon: Note.Symbol.others.rawValue, body: "New Attention")
+                                Note(order: order, icon: Note.Symbol.others.rawValue, body: "New note")
                             )
                             try? adventure.modelContext?.save()
                         } label: {
@@ -191,7 +194,17 @@ struct AdventureDetail: View {
                         )
                         .disabled(isEditing)
                     }
-                } else if !isOwnedByCurrentUser && User.ensureLocal(in: modelContext).copy(of: adventure) == nil {
+                } else if addedCopy != nil {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button(role: .destructive) {
+                            removalName = addedCopy?.name ?? adventure.name
+                            isConfirmingRemoval = true
+                        } label: {
+                            Image(systemName: "minus")
+                        }
+                        .accessibilityLabel("Remove from My Adventures")
+                    }
+                } else if !isOwnedByCurrentUser {
                     ToolbarItem(placement: .topBarTrailing) {
                         Button("Add", systemImage: "plus") {
                             let copy = User.ensureLocal(in: modelContext).add(adventure)
@@ -227,6 +240,12 @@ struct AdventureDetail: View {
         } message: {
             Text("Every stop is checked. Restart clears this progress.")
         }
+        .alert("Remove from My Adventures?", isPresented: $isConfirmingRemoval) {
+            Button("Remove", role: .destructive, action: removeAddedCopy)
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Your copy of “\(removalName)” will be removed from My Adventures.")
+        }
         .onAppear {
             adventure.ensureDayCountCoversRoutes()
             stackDepthAtAppear = sheetPath.wrappedValue.count
@@ -236,15 +255,21 @@ struct AdventureDetail: View {
         .onChange(of: adventure.brief) { _, _ in adventure.noteModification() }
         .onDisappear {
             let depth = stackDepthAtAppear
+            let removalID = pendingRemovalID
             guard depth > 0, sheetPath.wrappedValue.count < depth else { return }
             let draftID = mapModel.isDraft(adventure) ? adventure.persistentModelID : nil
+            let context = modelContext
             Task { @MainActor in
                 try? await Task.sleep(for: .milliseconds(400))
+                if let removalID, let doomed = context.model(for: removalID) as? Adventure {
+                    context.delete(doomed)
+                    try? context.save()
+                }
                 if sheetPath.wrappedValue.count < depth {
                     mapModel.isEditingAdventure = false
                 }
                 if let draftID {
-                    mapModel.discardDraft(id: draftID, in: modelContext)
+                    mapModel.discardDraft(id: draftID, in: context)
                 }
             }
         }
@@ -367,34 +392,52 @@ struct AdventureDetail: View {
             }
     }
 
-    /// Marks the adventure as started and opens its first stop.
-    /// An adventure the user does not own is copied into My Adventures first.
-    private func startAdventure() {
-        guard adventure.orderedWaypoints.first != nil else { return }
-        let target = adventureForPlay()
-        guard let waypoint = target.orderedWaypoints.first else { return }
-        target.status = .stared
-        try? target.modelContext?.save()
-        open(waypoint)
+    /// The copy to remove: this page when it is one, otherwise the copy of the original on screen.
+    private var addedCopy: Adventure? {
+        if adventure.isCopy, isOwnedByCurrentUser { return adventure }
+        return User.ensureLocal(in: modelContext).copy(of: adventure)
     }
 
-    /// Progress is stored on the user's own adventure. Someone else's is copied first.
-    private func adventureForPlay() -> Adventure {
-        guard !isOwnedByCurrentUser else { return adventure }
-        let copy = User.ensureLocal(in: modelContext).add(adventure)
-        mapModel.select(copy)
-        mapModel.isEditingAdventure = false
-        var path = sheetPath.wrappedValue
-        if !path.isEmpty { path.removeLast() }
-        path.append(copy)
-        sheetPath.wrappedValue = path
-        return copy
+    /// Deletes the added copy after this page has stopped reading it.
+    /// Leaves a published original in Search.
+    private func removeAddedCopy() {
+        guard let copy = addedCopy else { return }
+        let removingThisPage = copy.persistentModelID == adventure.persistentModelID
+        let copyID = copy.persistentModelID
+        if removingThisPage, !sheetPath.wrappedValue.isEmpty {
+            pendingRemovalID = copyID
+            sheetPath.wrappedValue.removeLast()
+            return
+        }
+        let context = modelContext
+        Task { @MainActor in
+            guard let doomed = context.model(for: copyID) as? Adventure else { return }
+            context.delete(doomed)
+            try? context.save()
+        }
+    }
+
+    /// Marks the adventure as started and opens its first stop.
+    private func startAdventure() {
+        guard isOwnedByCurrentUser, let waypoint = adventure.orderedWaypoints.first else { return }
+        adventure.status = .stared
+        try? adventure.modelContext?.save()
+        collapseFullSheet()
+        open(waypoint)
     }
 
     /// Opens the first stop that has not been checked.
     private func continueAdventure() {
         guard let waypoint = adventure.nextUncheckedWaypoint else { return }
+        collapseFullSheet()
         open(waypoint)
+    }
+
+    /// A full-screen sheet drops to the middle so the map is visible while playing.
+    private func collapseFullSheet() {
+        if mapModel.sheetDetent == .large {
+            mapModel.sheetDetent = .medium
+        }
     }
 
     /// Marks the adventure ended. A tap on Restart plays it again from the first stop.
@@ -433,7 +476,7 @@ struct AdventureDetail: View {
 
     private var kindPicker: some View {
         HStack {
-            Text("Kind").padding(.trailing, 5)
+            Text("Type").padding(.trailing, 5)
             ForEach(AdventureType.allCases, id: \.self) { type in
                 let isSelected = adventure.types.contains(type)
 

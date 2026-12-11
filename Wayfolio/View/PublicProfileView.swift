@@ -15,14 +15,7 @@ struct PublicProfile: Hashable {
 /// A read-only profile: avatar, names, motto, introduction, and published adventures.
 struct PublicProfileView: View {
     @Bindable var user: User
-    @Environment(\.sheetPath) private var sheetPath
     @State private var selectedPhoto: PhotosPickerItem?
-
-    private var publishedAdventures: [Adventure] {
-        user.myAdventures
-            .filter(\.isPublished)
-            .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
-    }
 
     var body: some View {
         List {
@@ -39,19 +32,9 @@ struct PublicProfileView: View {
                 }
             }
 
-            Section("Published Adventures") {
-                if publishedAdventures.isEmpty {
-                    Text("No published adventures")
-                        .foregroundStyle(.secondary)
-                } else {
-                    ForEach(publishedAdventures) { adventure in
-                        AdventureRow(
-                            adventure: adventure,
-                            font: .caption.bold(),
-                            isInDetailView: false,
-                            onSelect: { sheetPath.wrappedValue.append(adventure) }
-                        )
-                    }
+            Section("Adventures") {
+                NavigationLink(value: AuthorAdventuresPage(userID: user.persistentModelID)) {
+                    Label("Published Adventures", systemImage: "globe")
                 }
             }
         }

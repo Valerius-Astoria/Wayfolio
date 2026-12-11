@@ -63,7 +63,7 @@ extension Adventure {
     /// that don't need SwiftData queries.
     static func createSampleAdventure(owner: User = .sample) -> Adventure {
         let sample = Adventure(
-            name: "达芬奇密码",
+            name: "The Da Vinci Code",
             brief: "An adventure we all like, an adventure we all admire.",
             intro: "This is a really cool adventure that brings you back to the late century. During this adventure, you'll visit the village that only exists in your imagination, rivers as clear as crystal, and statues so vivid that you doubt if they are real.",
             types: [.pilgrimage, .cityWalk],
@@ -76,32 +76,32 @@ extension Adventure {
             Note(order: 0, icon: "bus", body: "Remember to take buses as you can, taxies are expensive"),
             Note(order: 1, icon: "umbrella", body: "Always bring an umbrella with you, it rains a lot")
         ]
-        let route1 = Route(name: "豫园漫步", brief: "A morning stroll through Yu Garden.", intro: "Start at the heart of the lake and wander north through the garden's pavilions. There will be lakes, rocks, moise that truly attract you, making you want to write a poem for it.", on: 1, in: sample)
-        let route2 = Route(name: "点春堂寻踪", brief: "A quiet visit to the Hall of Heralding Spring.", intro: "Return to the garden on the second day to explore the hall at your own pace, then follow the trail south to the City God Temple and the old street.", on: 2, in: sample)
+        let route1 = Route(name: "Yu Garden Walk", brief: "A morning stroll through Yu Garden.", intro: "Start at the heart of the lake and wander north through the garden's pavilions. There will be lakes, rocks, noise that truly attract you, making you want to write a poem for it.", on: 1, in: sample)
+        let route2 = Route(name: "Hall of Heralding Spring", brief: "A quiet visit to the Hall of Heralding Spring.", intro: "Return to the garden on the second day to explore the hall at your own pace, then follow the trail south to the City God Temple and the old street.", on: 2, in: sample)
 
         let gardenURL = URL(string: "https://www.yugarden.com.cn/page/articleView/index.html")
         let gardenHours = Hours(open: .init(9), close: .init(16, 30))
 
         // MARK: Day 1
 
-        let waypoint1 = Waypoint(name: "湖心亭", icon: "cup.and.saucer", intro: "A two-storey teahouse built in 1784 in the middle of the lake, one of the oldest teahouses in Shanghai.", schedule: Schedule(startHour: 9, startMinute: 0, endHour: 10, endMinute: 30), isChecked: true, latitude: 31.226675990334833, longitude: 121.49190609513421, phoneNumber: "+862163736950", fullAddress: "China, Shanghai, Huangpu, 豫园路257号", url: gardenURL, order: 0, route: route1)
+        let waypoint1 = Waypoint(name: "Mid-Lake Pavilion", icon: "cup.and.saucer", intro: "A two-storey teahouse built in 1784 in the middle of the lake, one of the oldest teahouses in Shanghai.", schedule: Schedule(startHour: 9, startMinute: 0, endHour: 10, endMinute: 30), isChecked: true, latitude: 31.226675990334833, longitude: 121.49190609513421, phoneNumber: "+862163736950", fullAddress: "China, Shanghai, Huangpu, 豫园路257号", url: gardenURL, order: 0, route: route1)
         waypoint1.hours = Hours(.weekdays, open: .init(8, 30), close: .init(21)).adding(.weekend, open: .init(8), close: .init(21, 30))
-        let waypoint2 = Waypoint(name: "九曲桥", icon: "water.waves", intro: "A zigzag bridge leading to the teahouse. Its turns are said to keep evil spirits away, as they can only travel in straight lines.", schedule: Schedule(startHour: 10, startMinute: 40, endHour: 11, endMinute: 0), latitude: 31.226453, longitude: 121.491538, fullAddress: "China, Shanghai, Huangpu, 豫园路", order: 1, route: route1)
+        let waypoint2 = Waypoint(name: "Nine-Turn Bridge", icon: "water.waves", intro: "A zigzag bridge leading to the teahouse. Its turns are said to keep evil spirits away, as they can only travel in straight lines.", schedule: Schedule(startHour: 10, startMinute: 40, endHour: 11, endMinute: 0), latitude: 31.226453, longitude: 121.491538, fullAddress: "China, Shanghai, Huangpu, 豫园路", order: 1, route: route1)
         waypoint2.hours = .allDay
-        let waypoint3 = Waypoint(name: "元代铁狮", intro: "A pair of iron lions cast in 1308 during the Yuan dynasty, guarding the gate in front of the Hall of Gathered Grace.", schedule: Schedule(startHour: 11, startMinute: 10, endHour: 12, endMinute: 15), latitude: 31.22741726801741, longitude: 121.49205510793958, phoneNumber: "+862163260830", fullAddress: "China, Shanghai, Huangpu, 安仁街218号", url: gardenURL, order: 2, route: route1)
+        let waypoint3 = Waypoint(name: "Yuan Dynasty Iron Lions", intro: "A pair of iron lions cast in 1308 during the Yuan dynasty, guarding the gate in front of the Hall of Gathered Grace.", schedule: Schedule(startHour: 11, startMinute: 10, endHour: 12, endMinute: 15), latitude: 31.22741726801741, longitude: 121.49205510793958, phoneNumber: "+862163260830", fullAddress: "China, Shanghai, Huangpu, 安仁街218号", url: gardenURL, order: 2, route: route1)
         waypoint3.hours = gardenHours
-        let waypoint4 = Waypoint(name: "南翔馒头店", icon: "fork.knife", intro: "Serving soup dumplings by the lake since 1900. Expect a queue at the takeaway window.", schedule: Schedule(startHour: 12, startMinute: 30, endHour: 13, endMinute: 30), latitude: 31.226198, longitude: 121.491362, phoneNumber: "+862163554206", fullAddress: "China, Shanghai, Huangpu, 豫园路85号", order: 3, route: route1)
+        let waypoint4 = Waypoint(name: "Nanxiang Steamed Bun Shop", icon: "fork.knife", intro: "Serving soup dumplings by the lake since 1900. Expect a queue at the takeaway window.", schedule: Schedule(startHour: 12, startMinute: 30, endHour: 13, endMinute: 30), latitude: 31.226198, longitude: 121.491362, phoneNumber: "+862163554206", fullAddress: "China, Shanghai, Huangpu, 豫园路85号", order: 3, route: route1)
         waypoint4.hours = Hours(.weekdays, open: .init(10), close: .init(14)).adding(.weekdays, open: .init(16, 30), close: .init(21)).adding(.weekend, open: .init(10), close: .init(21))
 
         // MARK: Day 2
 
-        let waypoint5 = Waypoint(name: "点春堂", intro: "Built in 1820, the hall served as the headquarters of the Small Swords Society during their 1853 uprising.", schedule: Schedule(startHour: 9, startMinute: 30, endHour: 11, endMinute: 0), latitude: 31.227583553910062, longitude: 121.49233942208, phoneNumber: "+862163260830", fullAddress: "China, Shanghai, Huangpu, 安仁街218号", url: gardenURL, order: 0, route: route2)
+        let waypoint5 = Waypoint(name: "Hall of Heralding Spring", intro: "Built in 1820, the hall served as the headquarters of the Small Swords Society during their 1853 uprising.", schedule: Schedule(startHour: 9, startMinute: 30, endHour: 11, endMinute: 0), latitude: 31.227583553910062, longitude: 121.49233942208, phoneNumber: "+862163260830", fullAddress: "China, Shanghai, Huangpu, 安仁街218号", url: gardenURL, order: 0, route: route2)
         waypoint5.hours = gardenHours
-        let waypoint6 = Waypoint(name: "玉玲珑", icon: "mountain.2", intro: "One of the three great rocks of Jiangnan. Light an incense below and the smoke rises out of every hole at once.", schedule: Schedule(startHour: 11, startMinute: 15, endHour: 12, endMinute: 0), latitude: 31.228012, longitude: 121.492781, phoneNumber: "+862163260830", fullAddress: "China, Shanghai, Huangpu, 安仁街218号", url: gardenURL, order: 1, route: route2)
+        let waypoint6 = Waypoint(name: "Exquisite Jade Rock", icon: "mountain.2", intro: "One of the three great rocks of Jiangnan. Light an incense below and the smoke rises out of every hole at once.", schedule: Schedule(startHour: 11, startMinute: 15, endHour: 12, endMinute: 0), latitude: 31.228012, longitude: 121.492781, phoneNumber: "+862163260830", fullAddress: "China, Shanghai, Huangpu, 安仁街218号", url: gardenURL, order: 1, route: route2)
         waypoint6.hours = gardenHours
-        let waypoint7 = Waypoint(name: "上海城隍庙", icon: "building.columns", intro: "A Taoist temple first built in the Ming dynasty, dedicated to the city's guardian gods.", schedule: Schedule(startHour: 13, startMinute: 0, endHour: 14, endMinute: 30), latitude: 31.225336, longitude: 121.490502, phoneNumber: "+862163865700", fullAddress: "China, Shanghai, Huangpu, 方浜中路249号", url: URL(string: "https://www.shchm.org"), order: 2, route: route2)
+        let waypoint7 = Waypoint(name: "City God Temple", icon: "building.columns", intro: "A Taoist temple first built in the Ming dynasty, dedicated to the city's guardian gods.", schedule: Schedule(startHour: 13, startMinute: 0, endHour: 14, endMinute: 30), latitude: 31.225336, longitude: 121.490502, phoneNumber: "+862163865700", fullAddress: "China, Shanghai, Huangpu, 方浜中路249号", url: URL(string: "https://www.shchm.org"), order: 2, route: route2)
         waypoint7.hours = Hours([.Tue, .Wed, .Thu, .Fri, .Sat, .Sun], open: .init(8, 30), close: .init(16, 30))
-        let waypoint8 = Waypoint(name: "上海老街", icon: "storefront", intro: "A restored street of Ming and Qing style shopfronts selling snacks, tea, and antiques.", schedule: Schedule(startHour: 14, startMinute: 45, endHour: 16, endMinute: 30), latitude: 31.224617, longitude: 121.489316, fullAddress: "China, Shanghai, Huangpu, 方浜中路", order: 3, route: route2)
+        let waypoint8 = Waypoint(name: "Shanghai Old Street", icon: "storefront", intro: "A restored street of Ming and Qing style shopfronts selling snacks, tea, and antiques.", schedule: Schedule(startHour: 14, startMinute: 45, endHour: 16, endMinute: 30), latitude: 31.224617, longitude: 121.489316, fullAddress: "China, Shanghai, Huangpu, 方浜中路", order: 3, route: route2)
         waypoint8.hours = Hours([.Sun, .Mon, .Tue, .Wed, .Thu], open: .init(9), close: .init(21)).adding([.Fri, .Sat], open: .init(9), close: .init(0, 30))
 
         // MARK: Clues
@@ -111,7 +111,7 @@ extension Adventure {
             Clue(clueName: "Upstairs Window", brief: "Find the window that faces the bridge.", detail: "From up here, count the bridge's turns before you leave.", icon: "binoculars", location: LocationCondition(latitude: 31.226675990334833, longitude: 121.49190609513421, radius: 50), waypoint: waypoint1, order: 1)
         ]
         waypoint2.clues = [
-            Clue(clueName: "Count the Turns", brief: "Walk the bridge from end to end.", detail: "The number unlocks the lions' riddle.", icon: "number", question: QuestionCondition(question: "How many turns does the bridge make?", answer: "9", hint: "It's right there in the bridge's Chinese name, 九曲桥."), waypoint: waypoint2, order: 0),
+            Clue(clueName: "Count the Turns", brief: "Walk the bridge from end to end.", detail: "The number unlocks the lions' riddle.", icon: "number", question: QuestionCondition(question: "How many turns does the bridge make?", answer: "9", hint: "It's right there in the bridge's name, Nine-Turn Bridge."), waypoint: waypoint2, order: 0),
             Clue(clueName: "Count the Turns", brief: "Walk the bridge from end to end.", detail: "The number unlocks the lions' riddle.", icon: "number", photo: PhotoCondition(name: "Apple", reference: UIImage(named: "apple")!, threshold: 0.5), waypoint: waypoint2, order: 1),
             Clue(clueName: "Master of the Bridge", brief: "Prove you've truly crossed the bridge.", detail: "Only those who walk every turn may enter the garden's heart.", icon: "star", location: LocationCondition(latitude: 31.226453, longitude: 121.491538, radius: 40), photo: UIImage(named: "apple").flatMap { PhotoCondition(name: "Apple", reference: $0) }, question: QuestionCondition(question: "What does the teahouse float on?", answer: "lake", hint: "Look down from the bridge."), waypoint: waypoint2, order: 2),
         ]
@@ -190,7 +190,7 @@ extension Adventure {
             in: adventure
         )
         let customs = Waypoint(
-            name: "海关大楼",
+            name: "Customs House",
             icon: "building.columns",
             intro: "The 1927 customs house, with a clock tower that faces the river.",
             schedule: Schedule(startHour: 16, startMinute: 30, endHour: 17, endMinute: 0),
@@ -201,7 +201,7 @@ extension Adventure {
             route: route
         )
         let signal = Waypoint(
-            name: "外滩信号台",
+            name: "Bund Signal Tower",
             icon: "antenna.radiowaves.left.and.right",
             intro: "A 1907 signal station that once reported weather to ships on the Huangpu.",
             schedule: Schedule(startHour: 17, startMinute: 20, endHour: 18, endMinute: 0),
