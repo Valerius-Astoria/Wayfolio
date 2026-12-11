@@ -232,19 +232,19 @@ struct AdventureDetail: View {
             Button("End", role: .destructive, action: endAdventure)
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("Restart plays it again from the first stop.")
+            Text("This ends the adventure before every place is checked in. You can restart later, which clears your check-ins and clue progress.")
         }
         .alert("Complete Adventure?", isPresented: $isConfirmingComplete) {
             Button("Complete", action: completeAdventure)
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("Every stop is checked. Restart clears this progress.")
+            Text("Every place is checked in. Completing marks the adventure as finished. Restarting later clears your check-ins and clue progress.")
         }
         .alert("Remove from My Adventures?", isPresented: $isConfirmingRemoval) {
             Button("Remove", role: .destructive, action: removeAddedCopy)
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("Your copy of “\(removalName)” will be removed from My Adventures.")
+            Text("“\(removalName)” will be removed from My Adventures, including your progress on this copy. The published original stays available in Search.")
         }
         .onAppear {
             adventure.ensureDayCountCoversRoutes()

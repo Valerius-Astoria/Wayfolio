@@ -188,7 +188,7 @@ private struct RouteDetailList: View {
                 if route.orderedWaypoints.isEmpty {
                     VStack(alignment: .leading, spacing: 4) {
                         Text("No places yet")
-                        Text("Select a place on the map, or search for one in the editor, to add it to this route.")
+                        Text("Search for a place, or choose one on the map, to add it to this route.")
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
                     }

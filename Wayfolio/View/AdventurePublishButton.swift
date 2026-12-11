@@ -42,8 +42,8 @@ struct AdventurePublishConfirmation: View {
 
             Text(
                 isPublished
-                    ? "This adventure will be hidden from Search."
-                    : "This adventure will appear in Search for others."
+                    ? "“\(adventure.name)” will be removed from Search. People who already added a copy can keep it."
+                    : "“\(adventure.name)” will appear in Search. Others can view it and add their own copy. They cannot edit your original."
             )
             .font(.subheadline)
             .foregroundStyle(.secondary)

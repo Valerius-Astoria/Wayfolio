@@ -125,8 +125,8 @@ struct SearchSheet: View {
                             scope == .mine ? "No Added Adventures" : "No Public Adventures",
                             systemImage: scope == .mine ? "plus.circle" : "globe",
                             description: Text(scope == .mine
-                                ? "Adventures you add will appear here."
-                                : "Published adventures will appear here.")
+                                ? "Adventures you add from Search appear here."
+                                : "Published adventures from every author appear here.")
                         )
                     } else {
                         ContentUnavailableView.search
@@ -178,9 +178,9 @@ struct SearchSheet: View {
             Button("Cancel", role: .cancel) {}
         } message: {
             if removalDeletesPublishedAdventure {
-                Text("You published “\(adventurePendingRemoval?.name ?? "this adventure")”. Removing it deletes this adventure.")
+                Text("You published “\(adventurePendingRemoval?.name ?? "this adventure")”. Removing it permanently deletes the original, including its routes, places, and clues. This cannot be undone.")
             } else {
-                Text("Your copy of “\(adventurePendingRemoval?.name ?? "this adventure")” will be removed from My Adventures.")
+                Text("“\(adventurePendingRemoval?.name ?? "This adventure")” will be removed from My Adventures. The published original stays available in Search.")
             }
         }
     }
@@ -505,7 +505,9 @@ struct AdventureRow: View {
                 .clipShape(Circle())
         } else {
             Image(systemName: "person.crop.circle.fill")
-                .font(.caption)
+                .resizable()
+                .scaledToFit()
+                .frame(width: 16, height: 16)
                 .foregroundStyle(.tertiary)
         }
     }

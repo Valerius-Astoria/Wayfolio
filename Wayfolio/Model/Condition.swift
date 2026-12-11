@@ -19,11 +19,11 @@ struct LocationCondition: Checkable, Codable, Hashable {
     var longitude: Double
     var radius: Double
     var isChecked = false
-    var guide = "Move to the right position"
+    var guide = "Move within the check-in radius."
 
     static let label = IconLabel(name: "location", icon: "mappin.circle", color: .orange)
 
-    var unmetMessage: String { "Check that you're at the right position." }
+    var unmetMessage: String { "You are not close enough to check in yet." }
 
     /// Gets the user's current location and compares its distance to the target with `radius`.
     ///
@@ -36,13 +36,13 @@ struct LocationCondition: Checkable, Codable, Hashable {
         } catch let error as LocationError {
             throw ConditionFailure(error.message)
         } catch {
-            throw ConditionFailure("Your location isn't available: \(error.localizedDescription)")
+            throw ConditionFailure("Your location could not be determined. Try again.")
         }
 
         let distance = userLocation.distance(from: CLLocation(latitude: latitude, longitude: longitude))
 
         guard distance <= radius else {
-            throw ConditionFailure("You're about \(Int(distance.rounded())) m away. Get within \(Int(radius.rounded())) m of the spot.")
+            throw ConditionFailure("You are about \(Int(distance.rounded())) m away. Check-in requires you to be within \(Int(radius.rounded())) m.")
         }
         isChecked = true
     }
@@ -76,18 +76,18 @@ struct PhotoCondition: Checkable, Codable, Hashable {
     /// - Throws: `ConditionFailure` if the photo isn't similar enough or can't be analyzed.
     mutating func check(photo: UIImage?) throws {
         isChecked = false
-        guard let photo else { throw ConditionFailure("Take a photo first.") }
+        guard let photo else { throw ConditionFailure("Take a photo before checking this clue.") }
         guard let referenceCG = referenceImage?.cgImage else {
-            throw ConditionFailure("The reference photo is missing or corrupted.")
+            throw ConditionFailure("The reference photo is missing, so this clue cannot be checked.")
         }
         guard let photoCG = photo.cgImage else {
-            throw ConditionFailure("Couldn't read the photo you provided.")
+            throw ConditionFailure("The photo could not be read. Take it again.")
         }
         
         func featurePrint(for cgImage: CGImage) throws -> VNFeaturePrintObservation {
             let request = VNGenerateImageFeaturePrintRequest()
             try VNImageRequestHandler(cgImage: cgImage).perform([request])
-            guard let result = request.results?.first else { throw ConditionFailure("Couldn't analyze the photos.") }
+            guard let result = request.results?.first else { throw ConditionFailure("The photos could not be compared. Try another photo.") }
             return result
         }
         
@@ -97,11 +97,11 @@ struct PhotoCondition: Checkable, Codable, Hashable {
         } catch let failure as ConditionFailure {
             throw failure
         } catch {
-            throw ConditionFailure("Photo comparison failed: \(error.localizedDescription)")
+            throw ConditionFailure("The photos could not be compared. Try another photo.")
         }
         
         guard distance < threshold else {
-            throw ConditionFailure("Your photo doesn't look similar enough to the target, only \(1-distance) similarity.")
+            throw ConditionFailure("This photo does not match the reference closely enough. Try again from the place described in the clue.")
         }
         isChecked = true
     }
@@ -129,8 +129,8 @@ struct QuestionCondition: Checkable, Codable, Hashable {
     /// Message to show when the clue is checked but this question isn't solved yet.
     func unmetMessage(for attempt: String) -> String {
         attempt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-            ? "Enter an answer."
-            : "That answer isn't correct."
+            ? "Enter an answer before checking this clue."
+            : "That answer is not correct. Check the hint and try again."
     }
 
     /// Stores `attempt` as `response`, then compares it with `answer`.
@@ -141,15 +141,15 @@ struct QuestionCondition: Checkable, Codable, Hashable {
         isChecked = false
         let attempt = attempt?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         guard !attempt.isEmpty else {
-            throw ConditionFailure("Enter an answer.")
+            throw ConditionFailure("Enter an answer before checking this clue.")
         }
 
         let answer = answer.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !answer.isEmpty else {
-            throw ConditionFailure("This question has no answer yet.")
+            throw ConditionFailure("This question does not have an answer yet, so it cannot be checked.")
         }
         guard attempt.caseInsensitiveCompare(answer) == .orderedSame else {
-            throw ConditionFailure("That answer isn't correct.")
+            throw ConditionFailure("That answer is not correct. Check the hint and try again.")
         }
         isChecked = true
     }

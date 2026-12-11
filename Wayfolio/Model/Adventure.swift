@@ -521,12 +521,12 @@ enum PublishBlocker: Equatable {
 
     var message: String {
         switch self {
-        case .missingName: "Add a title before publishing."
-        case .missingIntro: "Write an introduction before publishing."
-        case .missingCover: "Add a cover image before publishing."
-        case .missingTypes: "Choose at least one kind before publishing."
-        case .missingRoutes: "Add at least one route before publishing."
-        case .emptyRoute: "Give every route at least two places before publishing."
+        case .missingName: "Add a title before you publish."
+        case .missingIntro: "Write an introduction before you publish."
+        case .missingCover: "Add a cover image before you publish."
+        case .missingTypes: "Choose at least one type before you publish."
+        case .missingRoutes: "Add at least one route before you publish."
+        case .emptyRoute: "Each route needs at least two places before you publish."
         }
     }
 }

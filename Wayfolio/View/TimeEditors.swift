@@ -94,7 +94,7 @@ struct HoursEditor: View {
                 if !isAllDay, close < open {
                     Text("Closes the next day.")
                 } else {
-                    Text("Days that aren't selected are closed.")
+                    Text("Unselected days are treated as closed.")
                 }
             }
         }

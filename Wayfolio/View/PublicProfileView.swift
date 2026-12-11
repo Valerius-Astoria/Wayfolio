@@ -27,7 +27,7 @@ struct PublicProfileView: View {
                 if let intro = user.intro, !intro.isEmpty {
                     ExpandableText(intro)
                 } else {
-                    Text("No introduction")
+                    Text("No introduction yet.")
                         .foregroundStyle(.secondary)
                 }
             }
@@ -53,7 +53,7 @@ struct PublicProfileDestination: View {
         if let user = model(userID) {
             PublicProfileView(user: user)
         } else {
-            ContentUnavailableView("Profile Unavailable", systemImage: "person.crop.circle.badge.questionmark")
+            ContentUnavailableView("Profile Unavailable", systemImage: "person.crop.circle.badge.questionmark", description: Text("This profile could not be opened."))
         }
     }
 

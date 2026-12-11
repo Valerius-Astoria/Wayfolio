@@ -92,7 +92,7 @@ struct MyAdventuresView: View {
                     ContentUnavailableView(
                         "No Adventures",
                         systemImage: "map",
-                        description: Text("Create an adventure to start planning.")
+                        description: Text("Adventures you create or add appear here. Tap New Adventure to start one.")
                     )
                 } else {
                     ContentUnavailableView.search
@@ -126,9 +126,9 @@ struct MyAdventuresView: View {
             Button("Cancel", role: .cancel) {}
         } message: {
             if pendingDeletion.count == 1, let adventure = pendingDeletion.first {
-                Text("“\(adventure.name)” will be deleted. This cannot be undone.")
+                Text("“\(adventure.name)” and its routes, places, and clues will be permanently deleted. This cannot be undone.")
             } else {
-                Text("These adventures will be deleted. This cannot be undone.")
+                Text("These adventures, including their routes, places, and clues, will be permanently deleted. This cannot be undone.")
             }
         }
     }

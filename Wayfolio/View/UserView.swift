@@ -57,7 +57,7 @@ struct UserView: View {
                     } else if let intro = user.intro, !intro.isEmpty {
                         ExpandableText(intro)
                     } else {
-                        Text("No introduction")
+                        Text("No introduction yet.")
                             .foregroundStyle(.secondary)
                     }
                 }

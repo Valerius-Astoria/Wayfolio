@@ -78,8 +78,8 @@ struct AuthorAdventuresView: View {
                         membership == .added ? "No Added Adventures" : "No Published Adventures",
                         systemImage: "map",
                         description: Text(membership == .added
-                            ? "Adventures you add from this author will appear here."
-                            : "This author has not published an adventure.")
+                            ? "Adventures you have added from this author appear here."
+                            : "This author has not published any adventures yet.")
                     )
                 } else {
                     ContentUnavailableView.search
@@ -170,7 +170,7 @@ struct AuthorAdventuresDestination: View {
         if let author = modelContext.model(for: userID) as? User {
             AuthorAdventuresView(author: author)
         } else {
-            ContentUnavailableView("Profile Unavailable", systemImage: "person.crop.circle.badge.questionmark")
+            ContentUnavailableView("Profile Unavailable", systemImage: "person.crop.circle.badge.questionmark", description: Text("This profile could not be opened."))
         }
     }
 }
