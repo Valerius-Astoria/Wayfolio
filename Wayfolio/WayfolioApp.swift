@@ -5,7 +5,6 @@
 //  Created by ZAKA on 11/19/26.
 //
 
-import GoogleSignIn
 import SwiftData
 import SwiftUI
 
@@ -72,9 +71,6 @@ struct AppGate: View {
             }
         }
         .environment(session)
-        .onOpenURL { url in
-            GIDSignIn.sharedInstance.handle(url)
-        }
         .task {
             session.start(in: modelContext)
         }

@@ -10,7 +10,6 @@
 		31FA70D930BD3E8A00D1F2E1 /* FirebaseAuth in Frameworks */ = {isa = PBXBuildFile; productRef = 31FA70D830BD3E8A00D1F2E1 /* FirebaseAuth */; };
 		31FA70DB30BD3E8A00D1F2E1 /* FirebaseCore in Frameworks */ = {isa = PBXBuildFile; productRef = 31FA70DA30BD3E8A00D1F2E1 /* FirebaseCore */; };
 		31FA70E130BD3E8A00D1F2E1 /* DataConnectGenerated in Frameworks */ = {isa = PBXBuildFile; productRef = 31FA70E030BD3E8A00D1F2E1 /* DataConnectGenerated */; };
-		6EC01D1F4CF32471A82197E2 /* GoogleSignIn in Frameworks */ = {isa = PBXBuildFile; productRef = 60420519E4EED6DF7F5066AA /* GoogleSignIn */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -32,7 +31,6 @@
 			files = (
 				31FA70DB30BD3E8A00D1F2E1 /* FirebaseCore in Frameworks */,
 				31FA70D930BD3E8A00D1F2E1 /* FirebaseAuth in Frameworks */,
-				6EC01D1F4CF32471A82197E2 /* GoogleSignIn in Frameworks */,
 				31FA70E130BD3E8A00D1F2E1 /* DataConnectGenerated in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -78,7 +76,6 @@
 			packageProductDependencies = (
 				31FA70D830BD3E8A00D1F2E1 /* FirebaseAuth */,
 				31FA70DA30BD3E8A00D1F2E1 /* FirebaseCore */,
-				60420519E4EED6DF7F5066AA /* GoogleSignIn */,
 				31FA70E030BD3E8A00D1F2E1 /* DataConnectGenerated */,
 			);
 			productName = Wayfolio;
@@ -112,7 +109,6 @@
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
 				31FA70D730BD3E8A00D1F2E1 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */,
-				11DDC72EE60CC7A7D539DE96 /* XCRemoteSwiftPackageReference "GoogleSignIn-iOS" */,
 				31FA70E230BD3E8A00D1F2E1 /* XCLocalSwiftPackageReference "FirebaseDataConnectGenerated/DataConnectGenerated" */,
 			);
 			preferredProjectObjectVersion = 77;
@@ -368,14 +364,6 @@
 /* End XCLocalSwiftPackageReference section */
 
 /* Begin XCRemoteSwiftPackageReference section */
-		11DDC72EE60CC7A7D539DE96 /* XCRemoteSwiftPackageReference "GoogleSignIn-iOS" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/google/GoogleSignIn-iOS";
-			requirement = {
-				kind = upToNextMajorVersion;
-				minimumVersion = 10.0.0;
-			};
-		};
 		31FA70D730BD3E8A00D1F2E1 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/firebase/firebase-ios-sdk";
@@ -401,11 +389,6 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 31FA70E230BD3E8A00D1F2E1 /* XCLocalSwiftPackageReference "FirebaseDataConnectGenerated/DataConnectGenerated" */;
 			productName = DataConnectGenerated;
-		};
-		60420519E4EED6DF7F5066AA /* GoogleSignIn */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 11DDC72EE60CC7A7D539DE96 /* XCRemoteSwiftPackageReference "GoogleSignIn-iOS" */;
-			productName = GoogleSignIn;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

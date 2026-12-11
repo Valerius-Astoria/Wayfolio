@@ -378,10 +378,16 @@ struct AdventureAddedPrompt: View {
                 .font(.body)
                 .multilineTextAlignment(.center)
 
-            Button("Let's go", action: onConfirm)
-                .font(.headline)
-                .buttonStyle(.borderedProminent)
-                .tint(.green)
+            Button(action: onConfirm) {
+                Text("Let's go")
+                    .font(.headline)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 6)
+            }
+            .buttonStyle(.borderedProminent)
+            .buttonBorderShape(.roundedRectangle(radius: 16))
+            .controlSize(.large)
+            .tint(.green)
         }
         .padding(24)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -422,8 +428,12 @@ struct AdventureRemovedPrompt: View {
             Button(role: .destructive, action: onConfirm) {
                 Text(buttonTitle)
                     .font(.headline)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 6)
             }
             .buttonStyle(.borderedProminent)
+            .buttonBorderShape(.roundedRectangle(radius: 16))
+            .controlSize(.large)
             .tint(.red)
         }
         .padding(24)

@@ -6,7 +6,6 @@
 //
 
 import FirebaseAuth
-import GoogleSignIn
 import PhotosUI
 import SwiftData
 import SwiftUI
@@ -88,7 +87,6 @@ struct UserView: View {
 
     private func signOut() {
         try? Auth.auth().signOut()
-        GIDSignIn.sharedInstance.signOut()
     }
 }
 

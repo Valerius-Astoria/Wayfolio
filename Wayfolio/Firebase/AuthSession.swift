@@ -2,9 +2,7 @@ import AuthenticationServices
 import CryptoKit
 import DataConnectGenerated
 import FirebaseAuth
-import FirebaseCore
 import FirebaseDataConnect
-import GoogleSignIn
 import Observation
 import SwiftData
 import SwiftUI
@@ -50,7 +48,6 @@ final class AuthSession {
 
     func signOut() {
         try? Auth.auth().signOut()
-        GIDSignIn.sharedInstance.signOut()
     }
 
     func createAccount(email: String, password: String) async throws {
@@ -86,25 +83,6 @@ final class AuthSession {
         try await Auth.auth().currentUser?.reload()
         account = Auth.auth().currentUser
         await resolve()
-    }
-
-    func signInWithGoogle() async throws {
-        guard let clientID = FirebaseApp.app()?.options.clientID else {
-            throw AuthFlowError.message("Google sign-in is not configured yet.")
-        }
-        guard let presenter = UIApplication.topViewController() else {
-            throw AuthFlowError.message("Google sign-in could not be presented.")
-        }
-        GIDSignIn.sharedInstance.configuration = GIDConfiguration(clientID: clientID)
-        let result = try await GIDSignIn.sharedInstance.signIn(withPresenting: presenter)
-        guard let idToken = result.user.idToken?.tokenString else {
-            throw AuthFlowError.message("Google did not return a sign-in token.")
-        }
-        let credential = GoogleAuthProvider.credential(
-            withIDToken: idToken,
-            accessToken: result.user.accessToken.tokenString
-        )
-        try await Auth.auth().signIn(with: credential)
     }
 
     func signInWithApple(authorization: ASAuthorization, nonce: String) async throws {
@@ -273,21 +251,6 @@ enum AuthFlowError: LocalizedError {
         switch self {
         case .message(let message): message
         }
-    }
-}
-
-extension UIApplication {
-    static func topViewController() -> UIViewController? {
-        let root = UIApplication.shared.connectedScenes
-            .compactMap { $0 as? UIWindowScene }
-            .flatMap(\.windows)
-            .first { $0.isKeyWindow }?
-            .rootViewController
-        var controller = root
-        while let presented = controller?.presentedViewController {
-            controller = presented
-        }
-        return controller
     }
 }
 

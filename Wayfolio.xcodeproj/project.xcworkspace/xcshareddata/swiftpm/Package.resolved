@@ -1,5 +1,5 @@
 {
-  "originHash" : "4e8695f17ce2ca57720c0b33ef19764d91fc8a6840b759778dd5a7b495f7e16b",
+  "originHash" : "cc17522feacd5e39b589b74d23b2beae94143fde995bc02ee83780f679c51e83",
   "pins" : [
     {
       "identity" : "abseil-cpp-binary",
@@ -17,15 +17,6 @@
       "state" : {
         "revision" : "b7c71458b70284cc0f5a87103f66f0b1d98b1873",
         "version" : "12.1.0"
-      }
-    },
-    {
-      "identity" : "appauth-ios",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/openid/AppAuth-iOS.git",
-      "state" : {
-        "revision" : "4f9e72bbebe597420d014e4a24ea154bc45adb77",
-        "version" : "3.1.0"
       }
     },
     {
@@ -74,15 +65,6 @@
       }
     },
     {
-      "identity" : "googlesignin-ios",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/google/GoogleSignIn-iOS",
-      "state" : {
-        "revision" : "bfaebbc04a4d13ed7a89b0fc1fb8ad66b362cc1c",
-        "version" : "10.1.0"
-      }
-    },
-    {
       "identity" : "googleutilities",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/google/GoogleUtilities.git",
@@ -116,15 +98,6 @@
       "state" : {
         "revision" : "724a52eea6329b7e12d3ad8300d76ca9f3895fcc",
         "version" : "5.3.1"
-      }
-    },
-    {
-      "identity" : "gtmappauth",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/google/GTMAppAuth.git",
-      "state" : {
-        "revision" : "8e73d208591247772b86415553d59b16486775a6",
-        "version" : "6.1.0"
       }
     },
     {

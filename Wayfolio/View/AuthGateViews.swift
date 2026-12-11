@@ -1,7 +1,7 @@
 import AuthenticationServices
 import SwiftUI
 
-/// Email, Apple, and Google sign-in. The map stays behind this until a verified user has a username.
+/// Email and Apple sign-in. The map stays behind this until a verified user has a username.
 struct SignInView: View {
     @Environment(AuthSession.self) private var session
     @Environment(\.colorScheme) private var colorScheme
@@ -19,6 +19,8 @@ struct SignInView: View {
     @State private var appleNonce: String?
     @State private var isShowingTerms = false
     @State private var isResettingPassword = false
+    @State private var keyboardOverlap: CGFloat = 0
+    @State private var termsHeight: CGFloat = 0
 
     init(
         email: String = "",
@@ -37,11 +39,11 @@ struct SignInView: View {
     }
 
     private enum CredentialField: Hashable { case email, password, confirmation }
-    private enum SignInMethod { case email, apple, google }
+    private enum SignInMethod { case email, apple }
 
     private var isBusy: Bool { pendingMethod != nil }
     private var strength: PasswordStrength { PasswordStrength(password) }
-    private var canUseOtherProviders: Bool { acceptedTerms && !isBusy }
+    private var canContinueWithApple: Bool { acceptedTerms && !isBusy }
     private var emailIssue: String? {
         EmailAddress.issue(
             in: email,
@@ -62,6 +64,8 @@ struct SignInView: View {
 
     var body: some View {
         NavigationStack {
+            VStack(spacing: 0) {
+            GeometryReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     SignInHeader(isCreatingAccount: isCreatingAccount)
@@ -145,7 +149,7 @@ struct SignInView: View {
                     }
 
                     if let errorMessage {
-                        Text(verbatim: errorMessage)
+                        Text(LocalizedStringKey(errorMessage))
                             .font(.footnote)
                             .foregroundStyle(.red)
                             .frame(maxWidth: .infinity, alignment: .leading)
@@ -170,17 +174,11 @@ struct SignInView: View {
                     SignInWithAppleButton(.continue, onRequest: configureApple, onCompletion: completeApple)
                         .signInWithAppleButtonStyle(colorScheme == .dark ? .white : .black)
                         .frame(maxWidth: .infinity)
-                        .frame(height: 50)
+                        .frame(height: AuthButtonMetrics.height)
                         .clipShape(.rect(cornerRadius: 12))
-                        .opacity(canUseOtherProviders || pendingMethod == .apple ? 1 : 0.45)
-                        .disabled(!canUseOtherProviders)
-                        .allowsHitTesting(canUseOtherProviders)
-
-                    GoogleContinueButton(
-                        isEnabled: canUseOtherProviders,
-                        showsProgress: pendingMethod == .google,
-                        action: submitGoogle
-                    )
+                        .opacity(canContinueWithApple || pendingMethod == .apple ? 1 : 0.45)
+                        .disabled(!canContinueWithApple)
+                        .allowsHitTesting(canContinueWithApple)
 
                     Button(action: { isCreatingAccount.toggle() }) {
                         Text(isCreatingAccount
@@ -192,12 +190,28 @@ struct SignInView: View {
                     }
                 }
                 .padding(24)
+                .frame(maxWidth: .infinity, minHeight: proxy.size.height, alignment: .center)
                 .disabled(isBusy)
             }
             .scrollDismissesKeyboard(.interactively)
-            .safeAreaInset(edge: .bottom, spacing: 0) {
-                TermsConsentBar(isAccepted: $acceptedTerms, viewTerms: { isShowingTerms = true })
-                    .disabled(isBusy)
+            }
+            .padding(.bottom, max(0, keyboardOverlap - termsHeight))
+
+            TermsConsentBar(isAccepted: $acceptedTerms, viewTerms: { isShowingTerms = true })
+                .disabled(isBusy)
+                .onGeometryChange(for: CGFloat.self) { proxy in
+                    proxy.size.height
+                } action: { height in
+                    var transaction = Transaction()
+                    transaction.disablesAnimations = true
+                    withTransaction(transaction) {
+                        termsHeight = height
+                    }
+                }
+            }
+            .ignoresSafeArea(.keyboard, edges: .bottom)
+            .background {
+                KeyboardOverlapReader(overlap: $keyboardOverlap)
             }
             .toolbar(.hidden, for: .navigationBar)
             .onChange(of: focusedField) { previous, current in
@@ -278,19 +292,6 @@ struct SignInView: View {
         }
     }
 
-    private func submitGoogle() {
-        focusedField = nil
-        pendingMethod = .google
-        errorMessage = nil
-        Task {
-            defer { pendingMethod = nil }
-            do {
-                try await session.signInWithGoogle()
-            } catch {
-                errorMessage = error.localizedDescription
-            }
-        }
-    }
 }
 
 /// A password is acceptable when it has 8 characters, a letter, and a number.
@@ -463,7 +464,6 @@ private struct SignInHeader: View {
 }
 
 private struct AccountSubmitButton: View {
-    @Environment(\.colorScheme) private var colorScheme
     let title: LocalizedStringKey
     let isBusy: Bool
     let isEnabled: Bool
@@ -483,167 +483,37 @@ private struct AccountSubmitButton: View {
         .buttonStyle(.borderedProminent)
         .buttonBorderShape(.roundedRectangle(radius: 12))
         .controlSize(.large)
-        .tint(colorScheme == .dark ? Color(red: 0.84, green: 0.70, blue: 0.57) : Color(red: 0.47, green: 0.34, blue: 0.24))
-        .foregroundStyle(isEnabled ? (colorScheme == .dark ? Color.black : .white) : .secondary)
+        .tint(.blue)
+        .foregroundStyle(isEnabled ? Color.white : Color.secondary)
         .disabled(!isEnabled)
     }
 }
 
-private struct GoogleContinueButton: View {
-    let isEnabled: Bool
-    let showsProgress: Bool
-    let action: () -> Void
+private enum AuthButtonMetrics {
+    static let height: CGFloat = 50
+}
+
+/// Reports how much of this view the keyboard covers, so the form can stay above it
+/// while the terms bar remains at the bottom of the page.
+private struct KeyboardOverlapReader: View {
+    @Binding var overlap: CGFloat
 
     var body: some View {
-        Button(action: action) {
-            HStack(spacing: 12) {
-                GoogleMark()
-                    .frame(width: 18, height: 18)
-                Text("Continue with Google")
-                    .font(.headline)
-                if showsProgress {
-                    ProgressView()
+        GeometryReader { proxy in
+            Color.clear
+                .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillChangeFrameNotification)) { notification in
+                    guard let frame = notification.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect else { return }
+                    let container = proxy.frame(in: .global)
+                    let covered = max(0, container.maxY - frame.minY)
+                    let duration = notification.userInfo?[UIResponder.keyboardAnimationDurationUserInfoKey] as? Double ?? 0.25
+                    withAnimation(.easeOut(duration: duration)) {
+                        overlap = covered
+                    }
                 }
-            }
-            .frame(maxWidth: .infinity, minHeight: 50)
-            .foregroundStyle(Color(red: 31 / 255, green: 31 / 255, blue: 31 / 255))
         }
-        .buttonStyle(.plain)
-        .background {
-            RoundedRectangle(cornerRadius: 12)
-                .fill(.white)
-                .stroke(Color(red: 116 / 255, green: 119 / 255, blue: 117 / 255), lineWidth: 1)
-        }
-        .opacity(isEnabled || showsProgress ? 1 : 0.45)
-        .disabled(!isEnabled)
-    }
-}
-
-/// Four-color Google G, drawn from the standard 48-point mark so the button keeps a visible fill.
-private struct GoogleMark: View {
-    var body: some View {
-        Canvas { context, size in
-            let scale = min(size.width, size.height) / 48
-            context.scaleBy(x: scale, y: scale)
-            context.fill(Self.yellow, with: .color(Color(red: 1, green: 193 / 255, blue: 7 / 255)))
-            context.fill(Self.red, with: .color(Color(red: 1, green: 61 / 255, blue: 0)))
-            context.fill(Self.green, with: .color(Color(red: 76 / 255, green: 175 / 255, blue: 80 / 255)))
-            context.fill(Self.blue, with: .color(Color(red: 25 / 255, green: 118 / 255, blue: 210 / 255)))
-        }
+        .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
-
-    private static let yellow = googleLogoPath("M43.611,20.083H42V20H24v8h11.303c-1.649,4.657-6.08,8-11.303,8c-6.627,0-12-5.373-12-12c0-6.627,5.373-12,12-12c3.059,0,5.842,1.154,7.961,3.039l5.657-5.657C34.046,6.053,29.268,4,24,4C12.955,4,4,12.955,4,24c0,11.045,8.955,20,20,20c11.045,0,20-8.955,20-20C44,22.659,43.862,21.35,43.611,20.083z")
-    private static let red = googleLogoPath("M6.306,14.691l6.571,4.819C14.655,15.108,18.961,12,24,12c3.059,0,5.842,1.154,7.961,3.039l5.657-5.657C34.046,6.053,29.268,4,24,4C16.318,4,9.656,8.337,6.306,14.691z")
-    private static let green = googleLogoPath("M24,44c5.166,0,9.86-1.977,13.409-5.192l-6.19-5.238C29.211,35.091,26.715,36,24,36c-5.202,0-9.619-3.317-11.283-7.946l-6.522,5.025C9.505,39.556,16.227,44,24,44z")
-    private static let blue = googleLogoPath("M43.611,20.083H42V20H24v8h11.303c-0.792,2.237-2.231,4.166-4.087,5.571c0.001-0.001,0.002-0.001,0.003-0.002l6.19,5.238C36.971,39.205,44,34,44,24C44,22.659,43.862,21.35,43.611,20.083z")
-}
-
-private func googleLogoPath(_ data: String) -> Path {
-    var path = Path()
-    var index = data.startIndex
-    var command: Character = "M"
-    var current = CGPoint.zero
-    var start = CGPoint.zero
-
-    func skipSeparators() {
-        while index < data.endIndex, data[index] == "," || data[index].isWhitespace {
-            index = data.index(after: index)
-        }
-    }
-
-    func readNumber() -> CGFloat? {
-        skipSeparators()
-        guard index < data.endIndex else { return nil }
-        let first = data[index]
-        guard first == "+" || first == "-" || first == "." || first.isNumber else { return nil }
-        var end = index
-        if data[end] == "+" || data[end] == "-" {
-            end = data.index(after: end)
-        }
-        var sawDot = false
-        var sawDigit = false
-        while end < data.endIndex {
-            let character = data[end]
-            if character.isNumber {
-                sawDigit = true
-                end = data.index(after: end)
-                continue
-            }
-            if character == ".", !sawDot {
-                sawDot = true
-                end = data.index(after: end)
-                continue
-            }
-            break
-        }
-        guard sawDigit, let value = Double(data[index..<end]) else { return nil }
-        index = end
-        return CGFloat(value)
-    }
-
-    while index < data.endIndex {
-        skipSeparators()
-        guard index < data.endIndex else { break }
-        if data[index].isLetter {
-            command = data[index]
-            index = data.index(after: index)
-        }
-        switch command {
-        case "M":
-            guard let x = readNumber(), let y = readNumber() else { return path }
-            current = CGPoint(x: x, y: y)
-            start = current
-            path.move(to: current)
-            command = "L"
-        case "L":
-            guard let x = readNumber(), let y = readNumber() else { return path }
-            current = CGPoint(x: x, y: y)
-            path.addLine(to: current)
-        case "l":
-            guard let x = readNumber(), let y = readNumber() else { return path }
-            current = CGPoint(x: current.x + x, y: current.y + y)
-            path.addLine(to: current)
-        case "H":
-            guard let x = readNumber() else { return path }
-            current.x = x
-            path.addLine(to: current)
-        case "h":
-            guard let x = readNumber() else { return path }
-            current.x += x
-            path.addLine(to: current)
-        case "V":
-            guard let y = readNumber() else { return path }
-            current.y = y
-            path.addLine(to: current)
-        case "v":
-            guard let y = readNumber() else { return path }
-            current.y += y
-            path.addLine(to: current)
-        case "C":
-            guard let x1 = readNumber(), let y1 = readNumber(),
-                  let x2 = readNumber(), let y2 = readNumber(),
-                  let x = readNumber(), let y = readNumber() else { return path }
-            let end = CGPoint(x: x, y: y)
-            path.addCurve(to: end, control1: CGPoint(x: x1, y: y1), control2: CGPoint(x: x2, y: y2))
-            current = end
-        case "c":
-            guard let dx1 = readNumber(), let dy1 = readNumber(),
-                  let dx2 = readNumber(), let dy2 = readNumber(),
-                  let dx = readNumber(), let dy = readNumber() else { return path }
-            let control1 = CGPoint(x: current.x + dx1, y: current.y + dy1)
-            let control2 = CGPoint(x: current.x + dx2, y: current.y + dy2)
-            let end = CGPoint(x: current.x + dx, y: current.y + dy)
-            path.addCurve(to: end, control1: control1, control2: control2)
-            current = end
-        case "Z", "z":
-            path.closeSubpath()
-            current = start
-        default:
-            return path
-        }
-    }
-    return path
 }
 
 private struct TermsConsentBar: View {
@@ -687,7 +557,7 @@ private struct TermsOfUseView: View {
                 VStack(alignment: .leading, spacing: 20) {
                     TermsBlock(
                         title: "Account",
-                        text: "You need an account to sync adventures across devices. You can sign in with email, Apple, or Google, and you can sign out at any time."
+                        text: "You need an account to sync adventures across devices. You can sign in with email or Apple, and you can sign out at any time."
                     )
                     TermsBlock(
                         title: "Your content",
@@ -777,7 +647,7 @@ private struct PasswordResetSheet: View {
                             }
                         }
                         if let errorMessage {
-                            Text(verbatim: errorMessage)
+                            Text(LocalizedStringKey(errorMessage))
                                 .font(.footnote)
                                 .foregroundStyle(.red)
                         }
@@ -1005,4 +875,10 @@ struct ServiceUnavailableView: View {
         .environment(AuthSession())
         .environment(\.colorScheme, .dark)
         .preferredColorScheme(.dark)
+}
+
+#Preview("Sign in, Chinese") {
+    SignInView(email: "ada@example.com", password: "password1", acceptedTerms: true)
+        .environment(AuthSession())
+        .environment(\.locale, Locale(identifier: "zh-Hans"))
 }
