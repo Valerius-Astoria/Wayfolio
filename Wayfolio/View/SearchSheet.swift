@@ -45,6 +45,9 @@ struct SearchSheet: View {
     @State private var selectedTypes: Set<AdventureType> = []
     @State private var selectedDays: Set<DayFilter> = []
     @State private var scope: Scope = .global
+    @State private var adventurePendingRemoval: Adventure?
+    /// True when Remove deletes an adventure this user published, rather than a copy they added.
+    @State private var removalDeletesPublishedAdventure = false
 
     @Environment(MapModel.self) var mapModel
     @Environment(\.modelContext) private var modelContext
@@ -83,13 +86,31 @@ struct SearchSheet: View {
                         }
                         .tint(adventure.isPinned ? .gray : .orange)
                     }
-                    .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-                        Button {
-                            addCopy(of: adventure)
-                        } label: {
-                            Label("Add", systemImage: "plus")
+                    .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                        if ownsPublished(adventure) {
+                            Button {
+                                removalDeletesPublishedAdventure = true
+                                adventurePendingRemoval = adventure
+                            } label: {
+                                Label("Remove", systemImage: "minus")
+                            }
+                            .tint(.red.opacity(0.8))
+                        } else if addedCopy(of: adventure) != nil {
+                            Button {
+                                removalDeletesPublishedAdventure = false
+                                adventurePendingRemoval = adventure
+                            } label: {
+                                Label("Remove", systemImage: "minus")
+                            }
+                            .tint(.red.opacity(0.8))
+                        } else {
+                            Button {
+                                addCopy(of: adventure)
+                            } label: {
+                                Label("Add", systemImage: "plus")
+                            }
+                            .tint(.green.opacity(0.8))
                         }
-                        .tint(.green.opacity(0.8))
                     }
                 }
             }
@@ -140,6 +161,31 @@ struct SearchSheet: View {
         }
         .environment(\.sheetPath, $mapModel.navigationPath)
         .environment(\.sheetStack, .map)
+        .alert(
+            removalDeletesPublishedAdventure ? "Delete Published Adventure?" : "Remove from My Adventures?",
+            isPresented: Binding(
+                get: { adventurePendingRemoval != nil },
+                set: { if !$0 { adventurePendingRemoval = nil } }
+            )
+        ) {
+            Button(removalDeletesPublishedAdventure ? "Delete" : "Remove", role: .destructive) {
+                if let adventure = adventurePendingRemoval {
+                    if removalDeletesPublishedAdventure {
+                        deletePublished(adventure)
+                    } else {
+                        removeAddedCopy(of: adventure)
+                    }
+                }
+                adventurePendingRemoval = nil
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            if removalDeletesPublishedAdventure {
+                Text("You published “\(adventurePendingRemoval?.name ?? "this adventure")”. Removing it deletes this adventure.")
+            } else {
+                Text("Your copy of “\(adventurePendingRemoval?.name ?? "this adventure")” will be removed from My Adventures.")
+            }
+        }
     }
 
     /// Three single-line filter menus pinned directly below the search bar.
@@ -248,9 +294,32 @@ struct SearchSheet: View {
         )
     }
 
-    /// Copies `adventure` onto the local user so it can be edited independently.
+    /// The local user published this adventure, so Remove deletes it rather than a copy.
+    private func ownsPublished(_ adventure: Adventure) -> Bool {
+        adventure.owner.username == User.localUsername
+    }
+
+    /// The user's single copy of a public adventure, matched by `sourceAdventureId`.
+    private func addedCopy(of adventure: Adventure) -> Adventure? {
+        adventures.first {
+            $0.owner.username == User.localUsername && $0.sourceAdventureId == adventure.id
+        }
+    }
+
+    /// Copies `adventure` once. A second add keeps the copy already in My Adventures.
     private func addCopy(of adventure: Adventure) {
         User.ensureLocal(in: modelContext).add(adventure)
+    }
+
+    private func deletePublished(_ adventure: Adventure) {
+        modelContext.delete(adventure)
+        try? modelContext.save()
+    }
+
+    private func removeAddedCopy(of adventure: Adventure) {
+        guard let copy = addedCopy(of: adventure) else { return }
+        modelContext.delete(copy)
+        try? modelContext.save()
     }
 
     private func togglePin(_ adventure: Adventure) {

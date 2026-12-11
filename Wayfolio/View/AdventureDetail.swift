@@ -191,7 +191,7 @@ struct AdventureDetail: View {
                         )
                         .disabled(isEditing)
                     }
-                } else {
+                } else if User.ensureLocal(in: modelContext).copy(of: adventure) == nil {
                     ToolbarItem(placement: .topBarTrailing) {
                         Button("Add", systemImage: "plus") {
                             let copy = User.ensureLocal(in: modelContext).add(adventure)

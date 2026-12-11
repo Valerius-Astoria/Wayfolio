@@ -28,9 +28,17 @@ import SwiftData
         self.motto = motto
     }
     
-    /// Copies `adventure` onto this user and inserts the copy into the store.
+    /// The one copy of `adventure` this user already keeps, if they have added it.
+    func copy(of adventure: Adventure) -> Adventure? {
+        myAdventures.first { $0.sourceAdventureId == adventure.id }
+    }
+
+    /// Copies `adventure` onto this user. A public adventure can be copied only once.
     @discardableResult
     func add(_ adventure: Adventure) -> Adventure {
+        if let existing = copy(of: adventure) {
+            return existing
+        }
         let copy = adventure.copied(for: self)
         modelContext?.insert(copy)
         try? modelContext?.save()
