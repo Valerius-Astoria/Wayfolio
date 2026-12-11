@@ -46,6 +46,8 @@ struct SearchSheet: View {
     @State private var adventurePendingRemoval: Adventure?
     /// True when Remove deletes an adventure this user published, rather than a copy they added.
     @State private var removalDeletesPublishedAdventure = false
+    /// Set after a swipe adds an adventure, so the confirmation can name it.
+    @State private var addedAdventureName: String?
 
     @Environment(MapModel.self) var mapModel
     @Environment(\.modelContext) private var modelContext
@@ -101,6 +103,7 @@ struct SearchSheet: View {
                         } else {
                             Button {
                                 addCopy(of: adventure)
+                                addedAdventureName = adventure.name
                             } label: {
                                 Label("Add", systemImage: "plus")
                             }
@@ -158,29 +161,33 @@ struct SearchSheet: View {
         }
         .environment(\.sheetPath, $mapModel.navigationPath)
         .environment(\.sheetStack, .map)
-        .alert(
-            removalDeletesPublishedAdventure ? "Delete Published Adventure?" : "Remove from My Adventures?",
-            isPresented: Binding(
-                get: { adventurePendingRemoval != nil },
-                set: { if !$0 { adventurePendingRemoval = nil } }
-            )
-        ) {
-            Button(removalDeletesPublishedAdventure ? "Delete" : "Remove", role: .destructive) {
-                if let adventure = adventurePendingRemoval {
-                    if removalDeletesPublishedAdventure {
-                        deletePublished(adventure)
-                    } else {
-                        removeAddedCopy(of: adventure)
+        .sheet(isPresented: Binding(
+            get: { adventurePendingRemoval != nil },
+            set: { if !$0 { adventurePendingRemoval = nil } }
+        )) {
+            AdventureRemovedPrompt(
+                message: removalDeletesPublishedAdventure
+                    ? "You published “\(adventurePendingRemoval?.name ?? "this adventure")”. Removing it permanently deletes the original, including its routes, places, and clues. This cannot be undone."
+                    : "“\(adventurePendingRemoval?.name ?? "This adventure")” will be removed from My Adventures. The published original stays available in Search.",
+                buttonTitle: removalDeletesPublishedAdventure ? "Delete" : "Remove",
+                onConfirm: {
+                    if let adventure = adventurePendingRemoval {
+                        if removalDeletesPublishedAdventure {
+                            deletePublished(adventure)
+                        } else {
+                            removeAddedCopy(of: adventure)
+                        }
                     }
+                    adventurePendingRemoval = nil
                 }
-                adventurePendingRemoval = nil
-            }
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            if removalDeletesPublishedAdventure {
-                Text("You published “\(adventurePendingRemoval?.name ?? "this adventure")”. Removing it permanently deletes the original, including its routes, places, and clues. This cannot be undone.")
-            } else {
-                Text("“\(adventurePendingRemoval?.name ?? "This adventure")” will be removed from My Adventures. The published original stays available in Search.")
+            )
+        }
+        .sheet(isPresented: Binding(
+            get: { addedAdventureName != nil },
+            set: { if !$0 { addedAdventureName = nil } }
+        )) {
+            AdventureAddedPrompt {
+                addedAdventureName = nil
             }
         }
     }
@@ -317,6 +324,87 @@ struct SearchSheet: View {
     private func togglePin(_ adventure: Adventure) {
         adventure.isPinned.toggle()
         try? adventure.modelContext?.save()
+    }
+}
+
+/// Shown after a swipe adds an adventure. The checkmark fills in above the message.
+struct AdventureAddedPrompt: View {
+    let onConfirm: () -> Void
+    @State private var isChecked = false
+
+    var body: some View {
+        VStack(spacing: 20) {
+            Image(systemName: "checkmark")
+                .font(.title.bold())
+                .foregroundStyle(.white)
+                .frame(width: 64, height: 64)
+                .background {
+                    Circle()
+                        .fill(.green)
+                        .scaleEffect(isChecked ? 1 : 0.01)
+                }
+                .scaleEffect(isChecked ? 1 : 0.6)
+                .opacity(isChecked ? 1 : 0)
+
+            Text("Added successfully. Go start your adventure 🥾")
+                .font(.body)
+                .multilineTextAlignment(.center)
+
+            Button("Let's go", action: onConfirm)
+                .font(.headline)
+                .buttonStyle(.borderedProminent)
+                .tint(.green)
+        }
+        .padding(24)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .presentationDetents([.height(280)])
+        .presentationDragIndicator(.visible)
+        .onAppear {
+            withAnimation(.spring(duration: 0.5, bounce: 0.45)) {
+                isChecked = true
+            }
+        }
+    }
+}
+
+struct AdventureRemovedPrompt: View {
+    let message: String
+    let buttonTitle: String
+    let onConfirm: () -> Void
+    @State private var isShown = false
+
+    var body: some View {
+        VStack(spacing: 20) {
+            Image(systemName: "minus")
+                .font(.title.bold())
+                .foregroundStyle(.white)
+                .frame(width: 64, height: 64)
+                .background {
+                    Circle()
+                        .fill(.red)
+                        .scaleEffect(isShown ? 1 : 0.01)
+                }
+                .scaleEffect(isShown ? 1 : 0.6)
+                .opacity(isShown ? 1 : 0)
+
+            Text(message)
+                .font(.body)
+                .multilineTextAlignment(.center)
+
+            Button(buttonTitle, role: .destructive, action: onConfirm)
+                .font(.headline)
+                .buttonStyle(.borderedProminent)
+                .tint(.red)
+        }
+        .padding(24)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .presentationDetents([.height(320)])
+        .presentationDragIndicator(.visible)
+        .onAppear {
+            withAnimation(.spring(duration: 0.5, bounce: 0.45)) {
+                isShown = true
+            }
+        }
     }
 }
 

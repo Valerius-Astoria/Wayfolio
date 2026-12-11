@@ -27,8 +27,11 @@ struct AuthorAdventuresView: View {
     @State private var selectedTypes: Set<AdventureType> = []
     @State private var selectedDays: Set<DayFilter> = []
     @State private var membership: Membership = .all
+    @State private var addedAdventureName: String?
+    @State private var adventurePendingRemoval: Adventure?
 
     @Environment(MapModel.self) private var mapModel
+    @Environment(\.modelContext) private var modelContext
     @Environment(\.sheetPath) private var sheetPath
 
     private var adventures: [Adventure] {
@@ -60,6 +63,24 @@ struct AuthorAdventuresView: View {
                     isInDetailView: false,
                     onSelect: { open(adventure) }
                 )
+                .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                    if visitorCopy(of: adventure) != nil {
+                        Button {
+                            adventurePendingRemoval = adventure
+                        } label: {
+                            Label("Remove", systemImage: "minus")
+                        }
+                        .tint(.red.opacity(0.8))
+                    } else if adventure.owner.username != User.localUsername {
+                        Button {
+                            User.ensureLocal(in: modelContext).add(adventure)
+                            addedAdventureName = adventure.name
+                        } label: {
+                            Label("Add", systemImage: "plus")
+                        }
+                        .tint(.green.opacity(0.8))
+                    }
+                }
             }
         }
         .listStyle(.plain)
@@ -85,6 +106,29 @@ struct AuthorAdventuresView: View {
                     ContentUnavailableView.search
                 }
             }
+        }
+        .sheet(isPresented: Binding(
+            get: { addedAdventureName != nil },
+            set: { if !$0 { addedAdventureName = nil } }
+        )) {
+            AdventureAddedPrompt {
+                addedAdventureName = nil
+            }
+        }
+        .sheet(isPresented: Binding(
+            get: { adventurePendingRemoval != nil },
+            set: { if !$0 { adventurePendingRemoval = nil } }
+        )) {
+            AdventureRemovedPrompt(
+                message: "“\(adventurePendingRemoval?.name ?? "This adventure")” will be removed from My Adventures. The published original stays available.",
+                buttonTitle: "Remove",
+                onConfirm: {
+                    if let adventure = adventurePendingRemoval {
+                        removeCopy(of: adventure)
+                    }
+                    adventurePendingRemoval = nil
+                }
+            )
         }
     }
 
@@ -133,6 +177,22 @@ struct AuthorAdventuresView: View {
         mapModel.isEditingAdventure = false
         mapModel.select(adventure)
         sheetPath.wrappedValue.append(adventure)
+    }
+
+    /// The visitor's copy of this row: the row itself when it is that copy, otherwise the copy of the original.
+    private func visitorCopy(of adventure: Adventure) -> Adventure? {
+        if adventure.isCopy, adventure.owner.username == User.localUsername {
+            return adventure
+        }
+        return author.createdAdventures.first {
+            $0.isCopy && $0.owner.username == User.localUsername && $0.sourceAdventureId == adventure.id
+        }
+    }
+
+    private func removeCopy(of adventure: Adventure) {
+        guard let copy = visitorCopy(of: adventure) else { return }
+        modelContext.delete(copy)
+        try? modelContext.save()
     }
 
     private func matchesType(_ adventure: Adventure) -> Bool {

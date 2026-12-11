@@ -22,9 +22,14 @@ struct AdventureDetail: View {
     @Environment(\.sheetPath) private var sheetPath
     @Environment(\.sheetStack) private var sheetStack
     private var isEditing: Bool { mapModel.isEditingAdventure }
-    /// Hidden while editing, while the sheet rests at the bottom, and unless this user holds the adventure.
+    /// Hidden while editing, while the sheet rests at the bottom, and until this user has the adventure.
     private var showsProgressButton: Bool {
-        !isEditing && mapModel.sheetDetent != .fraction(0.15) && isOwnedByCurrentUser
+        !isEditing && mapModel.sheetDetent != .fraction(0.15) && progressAdventure != nil
+    }
+    /// The record progress is stored on: this adventure when the user holds it, otherwise their added copy.
+    private var progressAdventure: Adventure? {
+        if isOwnedByCurrentUser { return adventure }
+        return User.ensureLocal(in: modelContext).copy(of: adventure)
     }
     private var isOwnedByCurrentUser: Bool {
         adventure.owner.username == User.localUsername
@@ -43,6 +48,8 @@ struct AdventureDetail: View {
     @State private var isConfirmingComplete = false
     @State private var isConfirmingRemoval = false
     @State private var removalName = ""
+    @State private var showsAddedPrompt = false
+    @State private var pendingAddedCopy: Adventure?
     /// Set when this page itself is the copy being removed, so deletion waits until the page has left.
     @State private var pendingRemovalID: PersistentIdentifier?
     /// True once a press has lasted past the tap window and now ends the adventure.
@@ -166,8 +173,8 @@ struct AdventureDetail: View {
             .listStyle(.plain)
             .scrollDismissesKeyboard(.interactively)
             .safeAreaInset(edge: .bottom) {
-                if showsProgressButton {
-                    switch adventure.status {
+                if showsProgressButton, let playing = progressAdventure {
+                    switch playing.status {
                     case .stared:
                         continueButton
                     case .ended, .completed:
@@ -208,11 +215,8 @@ struct AdventureDetail: View {
                     ToolbarItem(placement: .topBarTrailing) {
                         Button("Add", systemImage: "plus") {
                             let copy = User.ensureLocal(in: modelContext).add(adventure)
-                            mapModel.select(copy)
-                            var path = sheetPath.wrappedValue
-                            path.removeLast()
-                            path.append(copy)
-                            sheetPath.wrappedValue = path
+                            pendingAddedCopy = copy
+                            showsAddedPrompt = true
                         }
                     }
                 }
@@ -228,6 +232,29 @@ struct AdventureDetail: View {
                 isConfirming: $isConfirmingPublish
             )
         }
+        .sheet(isPresented: $showsAddedPrompt, onDismiss: { pendingAddedCopy = nil }) {
+            AdventureAddedPrompt {
+                let copy = pendingAddedCopy
+                showsAddedPrompt = false
+                guard let copy else { return }
+                mapModel.select(copy)
+                mapModel.isEditingAdventure = false
+                var path = sheetPath.wrappedValue
+                if !path.isEmpty { path.removeLast() }
+                path.append(copy)
+                sheetPath.wrappedValue = path
+            }
+        }
+        .sheet(isPresented: $isConfirmingRemoval) {
+            AdventureRemovedPrompt(
+                message: "“\(removalName)” will be removed from My Adventures, including your progress on this copy. The published original stays available in Search.",
+                buttonTitle: "Remove",
+                onConfirm: {
+                    isConfirmingRemoval = false
+                    removeAddedCopy()
+                }
+            )
+        }
         .alert("End Adventure?", isPresented: $isConfirmingEnd) {
             Button("End", role: .destructive, action: endAdventure)
             Button("Cancel", role: .cancel) {}
@@ -239,12 +266,6 @@ struct AdventureDetail: View {
             Button("Cancel", role: .cancel) {}
         } message: {
             Text("Every place is checked in. Completing marks the adventure as finished. Restarting later clears your check-ins and clue progress.")
-        }
-        .alert("Remove from My Adventures?", isPresented: $isConfirmingRemoval) {
-            Button("Remove", role: .destructive, action: removeAddedCopy)
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            Text("“\(removalName)” will be removed from My Adventures, including your progress on this copy. The published original stays available in Search.")
         }
         .onAppear {
             adventure.ensureDayCountCoversRoutes()
@@ -305,7 +326,7 @@ struct AdventureDetail: View {
 
     /// A tap opens the next stop. Holding finishes the adventure: complete when every stop is checked, otherwise end it.
     private var continueButton: some View {
-        let finishes = adventure.areAllWaypointsChecked
+        let finishes = progressAdventure?.areAllWaypointsChecked ?? false
         return Label(
             showsEndLabel ? (finishes ? "Complete" : "End") : "Continue",
             systemImage: showsEndLabel ? (finishes ? "checkmark" : "stop.fill") : "arrow.forward"
@@ -381,7 +402,7 @@ struct AdventureDetail: View {
                 guard moved < 24 else { return }
                 let duration = value.time.timeIntervalSince(continuePressBegan)
                 if duration >= Self.continueHoldDuration {
-                    if adventure.areAllWaypointsChecked {
+                    if progressAdventure?.areAllWaypointsChecked == true {
                         isConfirmingComplete = true
                     } else {
                         isConfirmingEnd = true
@@ -417,18 +438,31 @@ struct AdventureDetail: View {
         }
     }
 
+    /// Uses the added copy when this page is still the public original.
+    private func adventureForPlay() -> Adventure? {
+        guard let playing = progressAdventure else { return nil }
+        guard playing.persistentModelID != adventure.persistentModelID else { return playing }
+        mapModel.select(playing)
+        mapModel.isEditingAdventure = false
+        var path = sheetPath.wrappedValue
+        if !path.isEmpty { path.removeLast() }
+        path.append(playing)
+        sheetPath.wrappedValue = path
+        return playing
+    }
+
     /// Marks the adventure as started and opens its first stop.
     private func startAdventure() {
-        guard isOwnedByCurrentUser, let waypoint = adventure.orderedWaypoints.first else { return }
-        adventure.status = .stared
-        try? adventure.modelContext?.save()
+        guard let target = adventureForPlay(), let waypoint = target.orderedWaypoints.first else { return }
+        target.status = .stared
+        try? target.modelContext?.save()
         collapseFullSheet()
         open(waypoint)
     }
 
     /// Opens the first stop that has not been checked.
     private func continueAdventure() {
-        guard let waypoint = adventure.nextUncheckedWaypoint else { return }
+        guard let target = adventureForPlay(), let waypoint = target.nextUncheckedWaypoint else { return }
         collapseFullSheet()
         open(waypoint)
     }
@@ -442,23 +476,23 @@ struct AdventureDetail: View {
 
     /// Marks the adventure ended. A tap on Restart plays it again from the first stop.
     private func endAdventure() {
-        guard adventure.isStarted, isOwnedByCurrentUser else { return }
-        adventure.status = .ended
-        try? adventure.modelContext?.save()
+        guard let target = progressAdventure, target.isStarted else { return }
+        target.status = .ended
+        try? target.modelContext?.save()
     }
 
     /// Marks the adventure completed after every stop has been checked.
     private func completeAdventure() {
-        guard adventure.isStarted, isOwnedByCurrentUser, adventure.areAllWaypointsChecked else { return }
-        adventure.status = .completed
-        try? adventure.modelContext?.save()
+        guard let target = progressAdventure, target.isStarted, target.areAllWaypointsChecked else { return }
+        target.status = .completed
+        try? target.modelContext?.save()
     }
 
     /// Clears checked progress and opens the first stop.
     private func restartAdventure() {
-        guard isOwnedByCurrentUser else { return }
-        guard adventure.status == .ended || adventure.status == .completed else { return }
-        adventure.resetProgress()
+        guard let target = progressAdventure else { return }
+        guard target.status == .ended || target.status == .completed else { return }
+        target.resetProgress()
         startAdventure()
     }
 

@@ -111,25 +111,21 @@ struct MyAdventuresView: View {
                 Button("New Adventure", systemImage: "plus", action: createAdventure)
             }
         }
-        .alert(
-            pendingDeletion.count == 1 ? "Delete Adventure?" : "Delete Adventures?",
-            isPresented: Binding(
-                get: { !pendingDeletion.isEmpty },
-                set: { if !$0 { pendingDeletion = [] } }
+        .sheet(isPresented: Binding(
+            get: { !pendingDeletion.isEmpty },
+            set: { if !$0 { pendingDeletion = [] } }
+        )) {
+            AdventureRemovedPrompt(
+                message: pendingDeletion.count == 1
+                    ? "“\(pendingDeletion.first?.name ?? "This adventure")” and its routes, places, and clues will be permanently deleted. This cannot be undone."
+                    : "These adventures, including their routes, places, and clues, will be permanently deleted. This cannot be undone.",
+                buttonTitle: "Delete",
+                onConfirm: {
+                    let doomed = pendingDeletion
+                    pendingDeletion = []
+                    delete(doomed)
+                }
             )
-        ) {
-            Button("Delete", role: .destructive) {
-                let doomed = pendingDeletion
-                pendingDeletion = []
-                delete(doomed)
-            }
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            if pendingDeletion.count == 1, let adventure = pendingDeletion.first {
-                Text("“\(adventure.name)” and its routes, places, and clues will be permanently deleted. This cannot be undone.")
-            } else {
-                Text("These adventures, including their routes, places, and clues, will be permanently deleted. This cannot be undone.")
-            }
         }
     }
 
