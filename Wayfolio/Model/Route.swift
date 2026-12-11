@@ -101,6 +101,7 @@ import MapKit
             waypoints.append(waypoint)
         }
         rebuildLegs()
+        adventure.demoteIfIncomplete()
         try? modelContext?.save()
     }
 
@@ -130,6 +131,7 @@ import MapKit
         for waypoint in doomedWaypoints {
             modelContext?.delete(waypoint)
         }
+        adventure.demoteIfIncomplete()
         try? modelContext?.save()
     }
 

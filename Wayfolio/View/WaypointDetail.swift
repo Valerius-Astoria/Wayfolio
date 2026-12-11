@@ -136,29 +136,46 @@ struct WaypointDetail: View {
                     }
                 }
             }
-            Section("Hours") {
-                if isEditing, waypoint.hours != nil {
-                    // A button, not a `NavigationLink`: a list in edit mode ignores taps on links.
-                    Button("Edit Hours", action: openHoursEditor)
-                    Button("Remove Hours", role: .destructive) {
-                        waypoint.hours = nil
-                    }
-                } else if let hours = waypoint.hours {
-                    VStack {
-                        ForEach(hours.grouped()) { group in
-                            HStack(alignment: .firstTextBaseline) {
-                                Text("\(group.daysDisplay()): ")
-                                Text(group.hoursDisplay())
-                                    .multilineTextAlignment(.trailing)
-                                    .foregroundStyle(group.isClosed ? .red : .secondary)
+            if isEditing || waypoint.hours != nil {
+                Section("Hours") {
+                    if isEditing, waypoint.hours != nil {
+                        // A button, not a `NavigationLink`: a list in edit mode ignores taps on links.
+                        Button("Edit Hours", action: openHoursEditor)
+                        Button("Remove Hours", role: .destructive) {
+                            waypoint.hours = nil
+                        }
+                    } else if let hours = waypoint.hours {
+                        VStack {
+                            ForEach(hours.grouped()) { group in
+                                HStack(alignment: .firstTextBaseline) {
+                                    Text("\(group.daysDisplay()): ")
+                                    Text(group.hoursDisplay())
+                                        .multilineTextAlignment(.trailing)
+                                        .foregroundStyle(group.isClosed ? .red : .secondary)
+                                }
                             }
                         }
+                    } else if isEditing {
+                        Button("Add Hours", action: openHoursEditor)
                     }
-                } else {
-                    Button("Add Hours", action: openHoursEditor)
                 }
             }
             Section("Details") {
+                HStack {
+                    Text("Check-in").padding(.trailing)
+                    if isEditing, !waypoint.isChecked {
+                        Stepper(
+                            "\(Int(waypoint.checkRadius.rounded())) m",
+                            value: $waypoint.checkRadius,
+                            in: 10...2000,
+                            step: 10
+                        )
+                        .foregroundStyle(.secondary)
+                    } else {
+                        Text("\(Int(waypoint.checkRadius.rounded())) m")
+                            .foregroundStyle(.secondary)
+                    }
+                }
                 HStack {
                     Text("Phone").padding(.trailing)
                     if isEditing {
@@ -243,7 +260,7 @@ struct WaypointDetail: View {
                             .glassEffect(.regular.interactive(), in: .circle)
                             .sensoryFeedback(.impact(weight: .light), trigger: checkPressCount)
                             .accessibilityLabel(checkButtonLabel)
-                            .disabled(isCheckingWaypoint || !isOwnedByCurrentUser)
+                            .disabled(isCheckingWaypoint || !isOwnedByCurrentUser || waypoint.isChecked)
 
                             Spacer(minLength: 0)
                         }
@@ -284,7 +301,9 @@ struct WaypointDetail: View {
         .navigationTitle(waypoint.name)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            EditButton()
+            if isOwnedByCurrentUser {
+                EditButton()
+            }
         }
         .environment(\.editMode, $editMode)
     }
@@ -308,20 +327,12 @@ struct WaypointDetail: View {
 
     private var checkButtonLabel: LocalizedStringKey {
         if isCheckingWaypoint { return "Checking Waypoint" }
-        return waypoint.isChecked ? "Uncheck Waypoint" : "Check Waypoint"
+        return "Check Waypoint"
     }
 
     private func toggleWaypointCheck() {
-        guard !isCheckingWaypoint, isOwnedByCurrentUser, waypoint.route.adventure.isStarted else { return }
+        guard !isCheckingWaypoint, isOwnedByCurrentUser, waypoint.route.adventure.isStarted, !waypoint.isChecked else { return }
         checkPressCount += 1
-        if waypoint.isChecked {
-            do {
-                try waypoint.uncheck()
-            } catch {
-                showCheckFailure(error)
-            }
-            return
-        }
 
         isCheckingWaypoint = true
         Task { @MainActor in

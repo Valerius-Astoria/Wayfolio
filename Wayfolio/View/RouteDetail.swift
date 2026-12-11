@@ -39,10 +39,12 @@ struct RouteDetail: View {
         .navigationTitle(route.name)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            if mapModel.isDraft(route) && isEditing {
-                Button("Done", action: submitDraft)
-            } else {
-                EditButton()
+            if route.adventure.owner.username == User.localUsername {
+                if mapModel.isDraft(route) && isEditing {
+                    Button("Done", action: submitDraft)
+                } else {
+                    EditButton()
+                }
             }
         }
         .environment(\.editMode, $mapModel.routeEditMode)

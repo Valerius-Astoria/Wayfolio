@@ -1,17 +1,17 @@
-extend type Movie {
+extend type Adventure {
   """
-  ✨ List `Review` objects in a one-to-many relationship (where `Review`.`movie` is this object).
+  ✨ List `Adventure` objects in a one-to-many relationship (where `Adventure`.`sourceAdventure` is this object).
   """
-  reviews_on_movie(
+  adventures_on_sourceAdventure(
     """
     Filter condition to narrow down the query results.
     """
-    where: Review_Filter
+    where: Adventure_Filter
 
     """
     Order the query results by specific fields.
     """
-    orderBy: [Review_Order!]
+    orderBy: [Adventure_Order!]
 
     """
     Number of rows to skip before starting to return the results.
@@ -31,25 +31,21 @@ extend type Movie {
     """
     Filter condition to apply to the groups of aggregate queries.
     """
-    having: Review_Having
-  ): [Review!]! @fdc_generated(from: "Review.movie", purpose: QUERY_MULTIPLE_ONE_TO_MANY)
+    having: Adventure_Having
+  ): [Adventure!]! @fdc_generated(from: "Adventure.sourceAdventure", purpose: QUERY_MULTIPLE_ONE_TO_MANY)
   """
-  ✨ List `MovieMetadata` objects in a one-to-one relationship (where `MovieMetadata`.`movie` is this object).
+  ✨ List `Note` objects in a one-to-many relationship (where `Note`.`adventure` is this object).
   """
-  movieMetadata_on_movie: MovieMetadata @fdc_generated(from: "MovieMetadata.movie", purpose: QUERY_SINGLE_ONE_TO_ONE)
-  """
-  ✨ List `User` objects using `Review` as the join table (a `Review` object exists where its `movie` is this and its `user` is that).
-  """
-  users_via_Review(
+  notes_on_adventure(
     """
     Filter condition to narrow down the query results.
     """
-    where: Review_Filter
+    where: Note_Filter
 
     """
     Order the query results by specific fields.
     """
-    orderBy: [Review_Order!]
+    orderBy: [Note_Order!]
 
     """
     Number of rows to skip before starting to return the results.
@@ -69,275 +65,1375 @@ extend type Movie {
     """
     Filter condition to apply to the groups of aggregate queries.
     """
-    having: Review_Having
-  ): [User!]! @fdc_generated(from: "Review", purpose: QUERY_MULTIPLE_MANY_TO_MANY)
+    having: Note_Having
+  ): [Note!]! @fdc_generated(from: "Note.adventure", purpose: QUERY_MULTIPLE_ONE_TO_MANY)
+  """
+  ✨ List `Route` objects in a one-to-many relationship (where `Route`.`adventure` is this object).
+  """
+  routes_on_adventure(
+    """
+    Filter condition to narrow down the query results.
+    """
+    where: Route_Filter
+
+    """
+    Order the query results by specific fields.
+    """
+    orderBy: [Route_Order!]
+
+    """
+    Number of rows to skip before starting to return the results.
+    """
+    offset: Int
+
+    """
+    Maximum number of rows to return (defaults to 100 rows).
+    """
+    limit: Int = 100
+
+    """
+    Set to true to return distinct results.
+    """
+    distinct: Boolean = false
+
+    """
+    Filter condition to apply to the groups of aggregate queries.
+    """
+    having: Route_Having
+  ): [Route!]! @fdc_generated(from: "Route.adventure", purpose: QUERY_MULTIPLE_ONE_TO_MANY)
   """
   Implicit metadata field that cannot be written. It provides extra information about query results.
   """
-  _metadata: _Metadata @fdc_generated(from: "Movie", purpose: METADATA_FIELD)
+  _metadata: _Metadata @fdc_generated(from: "Adventure", purpose: METADATA_FIELD)
   """
-  ✨ Count the number of rows in the `Movie` table.
+  ✨ Count the number of rows in the `Adventure` table.
   """
-  _count: Int! @fdc_generated(from: "Movie.", purpose: QUERY_COUNT)
+  _count: Int! @fdc_generated(from: "Adventure.", purpose: QUERY_COUNT)
   """
-  ✨ Count the number of rows in the `Movie` table where the `genre` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  ✨ Count the number of rows in the `Adventure` table where the `brief` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
   """
-  genre_count(
+  brief_count(
     """
     Set to true to count the number of distinct values.
     """
     distinct: Boolean = false
-  ): Int! @fdc_generated(from: "Movie.genre", purpose: QUERY_COUNT)
+  ): Int! @fdc_generated(from: "Adventure.brief", purpose: QUERY_COUNT)
   """
-  ✨ Count the number of rows in the `Movie` table where the `id` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  ✨ Count the number of rows in the `Adventure` table where the `createdAt` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  createdAt_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "Adventure.createdAt", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `Adventure` table where the `creatorId` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  creatorId_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "Adventure.creatorId", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `Adventure` table where the `dayCount` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  dayCount_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "Adventure.dayCount", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `Adventure` table where the `id` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
   """
   id_count(
     """
     Set to true to count the number of distinct values.
     """
     distinct: Boolean = false
-  ): Int! @fdc_generated(from: "Movie.id", purpose: QUERY_COUNT)
+  ): Int! @fdc_generated(from: "Adventure.id", purpose: QUERY_COUNT)
   """
-  ✨ Count the number of rows in the `Movie` table where the `imageUrl` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  ✨ Count the number of rows in the `Adventure` table where the `image` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
   """
-  imageUrl_count(
+  image_count(
     """
     Set to true to count the number of distinct values.
     """
     distinct: Boolean = false
-  ): Int! @fdc_generated(from: "Movie.imageUrl", purpose: QUERY_COUNT)
+  ): Int! @fdc_generated(from: "Adventure.image", purpose: QUERY_COUNT)
   """
-  ✨ Count the number of rows in the `Movie` table where the `title` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  ✨ Count the number of rows in the `Adventure` table where the `intro` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
   """
-  title_count(
+  intro_count(
     """
     Set to true to count the number of distinct values.
     """
     distinct: Boolean = false
-  ): Int! @fdc_generated(from: "Movie.title", purpose: QUERY_COUNT)
+  ): Int! @fdc_generated(from: "Adventure.intro", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `Adventure` table where the `lifecycleStatus` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  lifecycleStatus_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "Adventure.lifecycleStatus", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `Adventure` table where the `name` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  name_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "Adventure.name", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `Adventure` table where the `ownerId` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  ownerId_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "Adventure.ownerId", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `Adventure` table where the `progressStatus` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  progressStatus_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "Adventure.progressStatus", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `Adventure` table where the `sourceAdventureId` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  sourceAdventureId_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "Adventure.sourceAdventureId", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `Adventure` table where the `updatedAt` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  updatedAt_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "Adventure.updatedAt", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `Adventure` table where the `visibility` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  visibility_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "Adventure.visibility", purpose: QUERY_COUNT)
+  """
+  ✨ Sum the `dayCount` field in the `Adventure` table.
+  """
+  dayCount_sum(
+    """
+    Set to true to sum the distinct values.
+    """
+    distinct: Boolean = false
+  ): Int @fdc_generated(from: "Adventure.dayCount", purpose: QUERY_SUM)
+  """
+  ✨ Average the `dayCount` field in the `Adventure` table.
+  """
+  dayCount_avg(
+    """
+    Set to true to average the distinct values.
+    """
+    distinct: Boolean = false
+  ): Float @fdc_generated(from: "Adventure.dayCount", purpose: QUERY_AVG)
+  """
+  ✨ Minimum of the `createdAt` field in the `Adventure` table.
+  """
+  createdAt_min: Timestamp @fdc_generated(from: "Adventure.createdAt", purpose: QUERY_MIN)
+  """
+  ✨ Minimum of the `dayCount` field in the `Adventure` table.
+  """
+  dayCount_min: Int @fdc_generated(from: "Adventure.dayCount", purpose: QUERY_MIN)
+  """
+  ✨ Minimum of the `updatedAt` field in the `Adventure` table.
+  """
+  updatedAt_min: Timestamp @fdc_generated(from: "Adventure.updatedAt", purpose: QUERY_MIN)
+  """
+  ✨ Maximum of the `createdAt` field in the `Adventure` table.
+  """
+  createdAt_max: Timestamp @fdc_generated(from: "Adventure.createdAt", purpose: QUERY_MAX)
+  """
+  ✨ Maximum of the `dayCount` field in the `Adventure` table.
+  """
+  dayCount_max: Int @fdc_generated(from: "Adventure.dayCount", purpose: QUERY_MAX)
+  """
+  ✨ Maximum of the `updatedAt` field in the `Adventure` table.
+  """
+  updatedAt_max: Timestamp @fdc_generated(from: "Adventure.updatedAt", purpose: QUERY_MAX)
   """
   A generated field that is used for caching results in SDKs.
   """
-  _id: ID! @fdc_generated(from: "Movie.id", purpose: ENTITY_ID)
+  _id: ID! @fdc_generated(from: "Adventure.id", purpose: ENTITY_ID)
 }
-extend type MovieMetadata {
+extend type Clue {
+  """
+  ✨ List `ClueLocationCondition` objects in a one-to-one relationship (where `ClueLocationCondition`.`clue` is this object).
+  """
+  clueLocationCondition_on_clue: ClueLocationCondition @fdc_generated(from: "ClueLocationCondition.clue", purpose: QUERY_SINGLE_ONE_TO_ONE)
+  """
+  ✨ List `CluePhotoCondition` objects in a one-to-one relationship (where `CluePhotoCondition`.`clue` is this object).
+  """
+  cluePhotoCondition_on_clue: CluePhotoCondition @fdc_generated(from: "CluePhotoCondition.clue", purpose: QUERY_SINGLE_ONE_TO_ONE)
+  """
+  ✨ List `ClueQuestionCondition` objects in a one-to-one relationship (where `ClueQuestionCondition`.`clue` is this object).
+  """
+  clueQuestionCondition_on_clue: ClueQuestionCondition @fdc_generated(from: "ClueQuestionCondition.clue", purpose: QUERY_SINGLE_ONE_TO_ONE)
   """
   Implicit metadata field that cannot be written. It provides extra information about query results.
   """
-  _metadata: _Metadata @fdc_generated(from: "MovieMetadata", purpose: METADATA_FIELD)
+  _metadata: _Metadata @fdc_generated(from: "Clue", purpose: METADATA_FIELD)
   """
-  ✨ Count the number of rows in the `MovieMetadata` table.
+  ✨ Count the number of rows in the `Clue` table.
   """
-  _count: Int! @fdc_generated(from: "MovieMetadata.", purpose: QUERY_COUNT)
+  _count: Int! @fdc_generated(from: "Clue.", purpose: QUERY_COUNT)
   """
-  ✨ Count the number of rows in the `MovieMetadata` table where the `description` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  ✨ Count the number of rows in the `Clue` table where the `brief` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
   """
-  description_count(
+  brief_count(
     """
     Set to true to count the number of distinct values.
     """
     distinct: Boolean = false
-  ): Int! @fdc_generated(from: "MovieMetadata.description", purpose: QUERY_COUNT)
+  ): Int! @fdc_generated(from: "Clue.brief", purpose: QUERY_COUNT)
   """
-  ✨ Count the number of rows in the `MovieMetadata` table where the `id` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  ✨ Count the number of rows in the `Clue` table where the `detail` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  detail_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "Clue.detail", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `Clue` table where the `icon` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  icon_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "Clue.icon", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `Clue` table where the `id` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
   """
   id_count(
     """
     Set to true to count the number of distinct values.
     """
     distinct: Boolean = false
-  ): Int! @fdc_generated(from: "MovieMetadata.id", purpose: QUERY_COUNT)
+  ): Int! @fdc_generated(from: "Clue.id", purpose: QUERY_COUNT)
   """
-  ✨ Count the number of rows in the `MovieMetadata` table where the `movieId` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  ✨ Count the number of rows in the `Clue` table where the `isCompleted` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
   """
-  movieId_count(
+  isCompleted_count(
     """
     Set to true to count the number of distinct values.
     """
     distinct: Boolean = false
-  ): Int! @fdc_generated(from: "MovieMetadata.movieId", purpose: QUERY_COUNT)
+  ): Int! @fdc_generated(from: "Clue.isCompleted", purpose: QUERY_COUNT)
   """
-  ✨ Count the number of rows in the `MovieMetadata` table where the `rating` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  ✨ Count the number of rows in the `Clue` table where the `name` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
   """
-  rating_count(
+  name_count(
     """
     Set to true to count the number of distinct values.
     """
     distinct: Boolean = false
-  ): Int! @fdc_generated(from: "MovieMetadata.rating", purpose: QUERY_COUNT)
+  ): Int! @fdc_generated(from: "Clue.name", purpose: QUERY_COUNT)
   """
-  ✨ Count the number of rows in the `MovieMetadata` table where the `releaseYear` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  ✨ Count the number of rows in the `Clue` table where the `routeWaypointId` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
   """
-  releaseYear_count(
+  routeWaypointId_count(
     """
     Set to true to count the number of distinct values.
     """
     distinct: Boolean = false
-  ): Int! @fdc_generated(from: "MovieMetadata.releaseYear", purpose: QUERY_COUNT)
+  ): Int! @fdc_generated(from: "Clue.routeWaypointId", purpose: QUERY_COUNT)
   """
-  ✨ Sum the `rating` field in the `MovieMetadata` table.
+  ✨ Count the number of rows in the `Clue` table where the `sortOrder` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
   """
-  rating_sum(
+  sortOrder_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "Clue.sortOrder", purpose: QUERY_COUNT)
+  """
+  ✨ Sum the `sortOrder` field in the `Clue` table.
+  """
+  sortOrder_sum(
     """
     Set to true to sum the distinct values.
     """
     distinct: Boolean = false
-  ): Float @fdc_generated(from: "MovieMetadata.rating", purpose: QUERY_SUM)
+  ): Int @fdc_generated(from: "Clue.sortOrder", purpose: QUERY_SUM)
   """
-  ✨ Sum the `releaseYear` field in the `MovieMetadata` table.
+  ✨ Average the `sortOrder` field in the `Clue` table.
   """
-  releaseYear_sum(
-    """
-    Set to true to sum the distinct values.
-    """
-    distinct: Boolean = false
-  ): Int @fdc_generated(from: "MovieMetadata.releaseYear", purpose: QUERY_SUM)
-  """
-  ✨ Average the `rating` field in the `MovieMetadata` table.
-  """
-  rating_avg(
+  sortOrder_avg(
     """
     Set to true to average the distinct values.
     """
     distinct: Boolean = false
-  ): Float @fdc_generated(from: "MovieMetadata.rating", purpose: QUERY_AVG)
+  ): Float @fdc_generated(from: "Clue.sortOrder", purpose: QUERY_AVG)
   """
-  ✨ Average the `releaseYear` field in the `MovieMetadata` table.
+  ✨ Minimum of the `sortOrder` field in the `Clue` table.
   """
-  releaseYear_avg(
-    """
-    Set to true to average the distinct values.
-    """
-    distinct: Boolean = false
-  ): Float @fdc_generated(from: "MovieMetadata.releaseYear", purpose: QUERY_AVG)
+  sortOrder_min: Int @fdc_generated(from: "Clue.sortOrder", purpose: QUERY_MIN)
   """
-  ✨ Minimum of the `rating` field in the `MovieMetadata` table.
+  ✨ Maximum of the `sortOrder` field in the `Clue` table.
   """
-  rating_min: Float @fdc_generated(from: "MovieMetadata.rating", purpose: QUERY_MIN)
-  """
-  ✨ Minimum of the `releaseYear` field in the `MovieMetadata` table.
-  """
-  releaseYear_min: Int @fdc_generated(from: "MovieMetadata.releaseYear", purpose: QUERY_MIN)
-  """
-  ✨ Maximum of the `rating` field in the `MovieMetadata` table.
-  """
-  rating_max: Float @fdc_generated(from: "MovieMetadata.rating", purpose: QUERY_MAX)
-  """
-  ✨ Maximum of the `releaseYear` field in the `MovieMetadata` table.
-  """
-  releaseYear_max: Int @fdc_generated(from: "MovieMetadata.releaseYear", purpose: QUERY_MAX)
+  sortOrder_max: Int @fdc_generated(from: "Clue.sortOrder", purpose: QUERY_MAX)
   """
   A generated field that is used for caching results in SDKs.
   """
-  _id: ID! @fdc_generated(from: "MovieMetadata.id", purpose: ENTITY_ID)
+  _id: ID! @fdc_generated(from: "Clue.id", purpose: ENTITY_ID)
 }
-extend type Review {
+extend type ClueLocationCondition {
   """
   Implicit metadata field that cannot be written. It provides extra information about query results.
   """
-  _metadata: _Metadata @fdc_generated(from: "Review", purpose: METADATA_FIELD)
+  _metadata: _Metadata @fdc_generated(from: "ClueLocationCondition", purpose: METADATA_FIELD)
   """
-  ✨ Count the number of rows in the `Review` table.
+  ✨ Count the number of rows in the `ClueLocationCondition` table.
   """
-  _count: Int! @fdc_generated(from: "Review.", purpose: QUERY_COUNT)
+  _count: Int! @fdc_generated(from: "ClueLocationCondition.", purpose: QUERY_COUNT)
   """
-  ✨ Count the number of rows in the `Review` table where the `movieId` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  ✨ Count the number of rows in the `ClueLocationCondition` table where the `clueId` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
   """
-  movieId_count(
+  clueId_count(
     """
     Set to true to count the number of distinct values.
     """
     distinct: Boolean = false
-  ): Int! @fdc_generated(from: "Review.movieId", purpose: QUERY_COUNT)
+  ): Int! @fdc_generated(from: "ClueLocationCondition.clueId", purpose: QUERY_COUNT)
   """
-  ✨ Count the number of rows in the `Review` table where the `rating` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  ✨ Count the number of rows in the `ClueLocationCondition` table where the `guide` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
   """
-  rating_count(
+  guide_count(
     """
     Set to true to count the number of distinct values.
     """
     distinct: Boolean = false
-  ): Int! @fdc_generated(from: "Review.rating", purpose: QUERY_COUNT)
+  ): Int! @fdc_generated(from: "ClueLocationCondition.guide", purpose: QUERY_COUNT)
   """
-  ✨ Count the number of rows in the `Review` table where the `reviewDate` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  ✨ Count the number of rows in the `ClueLocationCondition` table where the `id` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
   """
-  reviewDate_count(
+  id_count(
     """
     Set to true to count the number of distinct values.
     """
     distinct: Boolean = false
-  ): Int! @fdc_generated(from: "Review.reviewDate", purpose: QUERY_COUNT)
+  ): Int! @fdc_generated(from: "ClueLocationCondition.id", purpose: QUERY_COUNT)
   """
-  ✨ Count the number of rows in the `Review` table where the `reviewText` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  ✨ Count the number of rows in the `ClueLocationCondition` table where the `isCompleted` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
   """
-  reviewText_count(
+  isCompleted_count(
     """
     Set to true to count the number of distinct values.
     """
     distinct: Boolean = false
-  ): Int! @fdc_generated(from: "Review.reviewText", purpose: QUERY_COUNT)
+  ): Int! @fdc_generated(from: "ClueLocationCondition.isCompleted", purpose: QUERY_COUNT)
   """
-  ✨ Count the number of rows in the `Review` table where the `userId` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  ✨ Count the number of rows in the `ClueLocationCondition` table where the `latitude` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
   """
-  userId_count(
+  latitude_count(
     """
     Set to true to count the number of distinct values.
     """
     distinct: Boolean = false
-  ): Int! @fdc_generated(from: "Review.userId", purpose: QUERY_COUNT)
+  ): Int! @fdc_generated(from: "ClueLocationCondition.latitude", purpose: QUERY_COUNT)
   """
-  ✨ Sum the `rating` field in the `Review` table.
+  ✨ Count the number of rows in the `ClueLocationCondition` table where the `longitude` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
   """
-  rating_sum(
+  longitude_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "ClueLocationCondition.longitude", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `ClueLocationCondition` table where the `radius` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  radius_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "ClueLocationCondition.radius", purpose: QUERY_COUNT)
+  """
+  ✨ Sum the `latitude` field in the `ClueLocationCondition` table.
+  """
+  latitude_sum(
     """
     Set to true to sum the distinct values.
     """
     distinct: Boolean = false
-  ): Int @fdc_generated(from: "Review.rating", purpose: QUERY_SUM)
+  ): Float @fdc_generated(from: "ClueLocationCondition.latitude", purpose: QUERY_SUM)
   """
-  ✨ Average the `rating` field in the `Review` table.
+  ✨ Sum the `longitude` field in the `ClueLocationCondition` table.
   """
-  rating_avg(
+  longitude_sum(
+    """
+    Set to true to sum the distinct values.
+    """
+    distinct: Boolean = false
+  ): Float @fdc_generated(from: "ClueLocationCondition.longitude", purpose: QUERY_SUM)
+  """
+  ✨ Sum the `radius` field in the `ClueLocationCondition` table.
+  """
+  radius_sum(
+    """
+    Set to true to sum the distinct values.
+    """
+    distinct: Boolean = false
+  ): Float @fdc_generated(from: "ClueLocationCondition.radius", purpose: QUERY_SUM)
+  """
+  ✨ Average the `latitude` field in the `ClueLocationCondition` table.
+  """
+  latitude_avg(
     """
     Set to true to average the distinct values.
     """
     distinct: Boolean = false
-  ): Float @fdc_generated(from: "Review.rating", purpose: QUERY_AVG)
+  ): Float @fdc_generated(from: "ClueLocationCondition.latitude", purpose: QUERY_AVG)
   """
-  ✨ Minimum of the `rating` field in the `Review` table.
+  ✨ Average the `longitude` field in the `ClueLocationCondition` table.
   """
-  rating_min: Int @fdc_generated(from: "Review.rating", purpose: QUERY_MIN)
+  longitude_avg(
+    """
+    Set to true to average the distinct values.
+    """
+    distinct: Boolean = false
+  ): Float @fdc_generated(from: "ClueLocationCondition.longitude", purpose: QUERY_AVG)
   """
-  ✨ Minimum of the `reviewDate` field in the `Review` table.
+  ✨ Average the `radius` field in the `ClueLocationCondition` table.
   """
-  reviewDate_min: Date @fdc_generated(from: "Review.reviewDate", purpose: QUERY_MIN)
+  radius_avg(
+    """
+    Set to true to average the distinct values.
+    """
+    distinct: Boolean = false
+  ): Float @fdc_generated(from: "ClueLocationCondition.radius", purpose: QUERY_AVG)
   """
-  ✨ Maximum of the `rating` field in the `Review` table.
+  ✨ Minimum of the `latitude` field in the `ClueLocationCondition` table.
   """
-  rating_max: Int @fdc_generated(from: "Review.rating", purpose: QUERY_MAX)
+  latitude_min: Float @fdc_generated(from: "ClueLocationCondition.latitude", purpose: QUERY_MIN)
   """
-  ✨ Maximum of the `reviewDate` field in the `Review` table.
+  ✨ Minimum of the `longitude` field in the `ClueLocationCondition` table.
   """
-  reviewDate_max: Date @fdc_generated(from: "Review.reviewDate", purpose: QUERY_MAX)
+  longitude_min: Float @fdc_generated(from: "ClueLocationCondition.longitude", purpose: QUERY_MIN)
+  """
+  ✨ Minimum of the `radius` field in the `ClueLocationCondition` table.
+  """
+  radius_min: Float @fdc_generated(from: "ClueLocationCondition.radius", purpose: QUERY_MIN)
+  """
+  ✨ Maximum of the `latitude` field in the `ClueLocationCondition` table.
+  """
+  latitude_max: Float @fdc_generated(from: "ClueLocationCondition.latitude", purpose: QUERY_MAX)
+  """
+  ✨ Maximum of the `longitude` field in the `ClueLocationCondition` table.
+  """
+  longitude_max: Float @fdc_generated(from: "ClueLocationCondition.longitude", purpose: QUERY_MAX)
+  """
+  ✨ Maximum of the `radius` field in the `ClueLocationCondition` table.
+  """
+  radius_max: Float @fdc_generated(from: "ClueLocationCondition.radius", purpose: QUERY_MAX)
   """
   A generated field that is used for caching results in SDKs.
   """
-  _id: ID! @fdc_generated(from: "Review.movieId,userId", purpose: ENTITY_ID)
+  _id: ID! @fdc_generated(from: "ClueLocationCondition.id", purpose: ENTITY_ID)
+}
+extend type CluePhotoCondition {
+  """
+  Implicit metadata field that cannot be written. It provides extra information about query results.
+  """
+  _metadata: _Metadata @fdc_generated(from: "CluePhotoCondition", purpose: METADATA_FIELD)
+  """
+  ✨ Count the number of rows in the `CluePhotoCondition` table.
+  """
+  _count: Int! @fdc_generated(from: "CluePhotoCondition.", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `CluePhotoCondition` table where the `clueId` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  clueId_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "CluePhotoCondition.clueId", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `CluePhotoCondition` table where the `id` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  id_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "CluePhotoCondition.id", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `CluePhotoCondition` table where the `isCompleted` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  isCompleted_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "CluePhotoCondition.isCompleted", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `CluePhotoCondition` table where the `name` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  name_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "CluePhotoCondition.name", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `CluePhotoCondition` table where the `referenceImagePath` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  referenceImagePath_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "CluePhotoCondition.referenceImagePath", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `CluePhotoCondition` table where the `threshold` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  threshold_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "CluePhotoCondition.threshold", purpose: QUERY_COUNT)
+  """
+  ✨ Sum the `threshold` field in the `CluePhotoCondition` table.
+  """
+  threshold_sum(
+    """
+    Set to true to sum the distinct values.
+    """
+    distinct: Boolean = false
+  ): Float @fdc_generated(from: "CluePhotoCondition.threshold", purpose: QUERY_SUM)
+  """
+  ✨ Average the `threshold` field in the `CluePhotoCondition` table.
+  """
+  threshold_avg(
+    """
+    Set to true to average the distinct values.
+    """
+    distinct: Boolean = false
+  ): Float @fdc_generated(from: "CluePhotoCondition.threshold", purpose: QUERY_AVG)
+  """
+  ✨ Minimum of the `threshold` field in the `CluePhotoCondition` table.
+  """
+  threshold_min: Float @fdc_generated(from: "CluePhotoCondition.threshold", purpose: QUERY_MIN)
+  """
+  ✨ Maximum of the `threshold` field in the `CluePhotoCondition` table.
+  """
+  threshold_max: Float @fdc_generated(from: "CluePhotoCondition.threshold", purpose: QUERY_MAX)
+  """
+  A generated field that is used for caching results in SDKs.
+  """
+  _id: ID! @fdc_generated(from: "CluePhotoCondition.id", purpose: ENTITY_ID)
+}
+extend type ClueQuestionCondition {
+  """
+  Implicit metadata field that cannot be written. It provides extra information about query results.
+  """
+  _metadata: _Metadata @fdc_generated(from: "ClueQuestionCondition", purpose: METADATA_FIELD)
+  """
+  ✨ Count the number of rows in the `ClueQuestionCondition` table.
+  """
+  _count: Int! @fdc_generated(from: "ClueQuestionCondition.", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `ClueQuestionCondition` table where the `answer` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  answer_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "ClueQuestionCondition.answer", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `ClueQuestionCondition` table where the `clueId` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  clueId_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "ClueQuestionCondition.clueId", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `ClueQuestionCondition` table where the `hint` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  hint_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "ClueQuestionCondition.hint", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `ClueQuestionCondition` table where the `id` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  id_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "ClueQuestionCondition.id", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `ClueQuestionCondition` table where the `isCompleted` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  isCompleted_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "ClueQuestionCondition.isCompleted", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `ClueQuestionCondition` table where the `question` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  question_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "ClueQuestionCondition.question", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `ClueQuestionCondition` table where the `response` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  response_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "ClueQuestionCondition.response", purpose: QUERY_COUNT)
+  """
+  A generated field that is used for caching results in SDKs.
+  """
+  _id: ID! @fdc_generated(from: "ClueQuestionCondition.id", purpose: ENTITY_ID)
+}
+extend type Note {
+  """
+  Implicit metadata field that cannot be written. It provides extra information about query results.
+  """
+  _metadata: _Metadata @fdc_generated(from: "Note", purpose: METADATA_FIELD)
+  """
+  ✨ Count the number of rows in the `Note` table.
+  """
+  _count: Int! @fdc_generated(from: "Note.", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `Note` table where the `adventureId` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  adventureId_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "Note.adventureId", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `Note` table where the `body` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  body_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "Note.body", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `Note` table where the `icon` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  icon_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "Note.icon", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `Note` table where the `id` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  id_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "Note.id", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `Note` table where the `sortOrder` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  sortOrder_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "Note.sortOrder", purpose: QUERY_COUNT)
+  """
+  ✨ Sum the `sortOrder` field in the `Note` table.
+  """
+  sortOrder_sum(
+    """
+    Set to true to sum the distinct values.
+    """
+    distinct: Boolean = false
+  ): Int @fdc_generated(from: "Note.sortOrder", purpose: QUERY_SUM)
+  """
+  ✨ Average the `sortOrder` field in the `Note` table.
+  """
+  sortOrder_avg(
+    """
+    Set to true to average the distinct values.
+    """
+    distinct: Boolean = false
+  ): Float @fdc_generated(from: "Note.sortOrder", purpose: QUERY_AVG)
+  """
+  ✨ Minimum of the `sortOrder` field in the `Note` table.
+  """
+  sortOrder_min: Int @fdc_generated(from: "Note.sortOrder", purpose: QUERY_MIN)
+  """
+  ✨ Maximum of the `sortOrder` field in the `Note` table.
+  """
+  sortOrder_max: Int @fdc_generated(from: "Note.sortOrder", purpose: QUERY_MAX)
+  """
+  A generated field that is used for caching results in SDKs.
+  """
+  _id: ID! @fdc_generated(from: "Note.id", purpose: ENTITY_ID)
+}
+extend type PointLeg {
+  """
+  Implicit metadata field that cannot be written. It provides extra information about query results.
+  """
+  _metadata: _Metadata @fdc_generated(from: "PointLeg", purpose: METADATA_FIELD)
+  """
+  ✨ Count the number of rows in the `PointLeg` table.
+  """
+  _count: Int! @fdc_generated(from: "PointLeg.", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `PointLeg` table where the `distance` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  distance_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "PointLeg.distance", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `PointLeg` table where the `endingRouteWaypointId` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  endingRouteWaypointId_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "PointLeg.endingRouteWaypointId", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `PointLeg` table where the `expectedTravelTime` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  expectedTravelTime_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "PointLeg.expectedTravelTime", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `PointLeg` table where the `id` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  id_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "PointLeg.id", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `PointLeg` table where the `routeId` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  routeId_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "PointLeg.routeId", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `PointLeg` table where the `sortOrder` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  sortOrder_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "PointLeg.sortOrder", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `PointLeg` table where the `startingRouteWaypointId` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  startingRouteWaypointId_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "PointLeg.startingRouteWaypointId", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `PointLeg` table where the `transportType` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  transportType_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "PointLeg.transportType", purpose: QUERY_COUNT)
+  """
+  ✨ Sum the `distance` field in the `PointLeg` table.
+  """
+  distance_sum(
+    """
+    Set to true to sum the distinct values.
+    """
+    distinct: Boolean = false
+  ): Int @fdc_generated(from: "PointLeg.distance", purpose: QUERY_SUM)
+  """
+  ✨ Sum the `expectedTravelTime` field in the `PointLeg` table.
+  """
+  expectedTravelTime_sum(
+    """
+    Set to true to sum the distinct values.
+    """
+    distinct: Boolean = false
+  ): Int @fdc_generated(from: "PointLeg.expectedTravelTime", purpose: QUERY_SUM)
+  """
+  ✨ Sum the `sortOrder` field in the `PointLeg` table.
+  """
+  sortOrder_sum(
+    """
+    Set to true to sum the distinct values.
+    """
+    distinct: Boolean = false
+  ): Int @fdc_generated(from: "PointLeg.sortOrder", purpose: QUERY_SUM)
+  """
+  ✨ Average the `distance` field in the `PointLeg` table.
+  """
+  distance_avg(
+    """
+    Set to true to average the distinct values.
+    """
+    distinct: Boolean = false
+  ): Float @fdc_generated(from: "PointLeg.distance", purpose: QUERY_AVG)
+  """
+  ✨ Average the `expectedTravelTime` field in the `PointLeg` table.
+  """
+  expectedTravelTime_avg(
+    """
+    Set to true to average the distinct values.
+    """
+    distinct: Boolean = false
+  ): Float @fdc_generated(from: "PointLeg.expectedTravelTime", purpose: QUERY_AVG)
+  """
+  ✨ Average the `sortOrder` field in the `PointLeg` table.
+  """
+  sortOrder_avg(
+    """
+    Set to true to average the distinct values.
+    """
+    distinct: Boolean = false
+  ): Float @fdc_generated(from: "PointLeg.sortOrder", purpose: QUERY_AVG)
+  """
+  ✨ Minimum of the `distance` field in the `PointLeg` table.
+  """
+  distance_min: Int @fdc_generated(from: "PointLeg.distance", purpose: QUERY_MIN)
+  """
+  ✨ Minimum of the `expectedTravelTime` field in the `PointLeg` table.
+  """
+  expectedTravelTime_min: Int @fdc_generated(from: "PointLeg.expectedTravelTime", purpose: QUERY_MIN)
+  """
+  ✨ Minimum of the `sortOrder` field in the `PointLeg` table.
+  """
+  sortOrder_min: Int @fdc_generated(from: "PointLeg.sortOrder", purpose: QUERY_MIN)
+  """
+  ✨ Maximum of the `distance` field in the `PointLeg` table.
+  """
+  distance_max: Int @fdc_generated(from: "PointLeg.distance", purpose: QUERY_MAX)
+  """
+  ✨ Maximum of the `expectedTravelTime` field in the `PointLeg` table.
+  """
+  expectedTravelTime_max: Int @fdc_generated(from: "PointLeg.expectedTravelTime", purpose: QUERY_MAX)
+  """
+  ✨ Maximum of the `sortOrder` field in the `PointLeg` table.
+  """
+  sortOrder_max: Int @fdc_generated(from: "PointLeg.sortOrder", purpose: QUERY_MAX)
+  """
+  A generated field that is used for caching results in SDKs.
+  """
+  _id: ID! @fdc_generated(from: "PointLeg.id", purpose: ENTITY_ID)
+}
+extend type Route {
+  """
+  ✨ List `PointLeg` objects in a one-to-many relationship (where `PointLeg`.`route` is this object).
+  """
+  pointLegs_on_route(
+    """
+    Filter condition to narrow down the query results.
+    """
+    where: PointLeg_Filter
+
+    """
+    Order the query results by specific fields.
+    """
+    orderBy: [PointLeg_Order!]
+
+    """
+    Number of rows to skip before starting to return the results.
+    """
+    offset: Int
+
+    """
+    Maximum number of rows to return (defaults to 100 rows).
+    """
+    limit: Int = 100
+
+    """
+    Set to true to return distinct results.
+    """
+    distinct: Boolean = false
+
+    """
+    Filter condition to apply to the groups of aggregate queries.
+    """
+    having: PointLeg_Having
+  ): [PointLeg!]! @fdc_generated(from: "PointLeg.route", purpose: QUERY_MULTIPLE_ONE_TO_MANY)
+  """
+  ✨ List `RouteWaypoint` objects in a one-to-many relationship (where `RouteWaypoint`.`route` is this object).
+  """
+  routeWaypoints_on_route(
+    """
+    Filter condition to narrow down the query results.
+    """
+    where: RouteWaypoint_Filter
+
+    """
+    Order the query results by specific fields.
+    """
+    orderBy: [RouteWaypoint_Order!]
+
+    """
+    Number of rows to skip before starting to return the results.
+    """
+    offset: Int
+
+    """
+    Maximum number of rows to return (defaults to 100 rows).
+    """
+    limit: Int = 100
+
+    """
+    Set to true to return distinct results.
+    """
+    distinct: Boolean = false
+
+    """
+    Filter condition to apply to the groups of aggregate queries.
+    """
+    having: RouteWaypoint_Having
+  ): [RouteWaypoint!]! @fdc_generated(from: "RouteWaypoint.route", purpose: QUERY_MULTIPLE_ONE_TO_MANY)
+  """
+  Implicit metadata field that cannot be written. It provides extra information about query results.
+  """
+  _metadata: _Metadata @fdc_generated(from: "Route", purpose: METADATA_FIELD)
+  """
+  ✨ Count the number of rows in the `Route` table.
+  """
+  _count: Int! @fdc_generated(from: "Route.", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `Route` table where the `adventureId` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  adventureId_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "Route.adventureId", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `Route` table where the `brief` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  brief_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "Route.brief", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `Route` table where the `day` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  day_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "Route.day", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `Route` table where the `defaultTransportType` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  defaultTransportType_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "Route.defaultTransportType", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `Route` table where the `id` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  id_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "Route.id", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `Route` table where the `intro` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  intro_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "Route.intro", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `Route` table where the `name` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  name_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "Route.name", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `Route` table where the `sortOrder` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  sortOrder_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "Route.sortOrder", purpose: QUERY_COUNT)
+  """
+  ✨ Sum the `day` field in the `Route` table.
+  """
+  day_sum(
+    """
+    Set to true to sum the distinct values.
+    """
+    distinct: Boolean = false
+  ): Int @fdc_generated(from: "Route.day", purpose: QUERY_SUM)
+  """
+  ✨ Sum the `sortOrder` field in the `Route` table.
+  """
+  sortOrder_sum(
+    """
+    Set to true to sum the distinct values.
+    """
+    distinct: Boolean = false
+  ): Int @fdc_generated(from: "Route.sortOrder", purpose: QUERY_SUM)
+  """
+  ✨ Average the `day` field in the `Route` table.
+  """
+  day_avg(
+    """
+    Set to true to average the distinct values.
+    """
+    distinct: Boolean = false
+  ): Float @fdc_generated(from: "Route.day", purpose: QUERY_AVG)
+  """
+  ✨ Average the `sortOrder` field in the `Route` table.
+  """
+  sortOrder_avg(
+    """
+    Set to true to average the distinct values.
+    """
+    distinct: Boolean = false
+  ): Float @fdc_generated(from: "Route.sortOrder", purpose: QUERY_AVG)
+  """
+  ✨ Minimum of the `day` field in the `Route` table.
+  """
+  day_min: Int @fdc_generated(from: "Route.day", purpose: QUERY_MIN)
+  """
+  ✨ Minimum of the `sortOrder` field in the `Route` table.
+  """
+  sortOrder_min: Int @fdc_generated(from: "Route.sortOrder", purpose: QUERY_MIN)
+  """
+  ✨ Maximum of the `day` field in the `Route` table.
+  """
+  day_max: Int @fdc_generated(from: "Route.day", purpose: QUERY_MAX)
+  """
+  ✨ Maximum of the `sortOrder` field in the `Route` table.
+  """
+  sortOrder_max: Int @fdc_generated(from: "Route.sortOrder", purpose: QUERY_MAX)
+  """
+  A generated field that is used for caching results in SDKs.
+  """
+  _id: ID! @fdc_generated(from: "Route.id", purpose: ENTITY_ID)
+}
+extend type RouteWaypoint {
+  """
+  ✨ List `Clue` objects in a one-to-many relationship (where `Clue`.`routeWaypoint` is this object).
+  """
+  clues_on_routeWaypoint(
+    """
+    Filter condition to narrow down the query results.
+    """
+    where: Clue_Filter
+
+    """
+    Order the query results by specific fields.
+    """
+    orderBy: [Clue_Order!]
+
+    """
+    Number of rows to skip before starting to return the results.
+    """
+    offset: Int
+
+    """
+    Maximum number of rows to return (defaults to 100 rows).
+    """
+    limit: Int = 100
+
+    """
+    Set to true to return distinct results.
+    """
+    distinct: Boolean = false
+
+    """
+    Filter condition to apply to the groups of aggregate queries.
+    """
+    having: Clue_Having
+  ): [Clue!]! @fdc_generated(from: "Clue.routeWaypoint", purpose: QUERY_MULTIPLE_ONE_TO_MANY)
+  """
+  ✨ List `PointLeg` objects in a one-to-one relationship (where `PointLeg`.`endingRouteWaypoint` is this object).
+  """
+  pointLeg_on_endingRouteWaypoint: PointLeg @fdc_generated(from: "PointLeg.endingRouteWaypoint", purpose: QUERY_SINGLE_ONE_TO_ONE)
+  """
+  ✨ List `PointLeg` objects in a one-to-one relationship (where `PointLeg`.`startingRouteWaypoint` is this object).
+  """
+  pointLeg_on_startingRouteWaypoint: PointLeg @fdc_generated(from: "PointLeg.startingRouteWaypoint", purpose: QUERY_SINGLE_ONE_TO_ONE)
+  """
+  Implicit metadata field that cannot be written. It provides extra information about query results.
+  """
+  _metadata: _Metadata @fdc_generated(from: "RouteWaypoint", purpose: METADATA_FIELD)
+  """
+  ✨ Count the number of rows in the `RouteWaypoint` table.
+  """
+  _count: Int! @fdc_generated(from: "RouteWaypoint.", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `RouteWaypoint` table where the `applePlaceId` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  applePlaceId_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "RouteWaypoint.applePlaceId", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `RouteWaypoint` table where the `checkInOperationId` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  checkInOperationId_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "RouteWaypoint.checkInOperationId", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `RouteWaypoint` table where the `checkInRadius` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  checkInRadius_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "RouteWaypoint.checkInRadius", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `RouteWaypoint` table where the `checkedAt` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  checkedAt_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "RouteWaypoint.checkedAt", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `RouteWaypoint` table where the `displayName` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  displayName_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "RouteWaypoint.displayName", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `RouteWaypoint` table where the `endTime` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  endTime_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "RouteWaypoint.endTime", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `RouteWaypoint` table where the `icon` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  icon_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "RouteWaypoint.icon", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `RouteWaypoint` table where the `id` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  id_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "RouteWaypoint.id", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `RouteWaypoint` table where the `intro` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  intro_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "RouteWaypoint.intro", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `RouteWaypoint` table where the `isChecked` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  isChecked_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "RouteWaypoint.isChecked", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `RouteWaypoint` table where the `routeId` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  routeId_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "RouteWaypoint.routeId", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `RouteWaypoint` table where the `sortOrder` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  sortOrder_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "RouteWaypoint.sortOrder", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `RouteWaypoint` table where the `startTime` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  startTime_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "RouteWaypoint.startTime", purpose: QUERY_COUNT)
+  """
+  ✨ Sum the `checkInRadius` field in the `RouteWaypoint` table.
+  """
+  checkInRadius_sum(
+    """
+    Set to true to sum the distinct values.
+    """
+    distinct: Boolean = false
+  ): Float @fdc_generated(from: "RouteWaypoint.checkInRadius", purpose: QUERY_SUM)
+  """
+  ✨ Sum the `sortOrder` field in the `RouteWaypoint` table.
+  """
+  sortOrder_sum(
+    """
+    Set to true to sum the distinct values.
+    """
+    distinct: Boolean = false
+  ): Int @fdc_generated(from: "RouteWaypoint.sortOrder", purpose: QUERY_SUM)
+  """
+  ✨ Average the `checkInRadius` field in the `RouteWaypoint` table.
+  """
+  checkInRadius_avg(
+    """
+    Set to true to average the distinct values.
+    """
+    distinct: Boolean = false
+  ): Float @fdc_generated(from: "RouteWaypoint.checkInRadius", purpose: QUERY_AVG)
+  """
+  ✨ Average the `sortOrder` field in the `RouteWaypoint` table.
+  """
+  sortOrder_avg(
+    """
+    Set to true to average the distinct values.
+    """
+    distinct: Boolean = false
+  ): Float @fdc_generated(from: "RouteWaypoint.sortOrder", purpose: QUERY_AVG)
+  """
+  ✨ Minimum of the `checkInRadius` field in the `RouteWaypoint` table.
+  """
+  checkInRadius_min: Float @fdc_generated(from: "RouteWaypoint.checkInRadius", purpose: QUERY_MIN)
+  """
+  ✨ Minimum of the `checkedAt` field in the `RouteWaypoint` table.
+  """
+  checkedAt_min: Timestamp @fdc_generated(from: "RouteWaypoint.checkedAt", purpose: QUERY_MIN)
+  """
+  ✨ Minimum of the `sortOrder` field in the `RouteWaypoint` table.
+  """
+  sortOrder_min: Int @fdc_generated(from: "RouteWaypoint.sortOrder", purpose: QUERY_MIN)
+  """
+  ✨ Maximum of the `checkInRadius` field in the `RouteWaypoint` table.
+  """
+  checkInRadius_max: Float @fdc_generated(from: "RouteWaypoint.checkInRadius", purpose: QUERY_MAX)
+  """
+  ✨ Maximum of the `checkedAt` field in the `RouteWaypoint` table.
+  """
+  checkedAt_max: Timestamp @fdc_generated(from: "RouteWaypoint.checkedAt", purpose: QUERY_MAX)
+  """
+  ✨ Maximum of the `sortOrder` field in the `RouteWaypoint` table.
+  """
+  sortOrder_max: Int @fdc_generated(from: "RouteWaypoint.sortOrder", purpose: QUERY_MAX)
+  """
+  A generated field that is used for caching results in SDKs.
+  """
+  _id: ID! @fdc_generated(from: "RouteWaypoint.id", purpose: ENTITY_ID)
 }
 extend type User {
   """
-  ✨ List `Review` objects in a one-to-many relationship (where `Review`.`user` is this object).
+  ✨ List `Adventure` objects in a one-to-many relationship (where `Adventure`.`creator` is this object).
   """
-  reviews_on_user(
+  adventures_on_creator(
     """
     Filter condition to narrow down the query results.
     """
-    where: Review_Filter
+    where: Adventure_Filter
 
     """
     Order the query results by specific fields.
     """
-    orderBy: [Review_Order!]
+    orderBy: [Adventure_Order!]
 
     """
     Number of rows to skip before starting to return the results.
@@ -357,21 +1453,21 @@ extend type User {
     """
     Filter condition to apply to the groups of aggregate queries.
     """
-    having: Review_Having
-  ): [Review!]! @fdc_generated(from: "Review.user", purpose: QUERY_MULTIPLE_ONE_TO_MANY)
+    having: Adventure_Having
+  ): [Adventure!]! @fdc_generated(from: "Adventure.creator", purpose: QUERY_MULTIPLE_ONE_TO_MANY)
   """
-  ✨ List `Movie` objects using `Review` as the join table (a `Review` object exists where its `user` is this and its `movie` is that).
+  ✨ List `Adventure` objects in a one-to-many relationship (where `Adventure`.`owner` is this object).
   """
-  movies_via_Review(
+  adventures_on_owner(
     """
     Filter condition to narrow down the query results.
     """
-    where: Review_Filter
+    where: Adventure_Filter
 
     """
     Order the query results by specific fields.
     """
-    orderBy: [Review_Order!]
+    orderBy: [Adventure_Order!]
 
     """
     Number of rows to skip before starting to return the results.
@@ -391,8 +1487,8 @@ extend type User {
     """
     Filter condition to apply to the groups of aggregate queries.
     """
-    having: Review_Having
-  ): [Movie!]! @fdc_generated(from: "Review", purpose: QUERY_MULTIPLE_MANY_TO_MANY)
+    having: Adventure_Having
+  ): [Adventure!]! @fdc_generated(from: "Adventure.owner", purpose: QUERY_MULTIPLE_ONE_TO_MANY)
   """
   Implicit metadata field that cannot be written. It provides extra information about query results.
   """
@@ -401,6 +1497,24 @@ extend type User {
   ✨ Count the number of rows in the `User` table.
   """
   _count: Int! @fdc_generated(from: "User.", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `User` table where the `avatarUrl` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  avatarUrl_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "User.avatarUrl", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `User` table where the `createdAt` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  createdAt_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "User.createdAt", purpose: QUERY_COUNT)
   """
   ✨ Count the number of rows in the `User` table where the `id` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
   """
@@ -411,6 +1525,33 @@ extend type User {
     distinct: Boolean = false
   ): Int! @fdc_generated(from: "User.id", purpose: QUERY_COUNT)
   """
+  ✨ Count the number of rows in the `User` table where the `intro` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  intro_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "User.intro", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `User` table where the `motto` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  motto_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "User.motto", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `User` table where the `nickname` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  nickname_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "User.nickname", purpose: QUERY_COUNT)
+  """
   ✨ Count the number of rows in the `User` table where the `username` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
   """
   username_count(
@@ -419,6 +1560,14 @@ extend type User {
     """
     distinct: Boolean = false
   ): Int! @fdc_generated(from: "User.username", purpose: QUERY_COUNT)
+  """
+  ✨ Minimum of the `createdAt` field in the `User` table.
+  """
+  createdAt_min: Timestamp @fdc_generated(from: "User.createdAt", purpose: QUERY_MIN)
+  """
+  ✨ Maximum of the `createdAt` field in the `User` table.
+  """
+  createdAt_max: Timestamp @fdc_generated(from: "User.createdAt", purpose: QUERY_MAX)
   """
   A generated field that is used for caching results in SDKs.
   """

@@ -12,8 +12,6 @@ import SwiftData
 struct MapView: View {
     @State private var selection: MapSelection<MapMarkerID>?
     @State private var selectedPOICategories: Set<MKPointOfInterestCategory> = []
-    @State private var showsPublicAdventures = false
-    @Query private var adventures: [Adventure]
     /// Ties the location button to this map when the control sits in an overlay.
     @Namespace private var mapScope
 
@@ -28,9 +26,6 @@ struct MapView: View {
             let sheetPadding = mapModel.sheetHeight > 0 ? mapModel.sheetHeight : maxPadding
             Map(position: $mapModel.cameraPosition, selection: $selection, scope: mapScope) {
                 UserAnnotation()
-                if showsSearchAdventureMarkers {
-                    publicAdventureMarkers
-                }
                 waypointMarkers
                 highlightedPlaceMarker
                 routeOverlays
@@ -54,18 +49,6 @@ struct MapView: View {
                            .glassEffect(.regular.interactive(), in: .circle)
 
                        MapPOIFilterMenu(selectedCategories: $selectedPOICategories)
-
-                       Toggle(isOn: $showsPublicAdventures) {
-                           Label("Show Public Adventures", systemImage: showsPublicAdventures ? "map.fill" : "map")
-                               .labelStyle(.iconOnly)
-                               .font(.headline)
-                               .foregroundStyle(showsPublicAdventures && isSearchSheet ? Color.accentColor : .primary)
-                               .frame(width: 44, height: 44)
-                       }
-                       .toggleStyle(.button)
-                       .buttonStyle(.plain)
-                       .glassEffect(.regular.interactive(), in: .circle)
-                       .disabled(!isSearchSheet)
                    }
                }
                .padding(.trailing, 12)
@@ -89,10 +72,6 @@ struct MapView: View {
                     if let waypoint = mapModel.visibleWaypoints.first(where: { $0.persistentModelID == id }) {
                         mapModel.revealInSheet(waypoint)
                     }
-                case .adventure(let id):
-                    if let adventure = adventures.first(where: { $0.persistentModelID == id }) {
-                        open(adventure)
-                    }
                 default:
                     break
                 }
@@ -111,38 +90,6 @@ struct MapView: View {
             }
         }
 //        .ignoresSafeArea()
-    }
-
-    /// The Map tab's sheet is on the Search page, not a page pushed from it or the User tab.
-    private var isSearchSheet: Bool {
-        mapModel.selectedSheetTab == .map && mapModel.navigationPath.isEmpty
-    }
-
-    /// Covers follow the Map button, and only while Search is the sheet page.
-    private var showsSearchAdventureMarkers: Bool {
-        showsPublicAdventures && isSearchSheet
-    }
-
-    /// Opens the adventure the way a row in Search does.
-    private func open(_ adventure: Adventure) {
-        mapModel.isEditingAdventure = false
-        mapModel.select(adventure)
-        if mapModel.sheetDetent == .fraction(0.15) {
-            mapModel.sheetDetent = .medium
-        }
-        mapModel.navigationPath.append(adventure)
-        selection = nil
-    }
-
-    @MapContentBuilder
-    private var publicAdventureMarkers: some MapContent {
-        ForEach(adventures.filter(\.isPublished), id: \.persistentModelID) { adventure in
-            if let firstStop = adventure.orderedWaypoints.first,
-               mapModel.visibleRegion.contains(firstStop.coordinate) {
-                AdventureMarker(adventure: adventure, coordinate: firstStop.coordinate)
-                    .tag(MapSelection(MapMarkerID.adventure(adventure.persistentModelID)))
-            }
-        }
     }
 
     /// Waypoints on the current routes, numbered by visit order.
@@ -182,7 +129,6 @@ struct MapView: View {
 
 /// Identifies selectable markers independently of Apple Maps features.
 private enum MapMarkerID: Hashable {
-    case adventure(PersistentIdentifier)
     case waypoint(PersistentIdentifier)
     case highlightedPlace
 }

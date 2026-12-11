@@ -18,7 +18,9 @@ import SwiftData
     var intro: String?
     var schedule: Schedule
     var isChecked: Bool
-    /// Must be met to check the waypoint. `nil` means the user can check it at any time.
+    /// How close, in meters, the user must be to check in. Each stop can use its own distance.
+    var checkRadius: Double = 100
+    /// Must be within `checkRadius` of this stop. The recorded arrival is stored after a successful check-in.
     var location: LocationCondition?
     
     var latitude: Double
@@ -197,22 +199,17 @@ import SwiftData
     // MARK: - Check the Waypoint
     
     /// Requires the user to be within `radius` meters of the waypoint to check it.
-    func requireArrival(within radius: Double = 50) {
+    func requireArrival(within radius: Double = 100) {
+        checkRadius = radius
         location = LocationCondition(latitude: latitude, longitude: longitude, radius: radius)
     }
 
-    /// Saves the checked status after validating the waypoint's optional location requirement.
+    /// Saves the checked status after confirming the user is within `checkRadius` of this stop.
     func check() async throws {
-        var checkedLocation = location
-        try await checkedLocation?.check()
-        try saveCheckStatus(true, location: checkedLocation)
-    }
-
-    /// Clears the waypoint's checked status and any recorded arrival.
-    func uncheck() throws {
-        var uncheckedLocation = location
-        uncheckedLocation?.isChecked = false
-        try saveCheckStatus(false, location: uncheckedLocation)
+        guard !isChecked else { return }
+        var arrival = LocationCondition(latitude: latitude, longitude: longitude, radius: checkRadius)
+        try await arrival.check()
+        try saveCheckStatus(true, location: arrival)
     }
 
     private func saveCheckStatus(_ isChecked: Bool, location: LocationCondition?) throws {

@@ -15,7 +15,8 @@ import SwiftData
     var brief: String?
     var detail: String
     var icon: String
-    var ismanualChecked: Bool
+    /// Whether the user has marked this clue as done. Meeting its conditions is not enough.
+    var isChecked: Bool = false
     var order: Int
 
     var location: LocationCondition?
@@ -28,7 +29,7 @@ import SwiftData
          brief: String? = nil,
          detail: String,
          icon: String = Symbol.others.rawValue,
-         ismanualChecked: Bool = false,
+         isChecked: Bool = false,
          location: LocationCondition? = nil,
          photo: PhotoCondition? = nil,
          question: QuestionCondition? = nil,
@@ -38,7 +39,7 @@ import SwiftData
         self.brief = brief
         self.detail = detail
         self.icon = icon
-        self.ismanualChecked = ismanualChecked
+        self.isChecked = isChecked
         self.location = location
         self.photo = photo
         self.question = question
@@ -86,9 +87,6 @@ import SwiftData
         .compactMap { $0 }
     }
     
-    /// Whether the user has marked this clue as done. Meeting its conditions is not enough.
-    var isChecked: Bool { ismanualChecked }
-
     /// Whether every attached condition is currently satisfied. True when there are no conditions.
     var areConditionsMet: Bool {
         let conditions: [Checkable] = ([location, photo, question] as [Checkable?]).compactMap { $0 }

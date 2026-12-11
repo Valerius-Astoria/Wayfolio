@@ -44,3 +44,68 @@ I1130 09:07:23.185867    3914 load.go:109] Finished reloading
  {"metadata":{"emulator":{"name":"dataconnect"},"message":"I1130 09:07:23.593371    3914 engine.go:216] [projects/emulator/locations/emulator/services/wayfolio ba05] ExecuteGraphqlRead query IntrospectionQuery: succeeded. \n"}}
 [debug] [2026-11-30T01:07:24.331Z] <<< [apiv2][status] GET https://firebase.googleapis.com/v1beta1/projects 200
 [debug] [2026-11-30T01:07:24.332Z] <<< [apiv2][body] GET https://firebase.googleapis.com/v1beta1/projects [omitted]
+[debug] [2026-12-11T08:33:08.773Z] [Firebase Plugin] Activating Firebase extension.
+[info] [Firebase Plugin] Unable to check firebase-tools installation: TypeError: fetch failed
+[debug] [2026-12-11T08:33:08.841Z] [Firebase Plugin] requireAuthWrapper
+[debug] [2026-12-11T08:33:08.841Z] > command requires scopes: ["email","openid","https://www.googleapis.com/auth/cloudplatformprojects.readonly","https://www.googleapis.com/auth/firebase","https://www.googleapis.com/auth/cloud-platform"]
+[debug] [2026-12-11T08:33:08.841Z] > authorizing via signed-in user (valeriusastoria@gmail.com)
+[debug] [2026-12-11T08:33:08.843Z] Checked if tokens are valid: false, expires at: 1796977526342
+[debug] [2026-12-11T08:33:08.844Z] Checked if tokens are valid: false, expires at: 1796977526342
+[debug] [2026-12-11T08:33:08.844Z] > refreshing access token with scopes: []
+[debug] [2026-12-11T08:33:08.845Z] >>> [apiv2][query] POST https://www.googleapis.com/oauth2/v3/token [none]
+[debug] [2026-12-11T08:33:08.845Z] >>> [apiv2][body] POST https://www.googleapis.com/oauth2/v3/token [omitted]
+[debug] [2026-12-11T08:33:08.849Z] [Firebase Plugin] VSCode notification server listening on port 40001
+[debug] [2026-12-11T08:33:08.854Z] *** [apiv2] error from fetch(https://www.googleapis.com/oauth2/v3/token, {"headers":{},"method":"POST","body":"[omitted]"}): Error: connect ECONNREFUSED 127.0.0.1:7890
+[error] Authentication Error: Your credentials are no longer valid. Please run firebase login --reauth
+
+For CI servers and headless environments, generate a new token with firebase login:ci
+[error] [Firebase Plugin] requireAuth error: Authentication Error: Your credentials are no longer valid. Please run firebase login --reauth
+
+For CI servers and headless environments, generate a new token with firebase login:ci
+[info] [Firebase Plugin] Starting SQL Connect toolkit (version 3.4.30) on port 50001
+[debug] [2026-12-11T08:35:37.748Z] [Firebase Plugin] Activating Firebase extension.
+[info] [Firebase Plugin] Unable to check firebase-tools installation: TypeError: fetch failed
+[debug] [2026-12-11T08:35:38.174Z] [Firebase Plugin] requireAuthWrapper
+[debug] [2026-12-11T08:35:38.175Z] > command requires scopes: ["email","openid","https://www.googleapis.com/auth/cloudplatformprojects.readonly","https://www.googleapis.com/auth/firebase","https://www.googleapis.com/auth/cloud-platform"]
+[debug] [2026-12-11T08:35:38.175Z] > authorizing via signed-in user (valeriusastoria@gmail.com)
+[debug] [2026-12-11T08:35:38.179Z] Checked if tokens are valid: false, expires at: 1796977526342
+[debug] [2026-12-11T08:35:38.180Z] Checked if tokens are valid: false, expires at: 1796977526342
+[debug] [2026-12-11T08:35:38.180Z] > refreshing access token with scopes: []
+[debug] [2026-12-11T08:35:38.181Z] >>> [apiv2][query] POST https://www.googleapis.com/oauth2/v3/token [none]
+[debug] [2026-12-11T08:35:38.181Z] >>> [apiv2][body] POST https://www.googleapis.com/oauth2/v3/token [omitted]
+[debug] [2026-12-11T08:35:38.191Z] [Firebase Plugin] VSCode notification server listening on port 40001
+[debug] [2026-12-11T08:35:38.794Z] *** [apiv2] error from fetch(https://www.googleapis.com/oauth2/v3/token, {"headers":{},"method":"POST","body":"[omitted]"}): Error: connect ECONNREFUSED 127.0.0.1:7890
+[error] Authentication Error: Your credentials are no longer valid. Please run firebase login --reauth
+
+For CI servers and headless environments, generate a new token with firebase login:ci
+[error] [Firebase Plugin] requireAuth error: Authentication Error: Your credentials are no longer valid. Please run firebase login --reauth
+
+For CI servers and headless environments, generate a new token with firebase login:ci
+[info] [Firebase Plugin] Starting SQL Connect toolkit (version 3.4.30) on port 50001
+[debug] [2026-12-11T08:35:40.137Z] I1211 16:35:39.985519    1550 control.go:113] [projects/emulator/locations/emulator/services/wayfolio aa46] UpdateResources(): done
+Main schema: sources: schema/schema.gql [8501B] 
+Connector "example": sources: example/queries.gql [16668B] example/mutations.gql [138280B] 
+ {"metadata":{"emulator":{"name":"dataconnect"},"message":"I1211 16:35:39.985519    1550 control.go:113] [projects/emulator/locations/emulator/services/wayfolio aa46] UpdateResources(): done\nMain schema: sources: schema/schema.gql [8501B] \nConnector \"example\": sources: example/queries.gql [16668B] example/mutations.gql [138280B] \n"}}
+[debug] [2026-12-11T08:35:40.137Z] Ignoring unsupported arg: auto_download {"metadata":{"emulator":{"name":"dataconnect"},"message":"Ignoring unsupported arg: auto_download"}}
+[debug] [2026-12-11T08:35:40.138Z] Ignoring unsupported arg: port {"metadata":{"emulator":{"name":"dataconnect"},"message":"Ignoring unsupported arg: port"}}
+[debug] [2026-12-11T08:35:40.138Z] Starting SQL Connect Emulator with command {"binary":"/Users/zaka/.cache/firebase/emulators/dataconnect-emulator-3.4.30","args":["--logtostderr","-v=2","dev","--listen=localhost:50001","--config_dir=/Users/zaka/Library/Files For School/CS & AI/待完成项目/Wayfolio/dataconnect","--enable_output_schema_extensions=true","--enable_output_generated_sdk=true"],"optionalArgs":["listen","config_dir","enable_output_schema_extensions","enable_output_generated_sdk"],"joinArgs":true,"shell":false,"port":9399} {"metadata":{"emulator":{"name":"dataconnect"},"message":"Starting SQL Connect Emulator with command {\"binary\":\"/Users/zaka/.cache/firebase/emulators/dataconnect-emulator-3.4.30\",\"args\":[\"--logtostderr\",\"-v=2\",\"dev\",\"--listen=localhost:50001\",\"--config_dir=/Users/zaka/Library/Files For School/CS & AI/待完成项目/Wayfolio/dataconnect\",\"--enable_output_schema_extensions=true\",\"--enable_output_generated_sdk=true\"],\"optionalArgs\":[\"listen\",\"config_dir\",\"enable_output_schema_extensions\",\"enable_output_generated_sdk\"],\"joinArgs\":true,\"shell\":false,\"port\":9399}"}}
+[info] i  dataconnect: SQL Connect Emulator logging to dataconnect-debug.log {"metadata":{"emulator":{"name":"dataconnect"},"message":"SQL Connect Emulator logging to dataconnect-debug.log"}}
+[debug] [2026-12-11T08:35:40.245Z] I1211 16:35:40.243446    1618 load.go:31] Reloading schema and connectors...
+ {"metadata":{"emulator":{"name":"dataconnect"},"message":"I1211 16:35:40.243446    1618 load.go:31] Reloading schema and connectors...\n"}}
+[debug] [2026-12-11T08:35:40.437Z] I1211 16:35:40.437568    1618 control.go:113] [projects/emulator/locations/emulator/services/wayfolio 6faa] UpdateResources(): done
+Main schema: sources: schema/schema.gql [8501B] 
+Connector "example": sources: example/queries.gql [16668B] example/mutations.gql [138280B] 
+ {"metadata":{"emulator":{"name":"dataconnect"},"message":"I1211 16:35:40.437568    1618 control.go:113] [projects/emulator/locations/emulator/services/wayfolio 6faa] UpdateResources(): done\nMain schema: sources: schema/schema.gql [8501B] \nConnector \"example\": sources: example/queries.gql [16668B] example/mutations.gql [138280B] \n"}}
+[debug] [2026-12-11T08:35:41.072Z] I1211 16:35:41.069985    1618 codegen.go:102] [connector "example" swiftSdk] Generating sources into "/Users/zaka/Library/Files For School/CS & AI/待完成项目/Wayfolio/FirebaseDataConnectGenerated/DataConnectGenerated"
+ {"metadata":{"emulator":{"name":"dataconnect"},"message":"I1211 16:35:41.069985    1618 codegen.go:102] [connector \"example\" swiftSdk] Generating sources into \"/Users/zaka/Library/Files For School/CS & AI/待完成项目/Wayfolio/FirebaseDataConnectGenerated/DataConnectGenerated\"\n"}}
+[debug] [2026-12-11T08:35:41.095Z] I1211 16:35:41.093850    1618 collector.go:107] schema extensions wrote into "/Users/zaka/Library/Files For School/CS & AI/待完成项目/Wayfolio/dataconnect/.dataconnect/schema"
+Generated sources: prelude.gql [94538B] main/relation.gql [58265B] main/query.gql [13173B] main/mutation.gql [35780B] main/input.gql [139252B] 
+ {"metadata":{"emulator":{"name":"dataconnect"},"message":"I1211 16:35:41.093850    1618 collector.go:107] schema extensions wrote into \"/Users/zaka/Library/Files For School/CS & AI/待完成项目/Wayfolio/dataconnect/.dataconnect/schema\"\nGenerated sources: prelude.gql [94538B] main/relation.gql [58265B] main/query.gql [13173B] main/mutation.gql [35780B] main/input.gql [139252B] \n"}}
+[debug] [2026-12-11T08:35:41.101Z] I1211 16:35:41.100459    1618 collector.go:107] connector "example" swiftSdk wrote into "/Users/zaka/Library/Files For School/CS & AI/待完成项目/Wayfolio/FirebaseDataConnectGenerated/DataConnectGenerated"
+Generated sources: Package.swift [831B] Sources/ExampleClient.swift [8737B] Sources/ExampleKeys.swift [10962B] Sources/ExampleOperations.swift [235414B] README.md [19117B] 
+I1211 16:35:41.100485    1618 load.go:109] Finished reloading
+ {"metadata":{"emulator":{"name":"dataconnect"},"message":"I1211 16:35:41.100459    1618 collector.go:107] connector \"example\" swiftSdk wrote into \"/Users/zaka/Library/Files For School/CS & AI/待完成项目/Wayfolio/FirebaseDataConnectGenerated/DataConnectGenerated\"\nGenerated sources: Package.swift [831B] Sources/ExampleClient.swift [8737B] Sources/ExampleKeys.swift [10962B] Sources/ExampleOperations.swift [235414B] README.md [19117B] \nI1211 16:35:41.100485    1618 load.go:109] Finished reloading\n"}}
+[debug] [2026-12-11T08:35:41.108Z] I1211 16:35:41.108688    1618 dev.go:103] Listening on address (HTTP + gRPC): 127.0.0.1:50001
+ {"metadata":{"emulator":{"name":"dataconnect"},"message":"I1211 16:35:41.108688    1618 dev.go:103] Listening on address (HTTP + gRPC): 127.0.0.1:50001\n"}}
+[debug] [2026-12-11T08:35:41.504Z] I1211 16:35:41.504471    1618 engine.go:216] [projects/emulator/locations/emulator/services/wayfolio 6faa] ExecuteGraphqlRead query IntrospectionQuery: succeeded. 
+ {"metadata":{"emulator":{"name":"dataconnect"},"message":"I1211 16:35:41.504471    1618 engine.go:216] [projects/emulator/locations/emulator/services/wayfolio 6faa] ExecuteGraphqlRead query IntrospectionQuery: succeeded. \n"}}

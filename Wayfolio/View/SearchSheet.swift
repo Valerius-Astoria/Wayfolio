@@ -45,7 +45,6 @@ struct SearchSheet: View {
     @State private var selectedTypes: Set<AdventureType> = []
     @State private var selectedDays: Set<DayFilter> = []
     @State private var scope: Scope = .global
-    @State private var adventurePendingDeletion: Adventure?
 
     @Environment(MapModel.self) var mapModel
     @Environment(\.modelContext) private var modelContext
@@ -84,22 +83,13 @@ struct SearchSheet: View {
                         }
                         .tint(adventure.isPinned ? .gray : .orange)
                     }
-                    .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                        if !(adventure.owner.username == User.localUsername) {
-                            Button {
-                                addCopy(of: adventure)
-                            } label: {
-                                Label("Add", systemImage: "plus")
-                            }
-                            .tint(.green.opacity(0.8))
-                        } else {
-                            Button {
-                                adventurePendingDeletion = adventure
-                            } label: {
-                                Label("Remove", systemImage: "minus")
-                            }
-                            .tint(.red.opacity(0.8))
+                    .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                        Button {
+                            addCopy(of: adventure)
+                        } label: {
+                            Label("Add", systemImage: "plus")
                         }
+                        .tint(.green.opacity(0.8))
                     }
                 }
             }
@@ -150,23 +140,6 @@ struct SearchSheet: View {
         }
         .environment(\.sheetPath, $mapModel.navigationPath)
         .environment(\.sheetStack, .map)
-        .alert(
-            "Delete Adventure?",
-            isPresented: Binding(
-                get: { adventurePendingDeletion != nil },
-                set: { if !$0 { adventurePendingDeletion = nil } }
-            )
-        ) {
-            Button("Delete", role: .destructive) {
-                if let adventure = adventurePendingDeletion {
-                    removeCopy(of: adventure)
-                }
-                adventurePendingDeletion = nil
-            }
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            Text("“\(adventurePendingDeletion?.name ?? "This adventure")” will be deleted. This cannot be undone.")
-        }
     }
 
     /// Three single-line filter menus pinned directly below the search bar.
@@ -283,10 +256,6 @@ struct SearchSheet: View {
     private func togglePin(_ adventure: Adventure) {
         adventure.isPinned.toggle()
         try? adventure.modelContext?.save()
-    }
-    
-    private func removeCopy(of adventure: Adventure) {
-        User.ensureLocal(in: modelContext).modelContext?.delete(adventure)
     }
 }
 

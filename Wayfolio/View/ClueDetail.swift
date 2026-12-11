@@ -112,7 +112,9 @@ struct ClueDetail: View {
         .navigationTitle(clue.name)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            EditButton()
+            if clue.waypoint.route.adventure.owner.username == User.localUsername {
+                EditButton()
+            }
         }
         .environment(\.editMode, $mapModel.clueEditMode)
         .onChange(of: mapModel.clueEditMode) { wasEditing, isEditing in
@@ -466,7 +468,7 @@ struct ClueDetail: View {
             return
         }
         withAnimation(.spring(duration: 0.4, bounce: 0.4)) {
-            clue.ismanualChecked = true
+            clue.isChecked = true
             isShowingCheckmark = true
         }
         Task {

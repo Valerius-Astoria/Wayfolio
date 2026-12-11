@@ -1,21 +1,87 @@
 """
-✨ `Movie_KeyOutput` returns the primary key fields of table type `Movie`.
+✨ `Adventure_KeyOutput` returns the primary key fields of table type `Adventure`.
 
-It has the same format as `Movie_Key`, but is only used as mutation return value.
+It has the same format as `Adventure_Key`, but is only used as mutation return value.
 """
-scalar Movie_KeyOutput
+scalar Adventure_KeyOutput
 """
-✨ `MovieMetadata_KeyOutput` returns the primary key fields of table type `MovieMetadata`.
+✨ `AdventureLifecycleStatus_Expr` is a server value variant of enum type `AdventureLifecycleStatus`.
 
-It has the same format as `MovieMetadata_Key`, but is only used as mutation return value.
+It accepts a CEL expression.
 """
-scalar MovieMetadata_KeyOutput
+scalar AdventureLifecycleStatus_Expr
 """
-✨ `Review_KeyOutput` returns the primary key fields of table type `Review`.
+✨ `AdventureType_Expr` is a server value variant of enum type `AdventureType`.
 
-It has the same format as `Review_Key`, but is only used as mutation return value.
+It accepts a CEL expression.
 """
-scalar Review_KeyOutput
+scalar AdventureType_Expr
+"""
+✨ `AdventureVisibility_Expr` is a server value variant of enum type `AdventureVisibility`.
+
+It accepts a CEL expression.
+"""
+scalar AdventureVisibility_Expr
+"""
+✨ `Clue_KeyOutput` returns the primary key fields of table type `Clue`.
+
+It has the same format as `Clue_Key`, but is only used as mutation return value.
+"""
+scalar Clue_KeyOutput
+"""
+✨ `ClueLocationCondition_KeyOutput` returns the primary key fields of table type `ClueLocationCondition`.
+
+It has the same format as `ClueLocationCondition_Key`, but is only used as mutation return value.
+"""
+scalar ClueLocationCondition_KeyOutput
+"""
+✨ `CluePhotoCondition_KeyOutput` returns the primary key fields of table type `CluePhotoCondition`.
+
+It has the same format as `CluePhotoCondition_Key`, but is only used as mutation return value.
+"""
+scalar CluePhotoCondition_KeyOutput
+"""
+✨ `ClueQuestionCondition_KeyOutput` returns the primary key fields of table type `ClueQuestionCondition`.
+
+It has the same format as `ClueQuestionCondition_Key`, but is only used as mutation return value.
+"""
+scalar ClueQuestionCondition_KeyOutput
+"""
+✨ `Note_KeyOutput` returns the primary key fields of table type `Note`.
+
+It has the same format as `Note_Key`, but is only used as mutation return value.
+"""
+scalar Note_KeyOutput
+"""
+✨ `PointLeg_KeyOutput` returns the primary key fields of table type `PointLeg`.
+
+It has the same format as `PointLeg_Key`, but is only used as mutation return value.
+"""
+scalar PointLeg_KeyOutput
+"""
+✨ `ProgressStatus_Expr` is a server value variant of enum type `ProgressStatus`.
+
+It accepts a CEL expression.
+"""
+scalar ProgressStatus_Expr
+"""
+✨ `Route_KeyOutput` returns the primary key fields of table type `Route`.
+
+It has the same format as `Route_Key`, but is only used as mutation return value.
+"""
+scalar Route_KeyOutput
+"""
+✨ `RouteWaypoint_KeyOutput` returns the primary key fields of table type `RouteWaypoint`.
+
+It has the same format as `RouteWaypoint_Key`, but is only used as mutation return value.
+"""
+scalar RouteWaypoint_KeyOutput
+"""
+✨ `TransportType_Expr` is a server value variant of enum type `TransportType`.
+
+It accepts a CEL expression.
+"""
+scalar TransportType_Expr
 """
 ✨ `User_KeyOutput` returns the primary key fields of table type `User`.
 
@@ -23,116 +89,292 @@ It has the same format as `User_Key`, but is only used as mutation return value.
 """
 scalar User_KeyOutput
 """
-✨ Generated data input type for table 'Movie'. It includes all necessary fields for creating or upserting rows into table.
+✨ Generated data input type for table 'Adventure'. It includes all necessary fields for creating or upserting rows into table.
 """
-input Movie_Data {
+input Adventure_Data {
   """
-  ✨ Generated from Field `Movie`.`id` of type `UUID!`
+  ✨ Generated from Field `Adventure`.`id` of type `UUID!`
   """
   id: UUID
   """
-  ✨ `_expr` server value variant of `id` (✨ Generated from Field `Movie`.`id` of type `UUID!`)
+  ✨ `_expr` server value variant of `id` (✨ Generated from Field `Adventure`.`id` of type `UUID!`)
   """
   id_expr: UUID_Expr @fdc_forbiddenInVariables
   """
-  ✨ Generated from Field `Movie`.`genre` of type `String`
+  ✨ Generated from Field `Adventure`.`creatorId` of type `String!`
   """
-  genre: String
+  creatorId: String
   """
-  ✨ `_expr` server value variant of `genre` (✨ Generated from Field `Movie`.`genre` of type `String`)
+  ✨ `_expr` server value variant of `creatorId` (✨ Generated from Field `Adventure`.`creatorId` of type `String!`)
   """
-  genre_expr: String_Expr @fdc_forbiddenInVariables
+  creatorId_expr: String_Expr @fdc_forbiddenInVariables
   """
-  ✨ Generated from Field `Movie`.`imageUrl` of type `String!`
+  ✨ Generated from Field `Adventure`.`ownerId` of type `String!`
   """
-  imageUrl: String
+  ownerId: String
   """
-  ✨ `_expr` server value variant of `imageUrl` (✨ Generated from Field `Movie`.`imageUrl` of type `String!`)
+  ✨ `_expr` server value variant of `ownerId` (✨ Generated from Field `Adventure`.`ownerId` of type `String!`)
   """
-  imageUrl_expr: String_Expr @fdc_forbiddenInVariables
+  ownerId_expr: String_Expr @fdc_forbiddenInVariables
   """
-  ✨ Generated from Field `Movie`.`title` of type `String!`
+  ✨ Generated from Field `Adventure`.`sourceAdventureId` of type `UUID`
   """
-  title: String
+  sourceAdventureId: UUID
   """
-  ✨ `_expr` server value variant of `title` (✨ Generated from Field `Movie`.`title` of type `String!`)
+  ✨ `_expr` server value variant of `sourceAdventureId` (✨ Generated from Field `Adventure`.`sourceAdventureId` of type `UUID`)
   """
-  title_expr: String_Expr @fdc_forbiddenInVariables
+  sourceAdventureId_expr: UUID_Expr @fdc_forbiddenInVariables
   """
-  ✨ Generated from Field `Movie`.`reviews_on_movie` of type `[Review!]!`
+  ✨ Generated from Field `Adventure`.`creator` of type `User!`
   """
-  reviews_on_movie: [Review_Data!]
+  creator: User_Key @fdc_forbiddenInVariables
   """
-  ✨ Generated from Field `Movie`.`movieMetadata_on_movie` of type `MovieMetadata`
+  ✨ Generated from Field `Adventure`.`owner` of type `User!`
   """
-  movieMetadata_on_movie: MovieMetadata_Data
+  owner: User_Key @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `Adventure`.`sourceAdventure` of type `Adventure`
+  """
+  sourceAdventure: Adventure_Key @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `Adventure`.`brief` of type `String`
+  """
+  brief: String
+  """
+  ✨ `_expr` server value variant of `brief` (✨ Generated from Field `Adventure`.`brief` of type `String`)
+  """
+  brief_expr: String_Expr @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `Adventure`.`createdAt` of type `Timestamp!`
+  """
+  createdAt: Timestamp
+  """
+  ✨ `_expr` server value variant of `createdAt` (✨ Generated from Field `Adventure`.`createdAt` of type `Timestamp!`)
+  """
+  createdAt_expr: Timestamp_Expr @fdc_forbiddenInVariables
+  """
+  ✨ `_time` server value variant of `createdAt` (✨ Generated from Field `Adventure`.`createdAt` of type `Timestamp!`)
+  """
+  createdAt_time: Timestamp_Relative @fdc_forbiddenInVariables
+  """
+  ✨ `_update` server value variant of `createdAt` (✨ Generated from Field `Adventure`.`createdAt` of type `Timestamp!`)
+  """
+  createdAt_update: [Timestamp_Update!] @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `Adventure`.`dayCount` of type `Int!`
+  """
+  dayCount: Int
+  """
+  ✨ `_expr` server value variant of `dayCount` (✨ Generated from Field `Adventure`.`dayCount` of type `Int!`)
+  """
+  dayCount_expr: Int_Expr @fdc_forbiddenInVariables
+  """
+  ✨ `_update` server value variant of `dayCount` (✨ Generated from Field `Adventure`.`dayCount` of type `Int!`)
+  """
+  dayCount_update: [Int_Update!] @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `Adventure`.`image` of type `String`
+  """
+  image: String
+  """
+  ✨ `_expr` server value variant of `image` (✨ Generated from Field `Adventure`.`image` of type `String`)
+  """
+  image_expr: String_Expr @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `Adventure`.`intro` of type `String`
+  """
+  intro: String
+  """
+  ✨ `_expr` server value variant of `intro` (✨ Generated from Field `Adventure`.`intro` of type `String`)
+  """
+  intro_expr: String_Expr @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `Adventure`.`lifecycleStatus` of type `AdventureLifecycleStatus!`
+  """
+  lifecycleStatus: AdventureLifecycleStatus
+  """
+  ✨ `_expr` server value variant of `lifecycleStatus` (✨ Generated from Field `Adventure`.`lifecycleStatus` of type `AdventureLifecycleStatus!`)
+  """
+  lifecycleStatus_expr: AdventureLifecycleStatus_Expr @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `Adventure`.`name` of type `String!`
+  """
+  name: String
+  """
+  ✨ `_expr` server value variant of `name` (✨ Generated from Field `Adventure`.`name` of type `String!`)
+  """
+  name_expr: String_Expr @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `Adventure`.`progressStatus` of type `ProgressStatus!`
+  """
+  progressStatus: ProgressStatus
+  """
+  ✨ `_expr` server value variant of `progressStatus` (✨ Generated from Field `Adventure`.`progressStatus` of type `ProgressStatus!`)
+  """
+  progressStatus_expr: ProgressStatus_Expr @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `Adventure`.`types` of type `[AdventureType!]!`
+  """
+  types: [AdventureType!]
+  """
+  ✨ Generated from Field `Adventure`.`updatedAt` of type `Timestamp!`
+  """
+  updatedAt: Timestamp
+  """
+  ✨ `_expr` server value variant of `updatedAt` (✨ Generated from Field `Adventure`.`updatedAt` of type `Timestamp!`)
+  """
+  updatedAt_expr: Timestamp_Expr @fdc_forbiddenInVariables
+  """
+  ✨ `_time` server value variant of `updatedAt` (✨ Generated from Field `Adventure`.`updatedAt` of type `Timestamp!`)
+  """
+  updatedAt_time: Timestamp_Relative @fdc_forbiddenInVariables
+  """
+  ✨ `_update` server value variant of `updatedAt` (✨ Generated from Field `Adventure`.`updatedAt` of type `Timestamp!`)
+  """
+  updatedAt_update: [Timestamp_Update!] @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `Adventure`.`visibility` of type `AdventureVisibility!`
+  """
+  visibility: AdventureVisibility
+  """
+  ✨ `_expr` server value variant of `visibility` (✨ Generated from Field `Adventure`.`visibility` of type `AdventureVisibility!`)
+  """
+  visibility_expr: AdventureVisibility_Expr @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `Adventure`.`adventures_on_sourceAdventure` of type `[Adventure!]!`
+  """
+  adventures_on_sourceAdventure: [Adventure_Data!]
+  """
+  ✨ Generated from Field `Adventure`.`notes_on_adventure` of type `[Note!]!`
+  """
+  notes_on_adventure: [Note_Data!]
+  """
+  ✨ Generated from Field `Adventure`.`routes_on_adventure` of type `[Route!]!`
+  """
+  routes_on_adventure: [Route_Data!]
 }
 """
-✨ Generated filter input type for table 'Movie'. This input allows filtering objects using various conditions. Use `_or`, `_and`, and `_not` to compose complex filters.
+✨ Generated filter input type for table 'Adventure'. This input allows filtering objects using various conditions. Use `_or`, `_and`, and `_not` to compose complex filters.
 """
-input Movie_Filter {
+input Adventure_Filter {
   """
   Apply multiple filter conditions using `AND` logic.
   """
-  _and: [Movie_Filter!]
+  _and: [Adventure_Filter!]
   """
   Negate the result of the provided filter condition.
   """
-  _not: Movie_Filter
+  _not: Adventure_Filter
   """
   Apply multiple filter conditions using `OR` logic.
   """
-  _or: [Movie_Filter!]
+  _or: [Adventure_Filter!]
   """
-  ✨ Generated from Field `Movie`.`id` of type `UUID!`
+  ✨ Generated from Field `Adventure`.`id` of type `UUID!`
   """
   id: UUID_Filter
   """
-  ✨ Generated from Field `Movie`.`genre` of type `String`
+  ✨ Generated from Field `Adventure`.`creatorId` of type `String!`
   """
-  genre: String_Filter
+  creatorId: String_Filter
   """
-  ✨ Generated from Field `Movie`.`imageUrl` of type `String!`
+  ✨ Generated from Field `Adventure`.`ownerId` of type `String!`
   """
-  imageUrl: String_Filter
+  ownerId: String_Filter
   """
-  ✨ Generated from Field `Movie`.`title` of type `String!`
+  ✨ Generated from Field `Adventure`.`sourceAdventureId` of type `UUID`
   """
-  title: String_Filter
+  sourceAdventureId: UUID_Filter
   """
-  ✨ Generated from Field `Movie`.`reviews_on_movie` of type `[Review!]!`
+  ✨ Generated from Field `Adventure`.`creator` of type `User!`
   """
-  reviews_on_movie: Review_ListFilter
+  creator: User_Filter
   """
-  ✨ Generated from Field `Movie`.`movieMetadata_on_movie` of type `MovieMetadata`
+  ✨ Generated from Field `Adventure`.`owner` of type `User!`
   """
-  movieMetadata_on_movie: MovieMetadata_Filter
+  owner: User_Filter
   """
-  ✨ Generated from Field `Movie`.`users_via_Review` of type `[User!]!`
+  ✨ Generated from Field `Adventure`.`sourceAdventure` of type `Adventure`
   """
-  users_via_Review: User_ListFilter
+  sourceAdventure: Adventure_Filter
+  """
+  ✨ Generated from Field `Adventure`.`brief` of type `String`
+  """
+  brief: String_Filter
+  """
+  ✨ Generated from Field `Adventure`.`createdAt` of type `Timestamp!`
+  """
+  createdAt: Timestamp_Filter
+  """
+  ✨ Generated from Field `Adventure`.`dayCount` of type `Int!`
+  """
+  dayCount: Int_Filter
+  """
+  ✨ Generated from Field `Adventure`.`image` of type `String`
+  """
+  image: String_Filter
+  """
+  ✨ Generated from Field `Adventure`.`intro` of type `String`
+  """
+  intro: String_Filter
+  """
+  ✨ Generated from Field `Adventure`.`lifecycleStatus` of type `AdventureLifecycleStatus!`
+  """
+  lifecycleStatus: AdventureLifecycleStatus_Filter
+  """
+  ✨ Generated from Field `Adventure`.`name` of type `String!`
+  """
+  name: String_Filter
+  """
+  ✨ Generated from Field `Adventure`.`progressStatus` of type `ProgressStatus!`
+  """
+  progressStatus: ProgressStatus_Filter
+  """
+  ✨ Generated from Field `Adventure`.`types` of type `[AdventureType!]!`
+  """
+  types: AdventureType_ListFilter
+  """
+  ✨ Generated from Field `Adventure`.`updatedAt` of type `Timestamp!`
+  """
+  updatedAt: Timestamp_Filter
+  """
+  ✨ Generated from Field `Adventure`.`visibility` of type `AdventureVisibility!`
+  """
+  visibility: AdventureVisibility_Filter
+  """
+  ✨ Generated from Field `Adventure`.`adventures_on_sourceAdventure` of type `[Adventure!]!`
+  """
+  adventures_on_sourceAdventure: Adventure_ListFilter
+  """
+  ✨ Generated from Field `Adventure`.`notes_on_adventure` of type `[Note!]!`
+  """
+  notes_on_adventure: Note_ListFilter
+  """
+  ✨ Generated from Field `Adventure`.`routes_on_adventure` of type `[Route!]!`
+  """
+  routes_on_adventure: Route_ListFilter
 }
 """
-✨ Generated first-row input type for table 'Movie'. This input selects the first row matching the filter criteria, ordered according to the specified conditions.
+✨ Generated first-row input type for table 'Adventure'. This input selects the first row matching the filter criteria, ordered according to the specified conditions.
 """
-input Movie_FirstRow {
+input Adventure_FirstRow {
   """
   Order the result by the specified fields.
   """
-  orderBy: [Movie_Order!]
+  orderBy: [Adventure_Order!]
   """
   Filters rows based on the specified conditions.
   """
-  where: Movie_Filter
+  where: Adventure_Filter
 }
 """
-✨ Generated having input type for table 'Movie'. This input allows you to filter groups during aggregate queries using various conditions. Use `_or`, `_and`, and `_not` to compose complex filters.
+✨ Generated having input type for table 'Adventure'. This input allows you to filter groups during aggregate queries using various conditions. Use `_or`, `_and`, and `_not` to compose complex filters.
 """
-input Movie_Having {
+input Adventure_Having {
   """
   Apply multiple Having conditions using `AND` logic.
   """
-  _and: [Movie_Having!]
+  _and: [Adventure_Having!]
   """
   Whether to apply DISTINCT to the aggregate function.
   """
@@ -140,49 +382,121 @@ input Movie_Having {
   """
   Negate the result of the provided Having condition.
   """
-  _not: Movie_Having
+  _not: Adventure_Having
   """
   Apply multiple Having conditions using `OR` logic.
   """
-  _or: [Movie_Having!]
+  _or: [Adventure_Having!]
   """
-  ✨ Generated from Field `Movie`.`_count` of type `Int!`
+  ✨ Generated from Field `Adventure`.`_count` of type `Int!`
   """
   _count: Int_Filter
   """
-  ✨ Generated from Field `Movie`.`genre_count` of type `Int!`
+  ✨ Generated from Field `Adventure`.`brief_count` of type `Int!`
   """
-  genre_count: Int_Filter
+  brief_count: Int_Filter
   """
-  ✨ Generated from Field `Movie`.`id_count` of type `Int!`
+  ✨ Generated from Field `Adventure`.`createdAt_count` of type `Int!`
+  """
+  createdAt_count: Int_Filter
+  """
+  ✨ Generated from Field `Adventure`.`creatorId_count` of type `Int!`
+  """
+  creatorId_count: Int_Filter
+  """
+  ✨ Generated from Field `Adventure`.`dayCount_count` of type `Int!`
+  """
+  dayCount_count: Int_Filter
+  """
+  ✨ Generated from Field `Adventure`.`id_count` of type `Int!`
   """
   id_count: Int_Filter
   """
-  ✨ Generated from Field `Movie`.`imageUrl_count` of type `Int!`
+  ✨ Generated from Field `Adventure`.`image_count` of type `Int!`
   """
-  imageUrl_count: Int_Filter
+  image_count: Int_Filter
   """
-  ✨ Generated from Field `Movie`.`title_count` of type `Int!`
+  ✨ Generated from Field `Adventure`.`intro_count` of type `Int!`
   """
-  title_count: Int_Filter
+  intro_count: Int_Filter
+  """
+  ✨ Generated from Field `Adventure`.`lifecycleStatus_count` of type `Int!`
+  """
+  lifecycleStatus_count: Int_Filter
+  """
+  ✨ Generated from Field `Adventure`.`name_count` of type `Int!`
+  """
+  name_count: Int_Filter
+  """
+  ✨ Generated from Field `Adventure`.`ownerId_count` of type `Int!`
+  """
+  ownerId_count: Int_Filter
+  """
+  ✨ Generated from Field `Adventure`.`progressStatus_count` of type `Int!`
+  """
+  progressStatus_count: Int_Filter
+  """
+  ✨ Generated from Field `Adventure`.`sourceAdventureId_count` of type `Int!`
+  """
+  sourceAdventureId_count: Int_Filter
+  """
+  ✨ Generated from Field `Adventure`.`updatedAt_count` of type `Int!`
+  """
+  updatedAt_count: Int_Filter
+  """
+  ✨ Generated from Field `Adventure`.`visibility_count` of type `Int!`
+  """
+  visibility_count: Int_Filter
+  """
+  ✨ Generated from Field `Adventure`.`dayCount_sum` of type `Int`
+  """
+  dayCount_sum: Int_Filter
+  """
+  ✨ Generated from Field `Adventure`.`dayCount_avg` of type `Float`
+  """
+  dayCount_avg: Float_Filter
+  """
+  ✨ Generated from Field `Adventure`.`createdAt_min` of type `Timestamp`
+  """
+  createdAt_min: Timestamp_Filter
+  """
+  ✨ Generated from Field `Adventure`.`dayCount_min` of type `Int`
+  """
+  dayCount_min: Int_Filter
+  """
+  ✨ Generated from Field `Adventure`.`updatedAt_min` of type `Timestamp`
+  """
+  updatedAt_min: Timestamp_Filter
+  """
+  ✨ Generated from Field `Adventure`.`createdAt_max` of type `Timestamp`
+  """
+  createdAt_max: Timestamp_Filter
+  """
+  ✨ Generated from Field `Adventure`.`dayCount_max` of type `Int`
+  """
+  dayCount_max: Int_Filter
+  """
+  ✨ Generated from Field `Adventure`.`updatedAt_max` of type `Timestamp`
+  """
+  updatedAt_max: Timestamp_Filter
 }
 """
-✨ Generated key input type for table 'Movie'. It represents the primary key fields used to uniquely identify a row in the table.
+✨ Generated key input type for table 'Adventure'. It represents the primary key fields used to uniquely identify a row in the table.
 """
-input Movie_Key {
+input Adventure_Key {
   """
-  ✨ Generated from Field `Movie`.`id` of type `UUID!`
+  ✨ Generated from Field `Adventure`.`id` of type `UUID!`
   """
   id: UUID
   """
-  ✨ `_expr` server value variant of `id` (✨ Generated from Field `Movie`.`id` of type `UUID!`)
+  ✨ `_expr` server value variant of `id` (✨ Generated from Field `Adventure`.`id` of type `UUID!`)
   """
   id_expr: UUID_Expr @fdc_forbiddenInVariables
 }
 """
-✨ Generated list filter input type for table 'Movie'. This input applies filtering logic based on the count or existence of related objects that matches certain criteria.
+✨ Generated list filter input type for table 'Adventure'. This input applies filtering logic based on the count or existence of related objects that matches certain criteria.
 """
-input Movie_ListFilter {
+input Adventure_ListFilter {
   """
   The desired number of objects that match the condition (defaults to at least one).
   """
@@ -190,168 +504,654 @@ input Movie_ListFilter {
   """
   Condition of the related objects to filter for.
   """
-  exist: Movie_Filter
+  exist: Adventure_Filter
 }
 """
-✨ Generated order input type for table 'Movie'. This input defines the sorting order of rows in query results based on one or more fields.
+✨ Generated order input type for table 'Adventure'. This input defines the sorting order of rows in query results based on one or more fields.
 """
-input Movie_Order {
+input Adventure_Order {
   """
-  ✨ Generated from Field `Movie`.`id` of type `UUID!`
+  ✨ Generated from Field `Adventure`.`id` of type `UUID!`
   """
   id: OrderDirection
   """
-  ✨ Generated from Field `Movie`.`genre` of type `String`
+  ✨ Generated from Field `Adventure`.`creatorId` of type `String!`
   """
-  genre: OrderDirection
+  creatorId: OrderDirection
   """
-  ✨ Generated from Field `Movie`.`imageUrl` of type `String!`
+  ✨ Generated from Field `Adventure`.`ownerId` of type `String!`
   """
-  imageUrl: OrderDirection
+  ownerId: OrderDirection
   """
-  ✨ Generated from Field `Movie`.`title` of type `String!`
+  ✨ Generated from Field `Adventure`.`sourceAdventureId` of type `UUID`
   """
-  title: OrderDirection
+  sourceAdventureId: OrderDirection
   """
-  ✨ Generated from Field `Movie`.`_count` of type `Int!`
+  ✨ Generated from Field `Adventure`.`creator` of type `User!`
+  """
+  creator: User_Order
+  """
+  ✨ Generated from Field `Adventure`.`owner` of type `User!`
+  """
+  owner: User_Order
+  """
+  ✨ Generated from Field `Adventure`.`sourceAdventure` of type `Adventure`
+  """
+  sourceAdventure: Adventure_Order
+  """
+  ✨ Generated from Field `Adventure`.`brief` of type `String`
+  """
+  brief: OrderDirection
+  """
+  ✨ Generated from Field `Adventure`.`createdAt` of type `Timestamp!`
+  """
+  createdAt: OrderDirection
+  """
+  ✨ Generated from Field `Adventure`.`dayCount` of type `Int!`
+  """
+  dayCount: OrderDirection
+  """
+  ✨ Generated from Field `Adventure`.`image` of type `String`
+  """
+  image: OrderDirection
+  """
+  ✨ Generated from Field `Adventure`.`intro` of type `String`
+  """
+  intro: OrderDirection
+  """
+  ✨ Generated from Field `Adventure`.`lifecycleStatus` of type `AdventureLifecycleStatus!`
+  """
+  lifecycleStatus: OrderDirection
+  """
+  ✨ Generated from Field `Adventure`.`name` of type `String!`
+  """
+  name: OrderDirection
+  """
+  ✨ Generated from Field `Adventure`.`progressStatus` of type `ProgressStatus!`
+  """
+  progressStatus: OrderDirection
+  """
+  ✨ Generated from Field `Adventure`.`updatedAt` of type `Timestamp!`
+  """
+  updatedAt: OrderDirection
+  """
+  ✨ Generated from Field `Adventure`.`visibility` of type `AdventureVisibility!`
+  """
+  visibility: OrderDirection
+  """
+  ✨ Generated from Field `Adventure`.`_count` of type `Int!`
   """
   _count: OrderDirection
   """
-  ✨ Generated from Field `Movie`.`genre_count` of type `Int!`
+  ✨ Generated from Field `Adventure`.`brief_count` of type `Int!`
   """
-  genre_count: OrderDirection
+  brief_count: OrderDirection
   """
-  ✨ Generated from Field `Movie`.`id_count` of type `Int!`
+  ✨ Generated from Field `Adventure`.`createdAt_count` of type `Int!`
+  """
+  createdAt_count: OrderDirection
+  """
+  ✨ Generated from Field `Adventure`.`creatorId_count` of type `Int!`
+  """
+  creatorId_count: OrderDirection
+  """
+  ✨ Generated from Field `Adventure`.`dayCount_count` of type `Int!`
+  """
+  dayCount_count: OrderDirection
+  """
+  ✨ Generated from Field `Adventure`.`id_count` of type `Int!`
   """
   id_count: OrderDirection
   """
-  ✨ Generated from Field `Movie`.`imageUrl_count` of type `Int!`
+  ✨ Generated from Field `Adventure`.`image_count` of type `Int!`
   """
-  imageUrl_count: OrderDirection
+  image_count: OrderDirection
   """
-  ✨ Generated from Field `Movie`.`title_count` of type `Int!`
+  ✨ Generated from Field `Adventure`.`intro_count` of type `Int!`
   """
-  title_count: OrderDirection
+  intro_count: OrderDirection
+  """
+  ✨ Generated from Field `Adventure`.`lifecycleStatus_count` of type `Int!`
+  """
+  lifecycleStatus_count: OrderDirection
+  """
+  ✨ Generated from Field `Adventure`.`name_count` of type `Int!`
+  """
+  name_count: OrderDirection
+  """
+  ✨ Generated from Field `Adventure`.`ownerId_count` of type `Int!`
+  """
+  ownerId_count: OrderDirection
+  """
+  ✨ Generated from Field `Adventure`.`progressStatus_count` of type `Int!`
+  """
+  progressStatus_count: OrderDirection
+  """
+  ✨ Generated from Field `Adventure`.`sourceAdventureId_count` of type `Int!`
+  """
+  sourceAdventureId_count: OrderDirection
+  """
+  ✨ Generated from Field `Adventure`.`updatedAt_count` of type `Int!`
+  """
+  updatedAt_count: OrderDirection
+  """
+  ✨ Generated from Field `Adventure`.`visibility_count` of type `Int!`
+  """
+  visibility_count: OrderDirection
+  """
+  ✨ Generated from Field `Adventure`.`dayCount_sum` of type `Int`
+  """
+  dayCount_sum: OrderDirection
+  """
+  ✨ Generated from Field `Adventure`.`dayCount_avg` of type `Float`
+  """
+  dayCount_avg: OrderDirection
+  """
+  ✨ Generated from Field `Adventure`.`createdAt_min` of type `Timestamp`
+  """
+  createdAt_min: OrderDirection
+  """
+  ✨ Generated from Field `Adventure`.`dayCount_min` of type `Int`
+  """
+  dayCount_min: OrderDirection
+  """
+  ✨ Generated from Field `Adventure`.`updatedAt_min` of type `Timestamp`
+  """
+  updatedAt_min: OrderDirection
+  """
+  ✨ Generated from Field `Adventure`.`createdAt_max` of type `Timestamp`
+  """
+  createdAt_max: OrderDirection
+  """
+  ✨ Generated from Field `Adventure`.`dayCount_max` of type `Int`
+  """
+  dayCount_max: OrderDirection
+  """
+  ✨ Generated from Field `Adventure`.`updatedAt_max` of type `Timestamp`
+  """
+  updatedAt_max: OrderDirection
 }
 """
-✨ Generated data input type for table 'MovieMetadata'. It includes all necessary fields for creating or upserting rows into table.
+✨ Generated filter input type for table 'AdventureLifecycleStatus'. This input allows filtering objects using various conditions. Use `_or`, `_and`, and `_not` to compose complex filters.
 """
-input MovieMetadata_Data {
+input AdventureLifecycleStatus_Filter {
   """
-  ✨ Generated from Field `MovieMetadata`.`id` of type `UUID!`
+  Match if field is exactly equal to provided value.
+  """
+  eq: AdventureLifecycleStatus
+  """
+  ✨ `_expr` server value variant of `eq` (Match if field is exactly equal to provided value.)
+  """
+  eq_expr: AdventureLifecycleStatus_Expr @fdc_forbiddenInVariables
+  """
+  Match if field is not equal to provided value.
+  """
+  ne: AdventureLifecycleStatus
+  """
+  ✨ `_expr` server value variant of `ne` (Match if field is not equal to provided value.)
+  """
+  ne_expr: AdventureLifecycleStatus_Expr @fdc_forbiddenInVariables
+  """
+  When true, match if field `IS NULL`. When false, match if field is `NOT NULL`.
+  """
+  isNull: Boolean
+  """
+  Match if field value is among the provided list of values.
+  """
+  in: [AdventureLifecycleStatus!]
+  """
+  Match if field value is not among the provided list of values.
+  """
+  nin: [AdventureLifecycleStatus!]
+  """
+  Match if field value is greater than the provided value, based on index ordering of supported enum values.
+  """
+  gt: AdventureLifecycleStatus
+  """
+  ✨ `_expr` server value variant of `gt` (Match if field value is greater than the provided value, based on index ordering of supported enum values.)
+  """
+  gt_expr: AdventureLifecycleStatus_Expr @fdc_forbiddenInVariables
+  """
+  Match if field is greater than or equal to the provided value.
+  """
+  ge: AdventureLifecycleStatus
+  """
+  ✨ `_expr` server value variant of `ge` (Match if field is greater than or equal to the provided value.)
+  """
+  ge_expr: AdventureLifecycleStatus_Expr @fdc_forbiddenInVariables
+  """
+  Match if field value is less than the provided value, based on index ordering of supported enum values.
+  """
+  lt: AdventureLifecycleStatus
+  """
+  ✨ `_expr` server value variant of `lt` (Match if field value is less than the provided value, based on index ordering of supported enum values.)
+  """
+  lt_expr: AdventureLifecycleStatus_Expr @fdc_forbiddenInVariables
+  """
+  Match if field is less than or equal to the provided value, based on index ordering of supported enum values.
+  """
+  le: AdventureLifecycleStatus
+  """
+  ✨ `_expr` server value variant of `le` (Match if field is less than or equal to the provided value, based on index ordering of supported enum values.)
+  """
+  le_expr: AdventureLifecycleStatus_Expr @fdc_forbiddenInVariables
+}
+"""
+✨ Generated list filter input type for table 'AdventureLifecycleStatus'. This input applies filtering logic based on the count or existence of related objects that matches certain criteria.
+"""
+input AdventureLifecycleStatus_ListFilter {
+  """
+  Match if list field contains the provided value as a member.
+  """
+  includes: AdventureLifecycleStatus
+  """
+  ✨ `_expr` server value variant of `includes` (Match if list field contains the provided value as a member.)
+  """
+  includes_expr: AdventureLifecycleStatus_Expr @fdc_forbiddenInVariables
+  """
+  Match if list field contains all of the provided values as members.
+  """
+  includesAll: [AdventureLifecycleStatus!]
+  """
+  Match if list field does not contain the provided value as a member.
+  """
+  excludes: AdventureLifecycleStatus
+  """
+  ✨ `_expr` server value variant of `excludes` (Match if list field does not contain the provided value as a member.)
+  """
+  excludes_expr: AdventureLifecycleStatus_Expr @fdc_forbiddenInVariables
+  """
+  Match if list field does not contain any of the provided values as members.
+  """
+  excludesAll: [AdventureLifecycleStatus!]
+  """
+  The desired number of enum values that match the condition (defaults to at least one).
+  """
+  count: Int_Filter = {gt:0}
+  """
+  Condition of the related objects to filter for.
+  """
+  exist: AdventureLifecycleStatus_Filter
+}
+"""
+✨ Generated filter input type for table 'AdventureType'. This input allows filtering objects using various conditions. Use `_or`, `_and`, and `_not` to compose complex filters.
+"""
+input AdventureType_Filter {
+  """
+  Match if field is exactly equal to provided value.
+  """
+  eq: AdventureType
+  """
+  ✨ `_expr` server value variant of `eq` (Match if field is exactly equal to provided value.)
+  """
+  eq_expr: AdventureType_Expr @fdc_forbiddenInVariables
+  """
+  Match if field is not equal to provided value.
+  """
+  ne: AdventureType
+  """
+  ✨ `_expr` server value variant of `ne` (Match if field is not equal to provided value.)
+  """
+  ne_expr: AdventureType_Expr @fdc_forbiddenInVariables
+  """
+  When true, match if field `IS NULL`. When false, match if field is `NOT NULL`.
+  """
+  isNull: Boolean
+  """
+  Match if field value is among the provided list of values.
+  """
+  in: [AdventureType!]
+  """
+  Match if field value is not among the provided list of values.
+  """
+  nin: [AdventureType!]
+  """
+  Match if field value is greater than the provided value, based on index ordering of supported enum values.
+  """
+  gt: AdventureType
+  """
+  ✨ `_expr` server value variant of `gt` (Match if field value is greater than the provided value, based on index ordering of supported enum values.)
+  """
+  gt_expr: AdventureType_Expr @fdc_forbiddenInVariables
+  """
+  Match if field is greater than or equal to the provided value.
+  """
+  ge: AdventureType
+  """
+  ✨ `_expr` server value variant of `ge` (Match if field is greater than or equal to the provided value.)
+  """
+  ge_expr: AdventureType_Expr @fdc_forbiddenInVariables
+  """
+  Match if field value is less than the provided value, based on index ordering of supported enum values.
+  """
+  lt: AdventureType
+  """
+  ✨ `_expr` server value variant of `lt` (Match if field value is less than the provided value, based on index ordering of supported enum values.)
+  """
+  lt_expr: AdventureType_Expr @fdc_forbiddenInVariables
+  """
+  Match if field is less than or equal to the provided value, based on index ordering of supported enum values.
+  """
+  le: AdventureType
+  """
+  ✨ `_expr` server value variant of `le` (Match if field is less than or equal to the provided value, based on index ordering of supported enum values.)
+  """
+  le_expr: AdventureType_Expr @fdc_forbiddenInVariables
+}
+"""
+✨ Generated list filter input type for table 'AdventureType'. This input applies filtering logic based on the count or existence of related objects that matches certain criteria.
+"""
+input AdventureType_ListFilter {
+  """
+  Match if list field contains the provided value as a member.
+  """
+  includes: AdventureType
+  """
+  ✨ `_expr` server value variant of `includes` (Match if list field contains the provided value as a member.)
+  """
+  includes_expr: AdventureType_Expr @fdc_forbiddenInVariables
+  """
+  Match if list field contains all of the provided values as members.
+  """
+  includesAll: [AdventureType!]
+  """
+  Match if list field does not contain the provided value as a member.
+  """
+  excludes: AdventureType
+  """
+  ✨ `_expr` server value variant of `excludes` (Match if list field does not contain the provided value as a member.)
+  """
+  excludes_expr: AdventureType_Expr @fdc_forbiddenInVariables
+  """
+  Match if list field does not contain any of the provided values as members.
+  """
+  excludesAll: [AdventureType!]
+  """
+  The desired number of enum values that match the condition (defaults to at least one).
+  """
+  count: Int_Filter = {gt:0}
+  """
+  Condition of the related objects to filter for.
+  """
+  exist: AdventureType_Filter
+}
+"""
+✨ Generated filter input type for table 'AdventureVisibility'. This input allows filtering objects using various conditions. Use `_or`, `_and`, and `_not` to compose complex filters.
+"""
+input AdventureVisibility_Filter {
+  """
+  Match if field is exactly equal to provided value.
+  """
+  eq: AdventureVisibility
+  """
+  ✨ `_expr` server value variant of `eq` (Match if field is exactly equal to provided value.)
+  """
+  eq_expr: AdventureVisibility_Expr @fdc_forbiddenInVariables
+  """
+  Match if field is not equal to provided value.
+  """
+  ne: AdventureVisibility
+  """
+  ✨ `_expr` server value variant of `ne` (Match if field is not equal to provided value.)
+  """
+  ne_expr: AdventureVisibility_Expr @fdc_forbiddenInVariables
+  """
+  When true, match if field `IS NULL`. When false, match if field is `NOT NULL`.
+  """
+  isNull: Boolean
+  """
+  Match if field value is among the provided list of values.
+  """
+  in: [AdventureVisibility!]
+  """
+  Match if field value is not among the provided list of values.
+  """
+  nin: [AdventureVisibility!]
+  """
+  Match if field value is greater than the provided value, based on index ordering of supported enum values.
+  """
+  gt: AdventureVisibility
+  """
+  ✨ `_expr` server value variant of `gt` (Match if field value is greater than the provided value, based on index ordering of supported enum values.)
+  """
+  gt_expr: AdventureVisibility_Expr @fdc_forbiddenInVariables
+  """
+  Match if field is greater than or equal to the provided value.
+  """
+  ge: AdventureVisibility
+  """
+  ✨ `_expr` server value variant of `ge` (Match if field is greater than or equal to the provided value.)
+  """
+  ge_expr: AdventureVisibility_Expr @fdc_forbiddenInVariables
+  """
+  Match if field value is less than the provided value, based on index ordering of supported enum values.
+  """
+  lt: AdventureVisibility
+  """
+  ✨ `_expr` server value variant of `lt` (Match if field value is less than the provided value, based on index ordering of supported enum values.)
+  """
+  lt_expr: AdventureVisibility_Expr @fdc_forbiddenInVariables
+  """
+  Match if field is less than or equal to the provided value, based on index ordering of supported enum values.
+  """
+  le: AdventureVisibility
+  """
+  ✨ `_expr` server value variant of `le` (Match if field is less than or equal to the provided value, based on index ordering of supported enum values.)
+  """
+  le_expr: AdventureVisibility_Expr @fdc_forbiddenInVariables
+}
+"""
+✨ Generated list filter input type for table 'AdventureVisibility'. This input applies filtering logic based on the count or existence of related objects that matches certain criteria.
+"""
+input AdventureVisibility_ListFilter {
+  """
+  Match if list field contains the provided value as a member.
+  """
+  includes: AdventureVisibility
+  """
+  ✨ `_expr` server value variant of `includes` (Match if list field contains the provided value as a member.)
+  """
+  includes_expr: AdventureVisibility_Expr @fdc_forbiddenInVariables
+  """
+  Match if list field contains all of the provided values as members.
+  """
+  includesAll: [AdventureVisibility!]
+  """
+  Match if list field does not contain the provided value as a member.
+  """
+  excludes: AdventureVisibility
+  """
+  ✨ `_expr` server value variant of `excludes` (Match if list field does not contain the provided value as a member.)
+  """
+  excludes_expr: AdventureVisibility_Expr @fdc_forbiddenInVariables
+  """
+  Match if list field does not contain any of the provided values as members.
+  """
+  excludesAll: [AdventureVisibility!]
+  """
+  The desired number of enum values that match the condition (defaults to at least one).
+  """
+  count: Int_Filter = {gt:0}
+  """
+  Condition of the related objects to filter for.
+  """
+  exist: AdventureVisibility_Filter
+}
+"""
+✨ Generated data input type for table 'Clue'. It includes all necessary fields for creating or upserting rows into table.
+"""
+input Clue_Data {
+  """
+  ✨ Generated from Field `Clue`.`id` of type `UUID!`
   """
   id: UUID
   """
-  ✨ `_expr` server value variant of `id` (✨ Generated from Field `MovieMetadata`.`id` of type `UUID!`)
+  ✨ `_expr` server value variant of `id` (✨ Generated from Field `Clue`.`id` of type `UUID!`)
   """
   id_expr: UUID_Expr @fdc_forbiddenInVariables
   """
-  ✨ Generated from Field `MovieMetadata`.`movieId` of type `UUID!`
+  ✨ Generated from Field `Clue`.`routeWaypointId` of type `UUID!`
   """
-  movieId: UUID
+  routeWaypointId: UUID
   """
-  ✨ `_expr` server value variant of `movieId` (✨ Generated from Field `MovieMetadata`.`movieId` of type `UUID!`)
+  ✨ `_expr` server value variant of `routeWaypointId` (✨ Generated from Field `Clue`.`routeWaypointId` of type `UUID!`)
   """
-  movieId_expr: UUID_Expr @fdc_forbiddenInVariables
+  routeWaypointId_expr: UUID_Expr @fdc_forbiddenInVariables
   """
-  ✨ Generated from Field `MovieMetadata`.`movie` of type `Movie!`
+  ✨ Generated from Field `Clue`.`routeWaypoint` of type `RouteWaypoint!`
   """
-  movie: Movie_Key @fdc_forbiddenInVariables
+  routeWaypoint: RouteWaypoint_Key @fdc_forbiddenInVariables
   """
-  ✨ Generated from Field `MovieMetadata`.`description` of type `String`
+  ✨ Generated from Field `Clue`.`brief` of type `String`
   """
-  description: String
+  brief: String
   """
-  ✨ `_expr` server value variant of `description` (✨ Generated from Field `MovieMetadata`.`description` of type `String`)
+  ✨ `_expr` server value variant of `brief` (✨ Generated from Field `Clue`.`brief` of type `String`)
   """
-  description_expr: String_Expr @fdc_forbiddenInVariables
+  brief_expr: String_Expr @fdc_forbiddenInVariables
   """
-  ✨ Generated from Field `MovieMetadata`.`rating` of type `Float`
+  ✨ Generated from Field `Clue`.`detail` of type `String!`
   """
-  rating: Float
+  detail: String
   """
-  ✨ `_expr` server value variant of `rating` (✨ Generated from Field `MovieMetadata`.`rating` of type `Float`)
+  ✨ `_expr` server value variant of `detail` (✨ Generated from Field `Clue`.`detail` of type `String!`)
   """
-  rating_expr: Float_Expr @fdc_forbiddenInVariables
+  detail_expr: String_Expr @fdc_forbiddenInVariables
   """
-  ✨ `_update` server value variant of `rating` (✨ Generated from Field `MovieMetadata`.`rating` of type `Float`)
+  ✨ Generated from Field `Clue`.`icon` of type `String!`
   """
-  rating_update: [Float_Update!] @fdc_forbiddenInVariables
+  icon: String
   """
-  ✨ Generated from Field `MovieMetadata`.`releaseYear` of type `Int`
+  ✨ `_expr` server value variant of `icon` (✨ Generated from Field `Clue`.`icon` of type `String!`)
   """
-  releaseYear: Int
+  icon_expr: String_Expr @fdc_forbiddenInVariables
   """
-  ✨ `_expr` server value variant of `releaseYear` (✨ Generated from Field `MovieMetadata`.`releaseYear` of type `Int`)
+  ✨ Generated from Field `Clue`.`isCompleted` of type `Boolean!`
   """
-  releaseYear_expr: Int_Expr @fdc_forbiddenInVariables
+  isCompleted: Boolean
   """
-  ✨ `_update` server value variant of `releaseYear` (✨ Generated from Field `MovieMetadata`.`releaseYear` of type `Int`)
+  ✨ `_expr` server value variant of `isCompleted` (✨ Generated from Field `Clue`.`isCompleted` of type `Boolean!`)
   """
-  releaseYear_update: [Int_Update!] @fdc_forbiddenInVariables
+  isCompleted_expr: Boolean_Expr @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `Clue`.`name` of type `String!`
+  """
+  name: String
+  """
+  ✨ `_expr` server value variant of `name` (✨ Generated from Field `Clue`.`name` of type `String!`)
+  """
+  name_expr: String_Expr @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `Clue`.`sortOrder` of type `Int!`
+  """
+  sortOrder: Int
+  """
+  ✨ `_expr` server value variant of `sortOrder` (✨ Generated from Field `Clue`.`sortOrder` of type `Int!`)
+  """
+  sortOrder_expr: Int_Expr @fdc_forbiddenInVariables
+  """
+  ✨ `_update` server value variant of `sortOrder` (✨ Generated from Field `Clue`.`sortOrder` of type `Int!`)
+  """
+  sortOrder_update: [Int_Update!] @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `Clue`.`clueLocationCondition_on_clue` of type `ClueLocationCondition`
+  """
+  clueLocationCondition_on_clue: ClueLocationCondition_Data
+  """
+  ✨ Generated from Field `Clue`.`cluePhotoCondition_on_clue` of type `CluePhotoCondition`
+  """
+  cluePhotoCondition_on_clue: CluePhotoCondition_Data
+  """
+  ✨ Generated from Field `Clue`.`clueQuestionCondition_on_clue` of type `ClueQuestionCondition`
+  """
+  clueQuestionCondition_on_clue: ClueQuestionCondition_Data
 }
 """
-✨ Generated filter input type for table 'MovieMetadata'. This input allows filtering objects using various conditions. Use `_or`, `_and`, and `_not` to compose complex filters.
+✨ Generated filter input type for table 'Clue'. This input allows filtering objects using various conditions. Use `_or`, `_and`, and `_not` to compose complex filters.
 """
-input MovieMetadata_Filter {
+input Clue_Filter {
   """
   Apply multiple filter conditions using `AND` logic.
   """
-  _and: [MovieMetadata_Filter!]
+  _and: [Clue_Filter!]
   """
   Negate the result of the provided filter condition.
   """
-  _not: MovieMetadata_Filter
+  _not: Clue_Filter
   """
   Apply multiple filter conditions using `OR` logic.
   """
-  _or: [MovieMetadata_Filter!]
+  _or: [Clue_Filter!]
   """
-  ✨ Generated from Field `MovieMetadata`.`id` of type `UUID!`
+  ✨ Generated from Field `Clue`.`id` of type `UUID!`
   """
   id: UUID_Filter
   """
-  ✨ Generated from Field `MovieMetadata`.`movieId` of type `UUID!`
+  ✨ Generated from Field `Clue`.`routeWaypointId` of type `UUID!`
   """
-  movieId: UUID_Filter
+  routeWaypointId: UUID_Filter
   """
-  ✨ Generated from Field `MovieMetadata`.`movie` of type `Movie!`
+  ✨ Generated from Field `Clue`.`routeWaypoint` of type `RouteWaypoint!`
   """
-  movie: Movie_Filter
+  routeWaypoint: RouteWaypoint_Filter
   """
-  ✨ Generated from Field `MovieMetadata`.`description` of type `String`
+  ✨ Generated from Field `Clue`.`brief` of type `String`
   """
-  description: String_Filter
+  brief: String_Filter
   """
-  ✨ Generated from Field `MovieMetadata`.`rating` of type `Float`
+  ✨ Generated from Field `Clue`.`detail` of type `String!`
   """
-  rating: Float_Filter
+  detail: String_Filter
   """
-  ✨ Generated from Field `MovieMetadata`.`releaseYear` of type `Int`
+  ✨ Generated from Field `Clue`.`icon` of type `String!`
   """
-  releaseYear: Int_Filter
+  icon: String_Filter
+  """
+  ✨ Generated from Field `Clue`.`isCompleted` of type `Boolean!`
+  """
+  isCompleted: Boolean_Filter
+  """
+  ✨ Generated from Field `Clue`.`name` of type `String!`
+  """
+  name: String_Filter
+  """
+  ✨ Generated from Field `Clue`.`sortOrder` of type `Int!`
+  """
+  sortOrder: Int_Filter
+  """
+  ✨ Generated from Field `Clue`.`clueLocationCondition_on_clue` of type `ClueLocationCondition`
+  """
+  clueLocationCondition_on_clue: ClueLocationCondition_Filter
+  """
+  ✨ Generated from Field `Clue`.`cluePhotoCondition_on_clue` of type `CluePhotoCondition`
+  """
+  cluePhotoCondition_on_clue: CluePhotoCondition_Filter
+  """
+  ✨ Generated from Field `Clue`.`clueQuestionCondition_on_clue` of type `ClueQuestionCondition`
+  """
+  clueQuestionCondition_on_clue: ClueQuestionCondition_Filter
 }
 """
-✨ Generated first-row input type for table 'MovieMetadata'. This input selects the first row matching the filter criteria, ordered according to the specified conditions.
+✨ Generated first-row input type for table 'Clue'. This input selects the first row matching the filter criteria, ordered according to the specified conditions.
 """
-input MovieMetadata_FirstRow {
+input Clue_FirstRow {
   """
   Order the result by the specified fields.
   """
-  orderBy: [MovieMetadata_Order!]
+  orderBy: [Clue_Order!]
   """
   Filters rows based on the specified conditions.
   """
-  where: MovieMetadata_Filter
+  where: Clue_Filter
 }
 """
-✨ Generated having input type for table 'MovieMetadata'. This input allows you to filter groups during aggregate queries using various conditions. Use `_or`, `_and`, and `_not` to compose complex filters.
+✨ Generated having input type for table 'Clue'. This input allows you to filter groups during aggregate queries using various conditions. Use `_or`, `_and`, and `_not` to compose complex filters.
 """
-input MovieMetadata_Having {
+input Clue_Having {
   """
   Apply multiple Having conditions using `AND` logic.
   """
-  _and: [MovieMetadata_Having!]
+  _and: [Clue_Having!]
   """
   Whether to apply DISTINCT to the aggregate function.
   """
@@ -359,85 +1159,81 @@ input MovieMetadata_Having {
   """
   Negate the result of the provided Having condition.
   """
-  _not: MovieMetadata_Having
+  _not: Clue_Having
   """
   Apply multiple Having conditions using `OR` logic.
   """
-  _or: [MovieMetadata_Having!]
+  _or: [Clue_Having!]
   """
-  ✨ Generated from Field `MovieMetadata`.`_count` of type `Int!`
+  ✨ Generated from Field `Clue`.`_count` of type `Int!`
   """
   _count: Int_Filter
   """
-  ✨ Generated from Field `MovieMetadata`.`description_count` of type `Int!`
+  ✨ Generated from Field `Clue`.`brief_count` of type `Int!`
   """
-  description_count: Int_Filter
+  brief_count: Int_Filter
   """
-  ✨ Generated from Field `MovieMetadata`.`id_count` of type `Int!`
+  ✨ Generated from Field `Clue`.`detail_count` of type `Int!`
+  """
+  detail_count: Int_Filter
+  """
+  ✨ Generated from Field `Clue`.`icon_count` of type `Int!`
+  """
+  icon_count: Int_Filter
+  """
+  ✨ Generated from Field `Clue`.`id_count` of type `Int!`
   """
   id_count: Int_Filter
   """
-  ✨ Generated from Field `MovieMetadata`.`movieId_count` of type `Int!`
+  ✨ Generated from Field `Clue`.`isCompleted_count` of type `Int!`
   """
-  movieId_count: Int_Filter
+  isCompleted_count: Int_Filter
   """
-  ✨ Generated from Field `MovieMetadata`.`rating_count` of type `Int!`
+  ✨ Generated from Field `Clue`.`name_count` of type `Int!`
   """
-  rating_count: Int_Filter
+  name_count: Int_Filter
   """
-  ✨ Generated from Field `MovieMetadata`.`releaseYear_count` of type `Int!`
+  ✨ Generated from Field `Clue`.`routeWaypointId_count` of type `Int!`
   """
-  releaseYear_count: Int_Filter
+  routeWaypointId_count: Int_Filter
   """
-  ✨ Generated from Field `MovieMetadata`.`rating_sum` of type `Float`
+  ✨ Generated from Field `Clue`.`sortOrder_count` of type `Int!`
   """
-  rating_sum: Float_Filter
+  sortOrder_count: Int_Filter
   """
-  ✨ Generated from Field `MovieMetadata`.`releaseYear_sum` of type `Int`
+  ✨ Generated from Field `Clue`.`sortOrder_sum` of type `Int`
   """
-  releaseYear_sum: Int_Filter
+  sortOrder_sum: Int_Filter
   """
-  ✨ Generated from Field `MovieMetadata`.`rating_avg` of type `Float`
+  ✨ Generated from Field `Clue`.`sortOrder_avg` of type `Float`
   """
-  rating_avg: Float_Filter
+  sortOrder_avg: Float_Filter
   """
-  ✨ Generated from Field `MovieMetadata`.`releaseYear_avg` of type `Float`
+  ✨ Generated from Field `Clue`.`sortOrder_min` of type `Int`
   """
-  releaseYear_avg: Float_Filter
+  sortOrder_min: Int_Filter
   """
-  ✨ Generated from Field `MovieMetadata`.`rating_min` of type `Float`
+  ✨ Generated from Field `Clue`.`sortOrder_max` of type `Int`
   """
-  rating_min: Float_Filter
-  """
-  ✨ Generated from Field `MovieMetadata`.`releaseYear_min` of type `Int`
-  """
-  releaseYear_min: Int_Filter
-  """
-  ✨ Generated from Field `MovieMetadata`.`rating_max` of type `Float`
-  """
-  rating_max: Float_Filter
-  """
-  ✨ Generated from Field `MovieMetadata`.`releaseYear_max` of type `Int`
-  """
-  releaseYear_max: Int_Filter
+  sortOrder_max: Int_Filter
 }
 """
-✨ Generated key input type for table 'MovieMetadata'. It represents the primary key fields used to uniquely identify a row in the table.
+✨ Generated key input type for table 'Clue'. It represents the primary key fields used to uniquely identify a row in the table.
 """
-input MovieMetadata_Key {
+input Clue_Key {
   """
-  ✨ Generated from Field `MovieMetadata`.`id` of type `UUID!`
+  ✨ Generated from Field `Clue`.`id` of type `UUID!`
   """
   id: UUID
   """
-  ✨ `_expr` server value variant of `id` (✨ Generated from Field `MovieMetadata`.`id` of type `UUID!`)
+  ✨ `_expr` server value variant of `id` (✨ Generated from Field `Clue`.`id` of type `UUID!`)
   """
   id_expr: UUID_Expr @fdc_forbiddenInVariables
 }
 """
-✨ Generated list filter input type for table 'MovieMetadata'. This input applies filtering logic based on the count or existence of related objects that matches certain criteria.
+✨ Generated list filter input type for table 'Clue'. This input applies filtering logic based on the count or existence of related objects that matches certain criteria.
 """
-input MovieMetadata_ListFilter {
+input Clue_ListFilter {
   """
   The desired number of objects that match the condition (defaults to at least one).
   """
@@ -445,224 +1241,248 @@ input MovieMetadata_ListFilter {
   """
   Condition of the related objects to filter for.
   """
-  exist: MovieMetadata_Filter
+  exist: Clue_Filter
 }
 """
-✨ Generated order input type for table 'MovieMetadata'. This input defines the sorting order of rows in query results based on one or more fields.
+✨ Generated order input type for table 'Clue'. This input defines the sorting order of rows in query results based on one or more fields.
 """
-input MovieMetadata_Order {
+input Clue_Order {
   """
-  ✨ Generated from Field `MovieMetadata`.`id` of type `UUID!`
+  ✨ Generated from Field `Clue`.`id` of type `UUID!`
   """
   id: OrderDirection
   """
-  ✨ Generated from Field `MovieMetadata`.`movieId` of type `UUID!`
+  ✨ Generated from Field `Clue`.`routeWaypointId` of type `UUID!`
   """
-  movieId: OrderDirection
+  routeWaypointId: OrderDirection
   """
-  ✨ Generated from Field `MovieMetadata`.`movie` of type `Movie!`
+  ✨ Generated from Field `Clue`.`routeWaypoint` of type `RouteWaypoint!`
   """
-  movie: Movie_Order
+  routeWaypoint: RouteWaypoint_Order
   """
-  ✨ Generated from Field `MovieMetadata`.`description` of type `String`
+  ✨ Generated from Field `Clue`.`brief` of type `String`
   """
-  description: OrderDirection
+  brief: OrderDirection
   """
-  ✨ Generated from Field `MovieMetadata`.`rating` of type `Float`
+  ✨ Generated from Field `Clue`.`detail` of type `String!`
   """
-  rating: OrderDirection
+  detail: OrderDirection
   """
-  ✨ Generated from Field `MovieMetadata`.`releaseYear` of type `Int`
+  ✨ Generated from Field `Clue`.`icon` of type `String!`
   """
-  releaseYear: OrderDirection
+  icon: OrderDirection
   """
-  ✨ Generated from Field `MovieMetadata`.`_count` of type `Int!`
+  ✨ Generated from Field `Clue`.`isCompleted` of type `Boolean!`
+  """
+  isCompleted: OrderDirection
+  """
+  ✨ Generated from Field `Clue`.`name` of type `String!`
+  """
+  name: OrderDirection
+  """
+  ✨ Generated from Field `Clue`.`sortOrder` of type `Int!`
+  """
+  sortOrder: OrderDirection
+  """
+  ✨ Generated from Field `Clue`.`_count` of type `Int!`
   """
   _count: OrderDirection
   """
-  ✨ Generated from Field `MovieMetadata`.`description_count` of type `Int!`
+  ✨ Generated from Field `Clue`.`brief_count` of type `Int!`
   """
-  description_count: OrderDirection
+  brief_count: OrderDirection
   """
-  ✨ Generated from Field `MovieMetadata`.`id_count` of type `Int!`
+  ✨ Generated from Field `Clue`.`detail_count` of type `Int!`
+  """
+  detail_count: OrderDirection
+  """
+  ✨ Generated from Field `Clue`.`icon_count` of type `Int!`
+  """
+  icon_count: OrderDirection
+  """
+  ✨ Generated from Field `Clue`.`id_count` of type `Int!`
   """
   id_count: OrderDirection
   """
-  ✨ Generated from Field `MovieMetadata`.`movieId_count` of type `Int!`
+  ✨ Generated from Field `Clue`.`isCompleted_count` of type `Int!`
   """
-  movieId_count: OrderDirection
+  isCompleted_count: OrderDirection
   """
-  ✨ Generated from Field `MovieMetadata`.`rating_count` of type `Int!`
+  ✨ Generated from Field `Clue`.`name_count` of type `Int!`
   """
-  rating_count: OrderDirection
+  name_count: OrderDirection
   """
-  ✨ Generated from Field `MovieMetadata`.`releaseYear_count` of type `Int!`
+  ✨ Generated from Field `Clue`.`routeWaypointId_count` of type `Int!`
   """
-  releaseYear_count: OrderDirection
+  routeWaypointId_count: OrderDirection
   """
-  ✨ Generated from Field `MovieMetadata`.`rating_sum` of type `Float`
+  ✨ Generated from Field `Clue`.`sortOrder_count` of type `Int!`
   """
-  rating_sum: OrderDirection
+  sortOrder_count: OrderDirection
   """
-  ✨ Generated from Field `MovieMetadata`.`releaseYear_sum` of type `Int`
+  ✨ Generated from Field `Clue`.`sortOrder_sum` of type `Int`
   """
-  releaseYear_sum: OrderDirection
+  sortOrder_sum: OrderDirection
   """
-  ✨ Generated from Field `MovieMetadata`.`rating_avg` of type `Float`
+  ✨ Generated from Field `Clue`.`sortOrder_avg` of type `Float`
   """
-  rating_avg: OrderDirection
+  sortOrder_avg: OrderDirection
   """
-  ✨ Generated from Field `MovieMetadata`.`releaseYear_avg` of type `Float`
+  ✨ Generated from Field `Clue`.`sortOrder_min` of type `Int`
   """
-  releaseYear_avg: OrderDirection
+  sortOrder_min: OrderDirection
   """
-  ✨ Generated from Field `MovieMetadata`.`rating_min` of type `Float`
+  ✨ Generated from Field `Clue`.`sortOrder_max` of type `Int`
   """
-  rating_min: OrderDirection
-  """
-  ✨ Generated from Field `MovieMetadata`.`releaseYear_min` of type `Int`
-  """
-  releaseYear_min: OrderDirection
-  """
-  ✨ Generated from Field `MovieMetadata`.`rating_max` of type `Float`
-  """
-  rating_max: OrderDirection
-  """
-  ✨ Generated from Field `MovieMetadata`.`releaseYear_max` of type `Int`
-  """
-  releaseYear_max: OrderDirection
+  sortOrder_max: OrderDirection
 }
 """
-✨ Generated data input type for table 'Review'. It includes all necessary fields for creating or upserting rows into table.
+✨ Generated data input type for table 'ClueLocationCondition'. It includes all necessary fields for creating or upserting rows into table.
 """
-input Review_Data {
+input ClueLocationCondition_Data {
   """
-  ✨ Generated from Field `Review`.`movieId` of type `UUID!`
+  ✨ Generated from Field `ClueLocationCondition`.`id` of type `UUID!`
   """
-  movieId: UUID
+  id: UUID
   """
-  ✨ `_expr` server value variant of `movieId` (✨ Generated from Field `Review`.`movieId` of type `UUID!`)
+  ✨ `_expr` server value variant of `id` (✨ Generated from Field `ClueLocationCondition`.`id` of type `UUID!`)
   """
-  movieId_expr: UUID_Expr @fdc_forbiddenInVariables
+  id_expr: UUID_Expr @fdc_forbiddenInVariables
   """
-  ✨ Generated from Field `Review`.`userId` of type `String!`
+  ✨ Generated from Field `ClueLocationCondition`.`clueId` of type `UUID!`
   """
-  userId: String
+  clueId: UUID
   """
-  ✨ `_expr` server value variant of `userId` (✨ Generated from Field `Review`.`userId` of type `String!`)
+  ✨ `_expr` server value variant of `clueId` (✨ Generated from Field `ClueLocationCondition`.`clueId` of type `UUID!`)
   """
-  userId_expr: String_Expr @fdc_forbiddenInVariables
+  clueId_expr: UUID_Expr @fdc_forbiddenInVariables
   """
-  ✨ Generated from Field `Review`.`movie` of type `Movie!`
+  ✨ Generated from Field `ClueLocationCondition`.`clue` of type `Clue!`
   """
-  movie: Movie_Key @fdc_forbiddenInVariables
+  clue: Clue_Key @fdc_forbiddenInVariables
   """
-  ✨ Generated from Field `Review`.`user` of type `User!`
+  ✨ Generated from Field `ClueLocationCondition`.`guide` of type `String!`
   """
-  user: User_Key @fdc_forbiddenInVariables
+  guide: String
   """
-  ✨ Generated from Field `Review`.`rating` of type `Int`
+  ✨ `_expr` server value variant of `guide` (✨ Generated from Field `ClueLocationCondition`.`guide` of type `String!`)
   """
-  rating: Int
+  guide_expr: String_Expr @fdc_forbiddenInVariables
   """
-  ✨ `_expr` server value variant of `rating` (✨ Generated from Field `Review`.`rating` of type `Int`)
+  ✨ Generated from Field `ClueLocationCondition`.`isCompleted` of type `Boolean!`
   """
-  rating_expr: Int_Expr @fdc_forbiddenInVariables
+  isCompleted: Boolean
   """
-  ✨ `_update` server value variant of `rating` (✨ Generated from Field `Review`.`rating` of type `Int`)
+  ✨ `_expr` server value variant of `isCompleted` (✨ Generated from Field `ClueLocationCondition`.`isCompleted` of type `Boolean!`)
   """
-  rating_update: [Int_Update!] @fdc_forbiddenInVariables
+  isCompleted_expr: Boolean_Expr @fdc_forbiddenInVariables
   """
-  ✨ Generated from Field `Review`.`reviewDate` of type `Date!`
+  ✨ Generated from Field `ClueLocationCondition`.`latitude` of type `Float!`
   """
-  reviewDate: Date
+  latitude: Float
   """
-  ✨ `_date` server value variant of `reviewDate` (✨ Generated from Field `Review`.`reviewDate` of type `Date!`)
+  ✨ `_expr` server value variant of `latitude` (✨ Generated from Field `ClueLocationCondition`.`latitude` of type `Float!`)
   """
-  reviewDate_date: Date_Relative @fdc_forbiddenInVariables
+  latitude_expr: Float_Expr @fdc_forbiddenInVariables
   """
-  ✨ `_expr` server value variant of `reviewDate` (✨ Generated from Field `Review`.`reviewDate` of type `Date!`)
+  ✨ `_update` server value variant of `latitude` (✨ Generated from Field `ClueLocationCondition`.`latitude` of type `Float!`)
   """
-  reviewDate_expr: Date_Expr @fdc_forbiddenInVariables
+  latitude_update: [Float_Update!] @fdc_forbiddenInVariables
   """
-  ✨ `_update` server value variant of `reviewDate` (✨ Generated from Field `Review`.`reviewDate` of type `Date!`)
+  ✨ Generated from Field `ClueLocationCondition`.`longitude` of type `Float!`
   """
-  reviewDate_update: [Date_Update!] @fdc_forbiddenInVariables
+  longitude: Float
   """
-  ✨ Generated from Field `Review`.`reviewText` of type `String`
+  ✨ `_expr` server value variant of `longitude` (✨ Generated from Field `ClueLocationCondition`.`longitude` of type `Float!`)
   """
-  reviewText: String
+  longitude_expr: Float_Expr @fdc_forbiddenInVariables
   """
-  ✨ `_expr` server value variant of `reviewText` (✨ Generated from Field `Review`.`reviewText` of type `String`)
+  ✨ `_update` server value variant of `longitude` (✨ Generated from Field `ClueLocationCondition`.`longitude` of type `Float!`)
   """
-  reviewText_expr: String_Expr @fdc_forbiddenInVariables
+  longitude_update: [Float_Update!] @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `ClueLocationCondition`.`radius` of type `Float!`
+  """
+  radius: Float
+  """
+  ✨ `_expr` server value variant of `radius` (✨ Generated from Field `ClueLocationCondition`.`radius` of type `Float!`)
+  """
+  radius_expr: Float_Expr @fdc_forbiddenInVariables
+  """
+  ✨ `_update` server value variant of `radius` (✨ Generated from Field `ClueLocationCondition`.`radius` of type `Float!`)
+  """
+  radius_update: [Float_Update!] @fdc_forbiddenInVariables
 }
 """
-✨ Generated filter input type for table 'Review'. This input allows filtering objects using various conditions. Use `_or`, `_and`, and `_not` to compose complex filters.
+✨ Generated filter input type for table 'ClueLocationCondition'. This input allows filtering objects using various conditions. Use `_or`, `_and`, and `_not` to compose complex filters.
 """
-input Review_Filter {
+input ClueLocationCondition_Filter {
   """
   Apply multiple filter conditions using `AND` logic.
   """
-  _and: [Review_Filter!]
+  _and: [ClueLocationCondition_Filter!]
   """
   Negate the result of the provided filter condition.
   """
-  _not: Review_Filter
+  _not: ClueLocationCondition_Filter
   """
   Apply multiple filter conditions using `OR` logic.
   """
-  _or: [Review_Filter!]
+  _or: [ClueLocationCondition_Filter!]
   """
-  ✨ Generated from Field `Review`.`movieId` of type `UUID!`
+  ✨ Generated from Field `ClueLocationCondition`.`id` of type `UUID!`
   """
-  movieId: UUID_Filter
+  id: UUID_Filter
   """
-  ✨ Generated from Field `Review`.`userId` of type `String!`
+  ✨ Generated from Field `ClueLocationCondition`.`clueId` of type `UUID!`
   """
-  userId: String_Filter
+  clueId: UUID_Filter
   """
-  ✨ Generated from Field `Review`.`movie` of type `Movie!`
+  ✨ Generated from Field `ClueLocationCondition`.`clue` of type `Clue!`
   """
-  movie: Movie_Filter
+  clue: Clue_Filter
   """
-  ✨ Generated from Field `Review`.`user` of type `User!`
+  ✨ Generated from Field `ClueLocationCondition`.`guide` of type `String!`
   """
-  user: User_Filter
+  guide: String_Filter
   """
-  ✨ Generated from Field `Review`.`rating` of type `Int`
+  ✨ Generated from Field `ClueLocationCondition`.`isCompleted` of type `Boolean!`
   """
-  rating: Int_Filter
+  isCompleted: Boolean_Filter
   """
-  ✨ Generated from Field `Review`.`reviewDate` of type `Date!`
+  ✨ Generated from Field `ClueLocationCondition`.`latitude` of type `Float!`
   """
-  reviewDate: Date_Filter
+  latitude: Float_Filter
   """
-  ✨ Generated from Field `Review`.`reviewText` of type `String`
+  ✨ Generated from Field `ClueLocationCondition`.`longitude` of type `Float!`
   """
-  reviewText: String_Filter
+  longitude: Float_Filter
+  """
+  ✨ Generated from Field `ClueLocationCondition`.`radius` of type `Float!`
+  """
+  radius: Float_Filter
 }
 """
-✨ Generated first-row input type for table 'Review'. This input selects the first row matching the filter criteria, ordered according to the specified conditions.
+✨ Generated first-row input type for table 'ClueLocationCondition'. This input selects the first row matching the filter criteria, ordered according to the specified conditions.
 """
-input Review_FirstRow {
+input ClueLocationCondition_FirstRow {
   """
   Order the result by the specified fields.
   """
-  orderBy: [Review_Order!]
+  orderBy: [ClueLocationCondition_Order!]
   """
   Filters rows based on the specified conditions.
   """
-  where: Review_Filter
+  where: ClueLocationCondition_Filter
 }
 """
-✨ Generated having input type for table 'Review'. This input allows you to filter groups during aggregate queries using various conditions. Use `_or`, `_and`, and `_not` to compose complex filters.
+✨ Generated having input type for table 'ClueLocationCondition'. This input allows you to filter groups during aggregate queries using various conditions. Use `_or`, `_and`, and `_not` to compose complex filters.
 """
-input Review_Having {
+input ClueLocationCondition_Having {
   """
   Apply multiple Having conditions using `AND` logic.
   """
-  _and: [Review_Having!]
+  _and: [ClueLocationCondition_Having!]
   """
   Whether to apply DISTINCT to the aggregate function.
   """
@@ -670,85 +1490,109 @@ input Review_Having {
   """
   Negate the result of the provided Having condition.
   """
-  _not: Review_Having
+  _not: ClueLocationCondition_Having
   """
   Apply multiple Having conditions using `OR` logic.
   """
-  _or: [Review_Having!]
+  _or: [ClueLocationCondition_Having!]
   """
-  ✨ Generated from Field `Review`.`_count` of type `Int!`
+  ✨ Generated from Field `ClueLocationCondition`.`_count` of type `Int!`
   """
   _count: Int_Filter
   """
-  ✨ Generated from Field `Review`.`movieId_count` of type `Int!`
+  ✨ Generated from Field `ClueLocationCondition`.`clueId_count` of type `Int!`
   """
-  movieId_count: Int_Filter
+  clueId_count: Int_Filter
   """
-  ✨ Generated from Field `Review`.`rating_count` of type `Int!`
+  ✨ Generated from Field `ClueLocationCondition`.`guide_count` of type `Int!`
   """
-  rating_count: Int_Filter
+  guide_count: Int_Filter
   """
-  ✨ Generated from Field `Review`.`reviewDate_count` of type `Int!`
+  ✨ Generated from Field `ClueLocationCondition`.`id_count` of type `Int!`
   """
-  reviewDate_count: Int_Filter
+  id_count: Int_Filter
   """
-  ✨ Generated from Field `Review`.`reviewText_count` of type `Int!`
+  ✨ Generated from Field `ClueLocationCondition`.`isCompleted_count` of type `Int!`
   """
-  reviewText_count: Int_Filter
+  isCompleted_count: Int_Filter
   """
-  ✨ Generated from Field `Review`.`userId_count` of type `Int!`
+  ✨ Generated from Field `ClueLocationCondition`.`latitude_count` of type `Int!`
   """
-  userId_count: Int_Filter
+  latitude_count: Int_Filter
   """
-  ✨ Generated from Field `Review`.`rating_sum` of type `Int`
+  ✨ Generated from Field `ClueLocationCondition`.`longitude_count` of type `Int!`
   """
-  rating_sum: Int_Filter
+  longitude_count: Int_Filter
   """
-  ✨ Generated from Field `Review`.`rating_avg` of type `Float`
+  ✨ Generated from Field `ClueLocationCondition`.`radius_count` of type `Int!`
   """
-  rating_avg: Float_Filter
+  radius_count: Int_Filter
   """
-  ✨ Generated from Field `Review`.`rating_min` of type `Int`
+  ✨ Generated from Field `ClueLocationCondition`.`latitude_sum` of type `Float`
   """
-  rating_min: Int_Filter
+  latitude_sum: Float_Filter
   """
-  ✨ Generated from Field `Review`.`reviewDate_min` of type `Date`
+  ✨ Generated from Field `ClueLocationCondition`.`longitude_sum` of type `Float`
   """
-  reviewDate_min: Date_Filter
+  longitude_sum: Float_Filter
   """
-  ✨ Generated from Field `Review`.`rating_max` of type `Int`
+  ✨ Generated from Field `ClueLocationCondition`.`radius_sum` of type `Float`
   """
-  rating_max: Int_Filter
+  radius_sum: Float_Filter
   """
-  ✨ Generated from Field `Review`.`reviewDate_max` of type `Date`
+  ✨ Generated from Field `ClueLocationCondition`.`latitude_avg` of type `Float`
   """
-  reviewDate_max: Date_Filter
+  latitude_avg: Float_Filter
+  """
+  ✨ Generated from Field `ClueLocationCondition`.`longitude_avg` of type `Float`
+  """
+  longitude_avg: Float_Filter
+  """
+  ✨ Generated from Field `ClueLocationCondition`.`radius_avg` of type `Float`
+  """
+  radius_avg: Float_Filter
+  """
+  ✨ Generated from Field `ClueLocationCondition`.`latitude_min` of type `Float`
+  """
+  latitude_min: Float_Filter
+  """
+  ✨ Generated from Field `ClueLocationCondition`.`longitude_min` of type `Float`
+  """
+  longitude_min: Float_Filter
+  """
+  ✨ Generated from Field `ClueLocationCondition`.`radius_min` of type `Float`
+  """
+  radius_min: Float_Filter
+  """
+  ✨ Generated from Field `ClueLocationCondition`.`latitude_max` of type `Float`
+  """
+  latitude_max: Float_Filter
+  """
+  ✨ Generated from Field `ClueLocationCondition`.`longitude_max` of type `Float`
+  """
+  longitude_max: Float_Filter
+  """
+  ✨ Generated from Field `ClueLocationCondition`.`radius_max` of type `Float`
+  """
+  radius_max: Float_Filter
 }
 """
-✨ Generated key input type for table 'Review'. It represents the primary key fields used to uniquely identify a row in the table.
+✨ Generated key input type for table 'ClueLocationCondition'. It represents the primary key fields used to uniquely identify a row in the table.
 """
-input Review_Key {
+input ClueLocationCondition_Key {
   """
-  ✨ Generated from Field `Review`.`movieId` of type `UUID!`
+  ✨ Generated from Field `ClueLocationCondition`.`id` of type `UUID!`
   """
-  movieId: UUID
+  id: UUID
   """
-  ✨ `_expr` server value variant of `movieId` (✨ Generated from Field `Review`.`movieId` of type `UUID!`)
+  ✨ `_expr` server value variant of `id` (✨ Generated from Field `ClueLocationCondition`.`id` of type `UUID!`)
   """
-  movieId_expr: UUID_Expr @fdc_forbiddenInVariables
-  """
-  ✨ Generated from Field `Review`.`userId` of type `String!`
-  """
-  userId: String
-  """
-  ✨ `_expr` server value variant of `userId` (✨ Generated from Field `Review`.`userId` of type `String!`)
-  """
-  userId_expr: String_Expr @fdc_forbiddenInVariables
+  id_expr: UUID_Expr @fdc_forbiddenInVariables
 }
 """
-✨ Generated list filter input type for table 'Review'. This input applies filtering logic based on the count or existence of related objects that matches certain criteria.
+✨ Generated list filter input type for table 'ClueLocationCondition'. This input applies filtering logic based on the count or existence of related objects that matches certain criteria.
 """
-input Review_ListFilter {
+input ClueLocationCondition_ListFilter {
   """
   The desired number of objects that match the condition (defaults to at least one).
   """
@@ -756,88 +1600,2510 @@ input Review_ListFilter {
   """
   Condition of the related objects to filter for.
   """
-  exist: Review_Filter
+  exist: ClueLocationCondition_Filter
 }
 """
-✨ Generated order input type for table 'Review'. This input defines the sorting order of rows in query results based on one or more fields.
+✨ Generated order input type for table 'ClueLocationCondition'. This input defines the sorting order of rows in query results based on one or more fields.
 """
-input Review_Order {
+input ClueLocationCondition_Order {
   """
-  ✨ Generated from Field `Review`.`movieId` of type `UUID!`
+  ✨ Generated from Field `ClueLocationCondition`.`id` of type `UUID!`
   """
-  movieId: OrderDirection
+  id: OrderDirection
   """
-  ✨ Generated from Field `Review`.`userId` of type `String!`
+  ✨ Generated from Field `ClueLocationCondition`.`clueId` of type `UUID!`
   """
-  userId: OrderDirection
+  clueId: OrderDirection
   """
-  ✨ Generated from Field `Review`.`movie` of type `Movie!`
+  ✨ Generated from Field `ClueLocationCondition`.`clue` of type `Clue!`
   """
-  movie: Movie_Order
+  clue: Clue_Order
   """
-  ✨ Generated from Field `Review`.`user` of type `User!`
+  ✨ Generated from Field `ClueLocationCondition`.`guide` of type `String!`
   """
-  user: User_Order
+  guide: OrderDirection
   """
-  ✨ Generated from Field `Review`.`rating` of type `Int`
+  ✨ Generated from Field `ClueLocationCondition`.`isCompleted` of type `Boolean!`
   """
-  rating: OrderDirection
+  isCompleted: OrderDirection
   """
-  ✨ Generated from Field `Review`.`reviewDate` of type `Date!`
+  ✨ Generated from Field `ClueLocationCondition`.`latitude` of type `Float!`
   """
-  reviewDate: OrderDirection
+  latitude: OrderDirection
   """
-  ✨ Generated from Field `Review`.`reviewText` of type `String`
+  ✨ Generated from Field `ClueLocationCondition`.`longitude` of type `Float!`
   """
-  reviewText: OrderDirection
+  longitude: OrderDirection
   """
-  ✨ Generated from Field `Review`.`_count` of type `Int!`
+  ✨ Generated from Field `ClueLocationCondition`.`radius` of type `Float!`
+  """
+  radius: OrderDirection
+  """
+  ✨ Generated from Field `ClueLocationCondition`.`_count` of type `Int!`
   """
   _count: OrderDirection
   """
-  ✨ Generated from Field `Review`.`movieId_count` of type `Int!`
+  ✨ Generated from Field `ClueLocationCondition`.`clueId_count` of type `Int!`
   """
-  movieId_count: OrderDirection
+  clueId_count: OrderDirection
   """
-  ✨ Generated from Field `Review`.`rating_count` of type `Int!`
+  ✨ Generated from Field `ClueLocationCondition`.`guide_count` of type `Int!`
   """
-  rating_count: OrderDirection
+  guide_count: OrderDirection
   """
-  ✨ Generated from Field `Review`.`reviewDate_count` of type `Int!`
+  ✨ Generated from Field `ClueLocationCondition`.`id_count` of type `Int!`
   """
-  reviewDate_count: OrderDirection
+  id_count: OrderDirection
   """
-  ✨ Generated from Field `Review`.`reviewText_count` of type `Int!`
+  ✨ Generated from Field `ClueLocationCondition`.`isCompleted_count` of type `Int!`
   """
-  reviewText_count: OrderDirection
+  isCompleted_count: OrderDirection
   """
-  ✨ Generated from Field `Review`.`userId_count` of type `Int!`
+  ✨ Generated from Field `ClueLocationCondition`.`latitude_count` of type `Int!`
   """
-  userId_count: OrderDirection
+  latitude_count: OrderDirection
   """
-  ✨ Generated from Field `Review`.`rating_sum` of type `Int`
+  ✨ Generated from Field `ClueLocationCondition`.`longitude_count` of type `Int!`
   """
-  rating_sum: OrderDirection
+  longitude_count: OrderDirection
   """
-  ✨ Generated from Field `Review`.`rating_avg` of type `Float`
+  ✨ Generated from Field `ClueLocationCondition`.`radius_count` of type `Int!`
   """
-  rating_avg: OrderDirection
+  radius_count: OrderDirection
   """
-  ✨ Generated from Field `Review`.`rating_min` of type `Int`
+  ✨ Generated from Field `ClueLocationCondition`.`latitude_sum` of type `Float`
   """
-  rating_min: OrderDirection
+  latitude_sum: OrderDirection
   """
-  ✨ Generated from Field `Review`.`reviewDate_min` of type `Date`
+  ✨ Generated from Field `ClueLocationCondition`.`longitude_sum` of type `Float`
   """
-  reviewDate_min: OrderDirection
+  longitude_sum: OrderDirection
   """
-  ✨ Generated from Field `Review`.`rating_max` of type `Int`
+  ✨ Generated from Field `ClueLocationCondition`.`radius_sum` of type `Float`
   """
-  rating_max: OrderDirection
+  radius_sum: OrderDirection
   """
-  ✨ Generated from Field `Review`.`reviewDate_max` of type `Date`
+  ✨ Generated from Field `ClueLocationCondition`.`latitude_avg` of type `Float`
   """
-  reviewDate_max: OrderDirection
+  latitude_avg: OrderDirection
+  """
+  ✨ Generated from Field `ClueLocationCondition`.`longitude_avg` of type `Float`
+  """
+  longitude_avg: OrderDirection
+  """
+  ✨ Generated from Field `ClueLocationCondition`.`radius_avg` of type `Float`
+  """
+  radius_avg: OrderDirection
+  """
+  ✨ Generated from Field `ClueLocationCondition`.`latitude_min` of type `Float`
+  """
+  latitude_min: OrderDirection
+  """
+  ✨ Generated from Field `ClueLocationCondition`.`longitude_min` of type `Float`
+  """
+  longitude_min: OrderDirection
+  """
+  ✨ Generated from Field `ClueLocationCondition`.`radius_min` of type `Float`
+  """
+  radius_min: OrderDirection
+  """
+  ✨ Generated from Field `ClueLocationCondition`.`latitude_max` of type `Float`
+  """
+  latitude_max: OrderDirection
+  """
+  ✨ Generated from Field `ClueLocationCondition`.`longitude_max` of type `Float`
+  """
+  longitude_max: OrderDirection
+  """
+  ✨ Generated from Field `ClueLocationCondition`.`radius_max` of type `Float`
+  """
+  radius_max: OrderDirection
+}
+"""
+✨ Generated data input type for table 'CluePhotoCondition'. It includes all necessary fields for creating or upserting rows into table.
+"""
+input CluePhotoCondition_Data {
+  """
+  ✨ Generated from Field `CluePhotoCondition`.`id` of type `UUID!`
+  """
+  id: UUID
+  """
+  ✨ `_expr` server value variant of `id` (✨ Generated from Field `CluePhotoCondition`.`id` of type `UUID!`)
+  """
+  id_expr: UUID_Expr @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `CluePhotoCondition`.`clueId` of type `UUID!`
+  """
+  clueId: UUID
+  """
+  ✨ `_expr` server value variant of `clueId` (✨ Generated from Field `CluePhotoCondition`.`clueId` of type `UUID!`)
+  """
+  clueId_expr: UUID_Expr @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `CluePhotoCondition`.`clue` of type `Clue!`
+  """
+  clue: Clue_Key @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `CluePhotoCondition`.`isCompleted` of type `Boolean!`
+  """
+  isCompleted: Boolean
+  """
+  ✨ `_expr` server value variant of `isCompleted` (✨ Generated from Field `CluePhotoCondition`.`isCompleted` of type `Boolean!`)
+  """
+  isCompleted_expr: Boolean_Expr @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `CluePhotoCondition`.`name` of type `String!`
+  """
+  name: String
+  """
+  ✨ `_expr` server value variant of `name` (✨ Generated from Field `CluePhotoCondition`.`name` of type `String!`)
+  """
+  name_expr: String_Expr @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `CluePhotoCondition`.`referenceImagePath` of type `String!`
+  """
+  referenceImagePath: String
+  """
+  ✨ `_expr` server value variant of `referenceImagePath` (✨ Generated from Field `CluePhotoCondition`.`referenceImagePath` of type `String!`)
+  """
+  referenceImagePath_expr: String_Expr @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `CluePhotoCondition`.`threshold` of type `Float!`
+  """
+  threshold: Float
+  """
+  ✨ `_expr` server value variant of `threshold` (✨ Generated from Field `CluePhotoCondition`.`threshold` of type `Float!`)
+  """
+  threshold_expr: Float_Expr @fdc_forbiddenInVariables
+  """
+  ✨ `_update` server value variant of `threshold` (✨ Generated from Field `CluePhotoCondition`.`threshold` of type `Float!`)
+  """
+  threshold_update: [Float_Update!] @fdc_forbiddenInVariables
+}
+"""
+✨ Generated filter input type for table 'CluePhotoCondition'. This input allows filtering objects using various conditions. Use `_or`, `_and`, and `_not` to compose complex filters.
+"""
+input CluePhotoCondition_Filter {
+  """
+  Apply multiple filter conditions using `AND` logic.
+  """
+  _and: [CluePhotoCondition_Filter!]
+  """
+  Negate the result of the provided filter condition.
+  """
+  _not: CluePhotoCondition_Filter
+  """
+  Apply multiple filter conditions using `OR` logic.
+  """
+  _or: [CluePhotoCondition_Filter!]
+  """
+  ✨ Generated from Field `CluePhotoCondition`.`id` of type `UUID!`
+  """
+  id: UUID_Filter
+  """
+  ✨ Generated from Field `CluePhotoCondition`.`clueId` of type `UUID!`
+  """
+  clueId: UUID_Filter
+  """
+  ✨ Generated from Field `CluePhotoCondition`.`clue` of type `Clue!`
+  """
+  clue: Clue_Filter
+  """
+  ✨ Generated from Field `CluePhotoCondition`.`isCompleted` of type `Boolean!`
+  """
+  isCompleted: Boolean_Filter
+  """
+  ✨ Generated from Field `CluePhotoCondition`.`name` of type `String!`
+  """
+  name: String_Filter
+  """
+  ✨ Generated from Field `CluePhotoCondition`.`referenceImagePath` of type `String!`
+  """
+  referenceImagePath: String_Filter
+  """
+  ✨ Generated from Field `CluePhotoCondition`.`threshold` of type `Float!`
+  """
+  threshold: Float_Filter
+}
+"""
+✨ Generated first-row input type for table 'CluePhotoCondition'. This input selects the first row matching the filter criteria, ordered according to the specified conditions.
+"""
+input CluePhotoCondition_FirstRow {
+  """
+  Order the result by the specified fields.
+  """
+  orderBy: [CluePhotoCondition_Order!]
+  """
+  Filters rows based on the specified conditions.
+  """
+  where: CluePhotoCondition_Filter
+}
+"""
+✨ Generated having input type for table 'CluePhotoCondition'. This input allows you to filter groups during aggregate queries using various conditions. Use `_or`, `_and`, and `_not` to compose complex filters.
+"""
+input CluePhotoCondition_Having {
+  """
+  Apply multiple Having conditions using `AND` logic.
+  """
+  _and: [CluePhotoCondition_Having!]
+  """
+  Whether to apply DISTINCT to the aggregate function.
+  """
+  _distinct: Boolean
+  """
+  Negate the result of the provided Having condition.
+  """
+  _not: CluePhotoCondition_Having
+  """
+  Apply multiple Having conditions using `OR` logic.
+  """
+  _or: [CluePhotoCondition_Having!]
+  """
+  ✨ Generated from Field `CluePhotoCondition`.`_count` of type `Int!`
+  """
+  _count: Int_Filter
+  """
+  ✨ Generated from Field `CluePhotoCondition`.`clueId_count` of type `Int!`
+  """
+  clueId_count: Int_Filter
+  """
+  ✨ Generated from Field `CluePhotoCondition`.`id_count` of type `Int!`
+  """
+  id_count: Int_Filter
+  """
+  ✨ Generated from Field `CluePhotoCondition`.`isCompleted_count` of type `Int!`
+  """
+  isCompleted_count: Int_Filter
+  """
+  ✨ Generated from Field `CluePhotoCondition`.`name_count` of type `Int!`
+  """
+  name_count: Int_Filter
+  """
+  ✨ Generated from Field `CluePhotoCondition`.`referenceImagePath_count` of type `Int!`
+  """
+  referenceImagePath_count: Int_Filter
+  """
+  ✨ Generated from Field `CluePhotoCondition`.`threshold_count` of type `Int!`
+  """
+  threshold_count: Int_Filter
+  """
+  ✨ Generated from Field `CluePhotoCondition`.`threshold_sum` of type `Float`
+  """
+  threshold_sum: Float_Filter
+  """
+  ✨ Generated from Field `CluePhotoCondition`.`threshold_avg` of type `Float`
+  """
+  threshold_avg: Float_Filter
+  """
+  ✨ Generated from Field `CluePhotoCondition`.`threshold_min` of type `Float`
+  """
+  threshold_min: Float_Filter
+  """
+  ✨ Generated from Field `CluePhotoCondition`.`threshold_max` of type `Float`
+  """
+  threshold_max: Float_Filter
+}
+"""
+✨ Generated key input type for table 'CluePhotoCondition'. It represents the primary key fields used to uniquely identify a row in the table.
+"""
+input CluePhotoCondition_Key {
+  """
+  ✨ Generated from Field `CluePhotoCondition`.`id` of type `UUID!`
+  """
+  id: UUID
+  """
+  ✨ `_expr` server value variant of `id` (✨ Generated from Field `CluePhotoCondition`.`id` of type `UUID!`)
+  """
+  id_expr: UUID_Expr @fdc_forbiddenInVariables
+}
+"""
+✨ Generated list filter input type for table 'CluePhotoCondition'. This input applies filtering logic based on the count or existence of related objects that matches certain criteria.
+"""
+input CluePhotoCondition_ListFilter {
+  """
+  The desired number of objects that match the condition (defaults to at least one).
+  """
+  count: Int_Filter = {gt:0}
+  """
+  Condition of the related objects to filter for.
+  """
+  exist: CluePhotoCondition_Filter
+}
+"""
+✨ Generated order input type for table 'CluePhotoCondition'. This input defines the sorting order of rows in query results based on one or more fields.
+"""
+input CluePhotoCondition_Order {
+  """
+  ✨ Generated from Field `CluePhotoCondition`.`id` of type `UUID!`
+  """
+  id: OrderDirection
+  """
+  ✨ Generated from Field `CluePhotoCondition`.`clueId` of type `UUID!`
+  """
+  clueId: OrderDirection
+  """
+  ✨ Generated from Field `CluePhotoCondition`.`clue` of type `Clue!`
+  """
+  clue: Clue_Order
+  """
+  ✨ Generated from Field `CluePhotoCondition`.`isCompleted` of type `Boolean!`
+  """
+  isCompleted: OrderDirection
+  """
+  ✨ Generated from Field `CluePhotoCondition`.`name` of type `String!`
+  """
+  name: OrderDirection
+  """
+  ✨ Generated from Field `CluePhotoCondition`.`referenceImagePath` of type `String!`
+  """
+  referenceImagePath: OrderDirection
+  """
+  ✨ Generated from Field `CluePhotoCondition`.`threshold` of type `Float!`
+  """
+  threshold: OrderDirection
+  """
+  ✨ Generated from Field `CluePhotoCondition`.`_count` of type `Int!`
+  """
+  _count: OrderDirection
+  """
+  ✨ Generated from Field `CluePhotoCondition`.`clueId_count` of type `Int!`
+  """
+  clueId_count: OrderDirection
+  """
+  ✨ Generated from Field `CluePhotoCondition`.`id_count` of type `Int!`
+  """
+  id_count: OrderDirection
+  """
+  ✨ Generated from Field `CluePhotoCondition`.`isCompleted_count` of type `Int!`
+  """
+  isCompleted_count: OrderDirection
+  """
+  ✨ Generated from Field `CluePhotoCondition`.`name_count` of type `Int!`
+  """
+  name_count: OrderDirection
+  """
+  ✨ Generated from Field `CluePhotoCondition`.`referenceImagePath_count` of type `Int!`
+  """
+  referenceImagePath_count: OrderDirection
+  """
+  ✨ Generated from Field `CluePhotoCondition`.`threshold_count` of type `Int!`
+  """
+  threshold_count: OrderDirection
+  """
+  ✨ Generated from Field `CluePhotoCondition`.`threshold_sum` of type `Float`
+  """
+  threshold_sum: OrderDirection
+  """
+  ✨ Generated from Field `CluePhotoCondition`.`threshold_avg` of type `Float`
+  """
+  threshold_avg: OrderDirection
+  """
+  ✨ Generated from Field `CluePhotoCondition`.`threshold_min` of type `Float`
+  """
+  threshold_min: OrderDirection
+  """
+  ✨ Generated from Field `CluePhotoCondition`.`threshold_max` of type `Float`
+  """
+  threshold_max: OrderDirection
+}
+"""
+✨ Generated data input type for table 'ClueQuestionCondition'. It includes all necessary fields for creating or upserting rows into table.
+"""
+input ClueQuestionCondition_Data {
+  """
+  ✨ Generated from Field `ClueQuestionCondition`.`id` of type `UUID!`
+  """
+  id: UUID
+  """
+  ✨ `_expr` server value variant of `id` (✨ Generated from Field `ClueQuestionCondition`.`id` of type `UUID!`)
+  """
+  id_expr: UUID_Expr @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `ClueQuestionCondition`.`clueId` of type `UUID!`
+  """
+  clueId: UUID
+  """
+  ✨ `_expr` server value variant of `clueId` (✨ Generated from Field `ClueQuestionCondition`.`clueId` of type `UUID!`)
+  """
+  clueId_expr: UUID_Expr @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `ClueQuestionCondition`.`clue` of type `Clue!`
+  """
+  clue: Clue_Key @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `ClueQuestionCondition`.`answer` of type `String!`
+  """
+  answer: String
+  """
+  ✨ `_expr` server value variant of `answer` (✨ Generated from Field `ClueQuestionCondition`.`answer` of type `String!`)
+  """
+  answer_expr: String_Expr @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `ClueQuestionCondition`.`hint` of type `String!`
+  """
+  hint: String
+  """
+  ✨ `_expr` server value variant of `hint` (✨ Generated from Field `ClueQuestionCondition`.`hint` of type `String!`)
+  """
+  hint_expr: String_Expr @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `ClueQuestionCondition`.`isCompleted` of type `Boolean!`
+  """
+  isCompleted: Boolean
+  """
+  ✨ `_expr` server value variant of `isCompleted` (✨ Generated from Field `ClueQuestionCondition`.`isCompleted` of type `Boolean!`)
+  """
+  isCompleted_expr: Boolean_Expr @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `ClueQuestionCondition`.`question` of type `String!`
+  """
+  question: String
+  """
+  ✨ `_expr` server value variant of `question` (✨ Generated from Field `ClueQuestionCondition`.`question` of type `String!`)
+  """
+  question_expr: String_Expr @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `ClueQuestionCondition`.`response` of type `String`
+  """
+  response: String
+  """
+  ✨ `_expr` server value variant of `response` (✨ Generated from Field `ClueQuestionCondition`.`response` of type `String`)
+  """
+  response_expr: String_Expr @fdc_forbiddenInVariables
+}
+"""
+✨ Generated filter input type for table 'ClueQuestionCondition'. This input allows filtering objects using various conditions. Use `_or`, `_and`, and `_not` to compose complex filters.
+"""
+input ClueQuestionCondition_Filter {
+  """
+  Apply multiple filter conditions using `AND` logic.
+  """
+  _and: [ClueQuestionCondition_Filter!]
+  """
+  Negate the result of the provided filter condition.
+  """
+  _not: ClueQuestionCondition_Filter
+  """
+  Apply multiple filter conditions using `OR` logic.
+  """
+  _or: [ClueQuestionCondition_Filter!]
+  """
+  ✨ Generated from Field `ClueQuestionCondition`.`id` of type `UUID!`
+  """
+  id: UUID_Filter
+  """
+  ✨ Generated from Field `ClueQuestionCondition`.`clueId` of type `UUID!`
+  """
+  clueId: UUID_Filter
+  """
+  ✨ Generated from Field `ClueQuestionCondition`.`clue` of type `Clue!`
+  """
+  clue: Clue_Filter
+  """
+  ✨ Generated from Field `ClueQuestionCondition`.`answer` of type `String!`
+  """
+  answer: String_Filter
+  """
+  ✨ Generated from Field `ClueQuestionCondition`.`hint` of type `String!`
+  """
+  hint: String_Filter
+  """
+  ✨ Generated from Field `ClueQuestionCondition`.`isCompleted` of type `Boolean!`
+  """
+  isCompleted: Boolean_Filter
+  """
+  ✨ Generated from Field `ClueQuestionCondition`.`question` of type `String!`
+  """
+  question: String_Filter
+  """
+  ✨ Generated from Field `ClueQuestionCondition`.`response` of type `String`
+  """
+  response: String_Filter
+}
+"""
+✨ Generated first-row input type for table 'ClueQuestionCondition'. This input selects the first row matching the filter criteria, ordered according to the specified conditions.
+"""
+input ClueQuestionCondition_FirstRow {
+  """
+  Order the result by the specified fields.
+  """
+  orderBy: [ClueQuestionCondition_Order!]
+  """
+  Filters rows based on the specified conditions.
+  """
+  where: ClueQuestionCondition_Filter
+}
+"""
+✨ Generated having input type for table 'ClueQuestionCondition'. This input allows you to filter groups during aggregate queries using various conditions. Use `_or`, `_and`, and `_not` to compose complex filters.
+"""
+input ClueQuestionCondition_Having {
+  """
+  Apply multiple Having conditions using `AND` logic.
+  """
+  _and: [ClueQuestionCondition_Having!]
+  """
+  Whether to apply DISTINCT to the aggregate function.
+  """
+  _distinct: Boolean
+  """
+  Negate the result of the provided Having condition.
+  """
+  _not: ClueQuestionCondition_Having
+  """
+  Apply multiple Having conditions using `OR` logic.
+  """
+  _or: [ClueQuestionCondition_Having!]
+  """
+  ✨ Generated from Field `ClueQuestionCondition`.`_count` of type `Int!`
+  """
+  _count: Int_Filter
+  """
+  ✨ Generated from Field `ClueQuestionCondition`.`answer_count` of type `Int!`
+  """
+  answer_count: Int_Filter
+  """
+  ✨ Generated from Field `ClueQuestionCondition`.`clueId_count` of type `Int!`
+  """
+  clueId_count: Int_Filter
+  """
+  ✨ Generated from Field `ClueQuestionCondition`.`hint_count` of type `Int!`
+  """
+  hint_count: Int_Filter
+  """
+  ✨ Generated from Field `ClueQuestionCondition`.`id_count` of type `Int!`
+  """
+  id_count: Int_Filter
+  """
+  ✨ Generated from Field `ClueQuestionCondition`.`isCompleted_count` of type `Int!`
+  """
+  isCompleted_count: Int_Filter
+  """
+  ✨ Generated from Field `ClueQuestionCondition`.`question_count` of type `Int!`
+  """
+  question_count: Int_Filter
+  """
+  ✨ Generated from Field `ClueQuestionCondition`.`response_count` of type `Int!`
+  """
+  response_count: Int_Filter
+}
+"""
+✨ Generated key input type for table 'ClueQuestionCondition'. It represents the primary key fields used to uniquely identify a row in the table.
+"""
+input ClueQuestionCondition_Key {
+  """
+  ✨ Generated from Field `ClueQuestionCondition`.`id` of type `UUID!`
+  """
+  id: UUID
+  """
+  ✨ `_expr` server value variant of `id` (✨ Generated from Field `ClueQuestionCondition`.`id` of type `UUID!`)
+  """
+  id_expr: UUID_Expr @fdc_forbiddenInVariables
+}
+"""
+✨ Generated list filter input type for table 'ClueQuestionCondition'. This input applies filtering logic based on the count or existence of related objects that matches certain criteria.
+"""
+input ClueQuestionCondition_ListFilter {
+  """
+  The desired number of objects that match the condition (defaults to at least one).
+  """
+  count: Int_Filter = {gt:0}
+  """
+  Condition of the related objects to filter for.
+  """
+  exist: ClueQuestionCondition_Filter
+}
+"""
+✨ Generated order input type for table 'ClueQuestionCondition'. This input defines the sorting order of rows in query results based on one or more fields.
+"""
+input ClueQuestionCondition_Order {
+  """
+  ✨ Generated from Field `ClueQuestionCondition`.`id` of type `UUID!`
+  """
+  id: OrderDirection
+  """
+  ✨ Generated from Field `ClueQuestionCondition`.`clueId` of type `UUID!`
+  """
+  clueId: OrderDirection
+  """
+  ✨ Generated from Field `ClueQuestionCondition`.`clue` of type `Clue!`
+  """
+  clue: Clue_Order
+  """
+  ✨ Generated from Field `ClueQuestionCondition`.`answer` of type `String!`
+  """
+  answer: OrderDirection
+  """
+  ✨ Generated from Field `ClueQuestionCondition`.`hint` of type `String!`
+  """
+  hint: OrderDirection
+  """
+  ✨ Generated from Field `ClueQuestionCondition`.`isCompleted` of type `Boolean!`
+  """
+  isCompleted: OrderDirection
+  """
+  ✨ Generated from Field `ClueQuestionCondition`.`question` of type `String!`
+  """
+  question: OrderDirection
+  """
+  ✨ Generated from Field `ClueQuestionCondition`.`response` of type `String`
+  """
+  response: OrderDirection
+  """
+  ✨ Generated from Field `ClueQuestionCondition`.`_count` of type `Int!`
+  """
+  _count: OrderDirection
+  """
+  ✨ Generated from Field `ClueQuestionCondition`.`answer_count` of type `Int!`
+  """
+  answer_count: OrderDirection
+  """
+  ✨ Generated from Field `ClueQuestionCondition`.`clueId_count` of type `Int!`
+  """
+  clueId_count: OrderDirection
+  """
+  ✨ Generated from Field `ClueQuestionCondition`.`hint_count` of type `Int!`
+  """
+  hint_count: OrderDirection
+  """
+  ✨ Generated from Field `ClueQuestionCondition`.`id_count` of type `Int!`
+  """
+  id_count: OrderDirection
+  """
+  ✨ Generated from Field `ClueQuestionCondition`.`isCompleted_count` of type `Int!`
+  """
+  isCompleted_count: OrderDirection
+  """
+  ✨ Generated from Field `ClueQuestionCondition`.`question_count` of type `Int!`
+  """
+  question_count: OrderDirection
+  """
+  ✨ Generated from Field `ClueQuestionCondition`.`response_count` of type `Int!`
+  """
+  response_count: OrderDirection
+}
+"""
+✨ Generated data input type for table 'Note'. It includes all necessary fields for creating or upserting rows into table.
+"""
+input Note_Data {
+  """
+  ✨ Generated from Field `Note`.`id` of type `UUID!`
+  """
+  id: UUID
+  """
+  ✨ `_expr` server value variant of `id` (✨ Generated from Field `Note`.`id` of type `UUID!`)
+  """
+  id_expr: UUID_Expr @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `Note`.`adventureId` of type `UUID!`
+  """
+  adventureId: UUID
+  """
+  ✨ `_expr` server value variant of `adventureId` (✨ Generated from Field `Note`.`adventureId` of type `UUID!`)
+  """
+  adventureId_expr: UUID_Expr @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `Note`.`adventure` of type `Adventure!`
+  """
+  adventure: Adventure_Key @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `Note`.`body` of type `String!`
+  """
+  body: String
+  """
+  ✨ `_expr` server value variant of `body` (✨ Generated from Field `Note`.`body` of type `String!`)
+  """
+  body_expr: String_Expr @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `Note`.`icon` of type `String!`
+  """
+  icon: String
+  """
+  ✨ `_expr` server value variant of `icon` (✨ Generated from Field `Note`.`icon` of type `String!`)
+  """
+  icon_expr: String_Expr @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `Note`.`sortOrder` of type `Int!`
+  """
+  sortOrder: Int
+  """
+  ✨ `_expr` server value variant of `sortOrder` (✨ Generated from Field `Note`.`sortOrder` of type `Int!`)
+  """
+  sortOrder_expr: Int_Expr @fdc_forbiddenInVariables
+  """
+  ✨ `_update` server value variant of `sortOrder` (✨ Generated from Field `Note`.`sortOrder` of type `Int!`)
+  """
+  sortOrder_update: [Int_Update!] @fdc_forbiddenInVariables
+}
+"""
+✨ Generated filter input type for table 'Note'. This input allows filtering objects using various conditions. Use `_or`, `_and`, and `_not` to compose complex filters.
+"""
+input Note_Filter {
+  """
+  Apply multiple filter conditions using `AND` logic.
+  """
+  _and: [Note_Filter!]
+  """
+  Negate the result of the provided filter condition.
+  """
+  _not: Note_Filter
+  """
+  Apply multiple filter conditions using `OR` logic.
+  """
+  _or: [Note_Filter!]
+  """
+  ✨ Generated from Field `Note`.`id` of type `UUID!`
+  """
+  id: UUID_Filter
+  """
+  ✨ Generated from Field `Note`.`adventureId` of type `UUID!`
+  """
+  adventureId: UUID_Filter
+  """
+  ✨ Generated from Field `Note`.`adventure` of type `Adventure!`
+  """
+  adventure: Adventure_Filter
+  """
+  ✨ Generated from Field `Note`.`body` of type `String!`
+  """
+  body: String_Filter
+  """
+  ✨ Generated from Field `Note`.`icon` of type `String!`
+  """
+  icon: String_Filter
+  """
+  ✨ Generated from Field `Note`.`sortOrder` of type `Int!`
+  """
+  sortOrder: Int_Filter
+}
+"""
+✨ Generated first-row input type for table 'Note'. This input selects the first row matching the filter criteria, ordered according to the specified conditions.
+"""
+input Note_FirstRow {
+  """
+  Order the result by the specified fields.
+  """
+  orderBy: [Note_Order!]
+  """
+  Filters rows based on the specified conditions.
+  """
+  where: Note_Filter
+}
+"""
+✨ Generated having input type for table 'Note'. This input allows you to filter groups during aggregate queries using various conditions. Use `_or`, `_and`, and `_not` to compose complex filters.
+"""
+input Note_Having {
+  """
+  Apply multiple Having conditions using `AND` logic.
+  """
+  _and: [Note_Having!]
+  """
+  Whether to apply DISTINCT to the aggregate function.
+  """
+  _distinct: Boolean
+  """
+  Negate the result of the provided Having condition.
+  """
+  _not: Note_Having
+  """
+  Apply multiple Having conditions using `OR` logic.
+  """
+  _or: [Note_Having!]
+  """
+  ✨ Generated from Field `Note`.`_count` of type `Int!`
+  """
+  _count: Int_Filter
+  """
+  ✨ Generated from Field `Note`.`adventureId_count` of type `Int!`
+  """
+  adventureId_count: Int_Filter
+  """
+  ✨ Generated from Field `Note`.`body_count` of type `Int!`
+  """
+  body_count: Int_Filter
+  """
+  ✨ Generated from Field `Note`.`icon_count` of type `Int!`
+  """
+  icon_count: Int_Filter
+  """
+  ✨ Generated from Field `Note`.`id_count` of type `Int!`
+  """
+  id_count: Int_Filter
+  """
+  ✨ Generated from Field `Note`.`sortOrder_count` of type `Int!`
+  """
+  sortOrder_count: Int_Filter
+  """
+  ✨ Generated from Field `Note`.`sortOrder_sum` of type `Int`
+  """
+  sortOrder_sum: Int_Filter
+  """
+  ✨ Generated from Field `Note`.`sortOrder_avg` of type `Float`
+  """
+  sortOrder_avg: Float_Filter
+  """
+  ✨ Generated from Field `Note`.`sortOrder_min` of type `Int`
+  """
+  sortOrder_min: Int_Filter
+  """
+  ✨ Generated from Field `Note`.`sortOrder_max` of type `Int`
+  """
+  sortOrder_max: Int_Filter
+}
+"""
+✨ Generated key input type for table 'Note'. It represents the primary key fields used to uniquely identify a row in the table.
+"""
+input Note_Key {
+  """
+  ✨ Generated from Field `Note`.`id` of type `UUID!`
+  """
+  id: UUID
+  """
+  ✨ `_expr` server value variant of `id` (✨ Generated from Field `Note`.`id` of type `UUID!`)
+  """
+  id_expr: UUID_Expr @fdc_forbiddenInVariables
+}
+"""
+✨ Generated list filter input type for table 'Note'. This input applies filtering logic based on the count or existence of related objects that matches certain criteria.
+"""
+input Note_ListFilter {
+  """
+  The desired number of objects that match the condition (defaults to at least one).
+  """
+  count: Int_Filter = {gt:0}
+  """
+  Condition of the related objects to filter for.
+  """
+  exist: Note_Filter
+}
+"""
+✨ Generated order input type for table 'Note'. This input defines the sorting order of rows in query results based on one or more fields.
+"""
+input Note_Order {
+  """
+  ✨ Generated from Field `Note`.`id` of type `UUID!`
+  """
+  id: OrderDirection
+  """
+  ✨ Generated from Field `Note`.`adventureId` of type `UUID!`
+  """
+  adventureId: OrderDirection
+  """
+  ✨ Generated from Field `Note`.`adventure` of type `Adventure!`
+  """
+  adventure: Adventure_Order
+  """
+  ✨ Generated from Field `Note`.`body` of type `String!`
+  """
+  body: OrderDirection
+  """
+  ✨ Generated from Field `Note`.`icon` of type `String!`
+  """
+  icon: OrderDirection
+  """
+  ✨ Generated from Field `Note`.`sortOrder` of type `Int!`
+  """
+  sortOrder: OrderDirection
+  """
+  ✨ Generated from Field `Note`.`_count` of type `Int!`
+  """
+  _count: OrderDirection
+  """
+  ✨ Generated from Field `Note`.`adventureId_count` of type `Int!`
+  """
+  adventureId_count: OrderDirection
+  """
+  ✨ Generated from Field `Note`.`body_count` of type `Int!`
+  """
+  body_count: OrderDirection
+  """
+  ✨ Generated from Field `Note`.`icon_count` of type `Int!`
+  """
+  icon_count: OrderDirection
+  """
+  ✨ Generated from Field `Note`.`id_count` of type `Int!`
+  """
+  id_count: OrderDirection
+  """
+  ✨ Generated from Field `Note`.`sortOrder_count` of type `Int!`
+  """
+  sortOrder_count: OrderDirection
+  """
+  ✨ Generated from Field `Note`.`sortOrder_sum` of type `Int`
+  """
+  sortOrder_sum: OrderDirection
+  """
+  ✨ Generated from Field `Note`.`sortOrder_avg` of type `Float`
+  """
+  sortOrder_avg: OrderDirection
+  """
+  ✨ Generated from Field `Note`.`sortOrder_min` of type `Int`
+  """
+  sortOrder_min: OrderDirection
+  """
+  ✨ Generated from Field `Note`.`sortOrder_max` of type `Int`
+  """
+  sortOrder_max: OrderDirection
+}
+"""
+✨ Generated data input type for table 'PointLeg'. It includes all necessary fields for creating or upserting rows into table.
+"""
+input PointLeg_Data {
+  """
+  ✨ Generated from Field `PointLeg`.`id` of type `UUID!`
+  """
+  id: UUID
+  """
+  ✨ `_expr` server value variant of `id` (✨ Generated from Field `PointLeg`.`id` of type `UUID!`)
+  """
+  id_expr: UUID_Expr @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `PointLeg`.`endingRouteWaypointId` of type `UUID!`
+  """
+  endingRouteWaypointId: UUID
+  """
+  ✨ `_expr` server value variant of `endingRouteWaypointId` (✨ Generated from Field `PointLeg`.`endingRouteWaypointId` of type `UUID!`)
+  """
+  endingRouteWaypointId_expr: UUID_Expr @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `PointLeg`.`routeId` of type `UUID!`
+  """
+  routeId: UUID
+  """
+  ✨ `_expr` server value variant of `routeId` (✨ Generated from Field `PointLeg`.`routeId` of type `UUID!`)
+  """
+  routeId_expr: UUID_Expr @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `PointLeg`.`startingRouteWaypointId` of type `UUID!`
+  """
+  startingRouteWaypointId: UUID
+  """
+  ✨ `_expr` server value variant of `startingRouteWaypointId` (✨ Generated from Field `PointLeg`.`startingRouteWaypointId` of type `UUID!`)
+  """
+  startingRouteWaypointId_expr: UUID_Expr @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `PointLeg`.`endingRouteWaypoint` of type `RouteWaypoint!`
+  """
+  endingRouteWaypoint: RouteWaypoint_Key @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `PointLeg`.`route` of type `Route!`
+  """
+  route: Route_Key @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `PointLeg`.`startingRouteWaypoint` of type `RouteWaypoint!`
+  """
+  startingRouteWaypoint: RouteWaypoint_Key @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `PointLeg`.`distance` of type `Int`
+  """
+  distance: Int
+  """
+  ✨ `_expr` server value variant of `distance` (✨ Generated from Field `PointLeg`.`distance` of type `Int`)
+  """
+  distance_expr: Int_Expr @fdc_forbiddenInVariables
+  """
+  ✨ `_update` server value variant of `distance` (✨ Generated from Field `PointLeg`.`distance` of type `Int`)
+  """
+  distance_update: [Int_Update!] @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `PointLeg`.`expectedTravelTime` of type `Int`
+  """
+  expectedTravelTime: Int
+  """
+  ✨ `_expr` server value variant of `expectedTravelTime` (✨ Generated from Field `PointLeg`.`expectedTravelTime` of type `Int`)
+  """
+  expectedTravelTime_expr: Int_Expr @fdc_forbiddenInVariables
+  """
+  ✨ `_update` server value variant of `expectedTravelTime` (✨ Generated from Field `PointLeg`.`expectedTravelTime` of type `Int`)
+  """
+  expectedTravelTime_update: [Int_Update!] @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `PointLeg`.`sortOrder` of type `Int!`
+  """
+  sortOrder: Int
+  """
+  ✨ `_expr` server value variant of `sortOrder` (✨ Generated from Field `PointLeg`.`sortOrder` of type `Int!`)
+  """
+  sortOrder_expr: Int_Expr @fdc_forbiddenInVariables
+  """
+  ✨ `_update` server value variant of `sortOrder` (✨ Generated from Field `PointLeg`.`sortOrder` of type `Int!`)
+  """
+  sortOrder_update: [Int_Update!] @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `PointLeg`.`transportType` of type `TransportType!`
+  """
+  transportType: TransportType
+  """
+  ✨ `_expr` server value variant of `transportType` (✨ Generated from Field `PointLeg`.`transportType` of type `TransportType!`)
+  """
+  transportType_expr: TransportType_Expr @fdc_forbiddenInVariables
+}
+"""
+✨ Generated filter input type for table 'PointLeg'. This input allows filtering objects using various conditions. Use `_or`, `_and`, and `_not` to compose complex filters.
+"""
+input PointLeg_Filter {
+  """
+  Apply multiple filter conditions using `AND` logic.
+  """
+  _and: [PointLeg_Filter!]
+  """
+  Negate the result of the provided filter condition.
+  """
+  _not: PointLeg_Filter
+  """
+  Apply multiple filter conditions using `OR` logic.
+  """
+  _or: [PointLeg_Filter!]
+  """
+  ✨ Generated from Field `PointLeg`.`id` of type `UUID!`
+  """
+  id: UUID_Filter
+  """
+  ✨ Generated from Field `PointLeg`.`endingRouteWaypointId` of type `UUID!`
+  """
+  endingRouteWaypointId: UUID_Filter
+  """
+  ✨ Generated from Field `PointLeg`.`routeId` of type `UUID!`
+  """
+  routeId: UUID_Filter
+  """
+  ✨ Generated from Field `PointLeg`.`startingRouteWaypointId` of type `UUID!`
+  """
+  startingRouteWaypointId: UUID_Filter
+  """
+  ✨ Generated from Field `PointLeg`.`endingRouteWaypoint` of type `RouteWaypoint!`
+  """
+  endingRouteWaypoint: RouteWaypoint_Filter
+  """
+  ✨ Generated from Field `PointLeg`.`route` of type `Route!`
+  """
+  route: Route_Filter
+  """
+  ✨ Generated from Field `PointLeg`.`startingRouteWaypoint` of type `RouteWaypoint!`
+  """
+  startingRouteWaypoint: RouteWaypoint_Filter
+  """
+  ✨ Generated from Field `PointLeg`.`distance` of type `Int`
+  """
+  distance: Int_Filter
+  """
+  ✨ Generated from Field `PointLeg`.`expectedTravelTime` of type `Int`
+  """
+  expectedTravelTime: Int_Filter
+  """
+  ✨ Generated from Field `PointLeg`.`sortOrder` of type `Int!`
+  """
+  sortOrder: Int_Filter
+  """
+  ✨ Generated from Field `PointLeg`.`transportType` of type `TransportType!`
+  """
+  transportType: TransportType_Filter
+}
+"""
+✨ Generated first-row input type for table 'PointLeg'. This input selects the first row matching the filter criteria, ordered according to the specified conditions.
+"""
+input PointLeg_FirstRow {
+  """
+  Order the result by the specified fields.
+  """
+  orderBy: [PointLeg_Order!]
+  """
+  Filters rows based on the specified conditions.
+  """
+  where: PointLeg_Filter
+}
+"""
+✨ Generated having input type for table 'PointLeg'. This input allows you to filter groups during aggregate queries using various conditions. Use `_or`, `_and`, and `_not` to compose complex filters.
+"""
+input PointLeg_Having {
+  """
+  Apply multiple Having conditions using `AND` logic.
+  """
+  _and: [PointLeg_Having!]
+  """
+  Whether to apply DISTINCT to the aggregate function.
+  """
+  _distinct: Boolean
+  """
+  Negate the result of the provided Having condition.
+  """
+  _not: PointLeg_Having
+  """
+  Apply multiple Having conditions using `OR` logic.
+  """
+  _or: [PointLeg_Having!]
+  """
+  ✨ Generated from Field `PointLeg`.`_count` of type `Int!`
+  """
+  _count: Int_Filter
+  """
+  ✨ Generated from Field `PointLeg`.`distance_count` of type `Int!`
+  """
+  distance_count: Int_Filter
+  """
+  ✨ Generated from Field `PointLeg`.`endingRouteWaypointId_count` of type `Int!`
+  """
+  endingRouteWaypointId_count: Int_Filter
+  """
+  ✨ Generated from Field `PointLeg`.`expectedTravelTime_count` of type `Int!`
+  """
+  expectedTravelTime_count: Int_Filter
+  """
+  ✨ Generated from Field `PointLeg`.`id_count` of type `Int!`
+  """
+  id_count: Int_Filter
+  """
+  ✨ Generated from Field `PointLeg`.`routeId_count` of type `Int!`
+  """
+  routeId_count: Int_Filter
+  """
+  ✨ Generated from Field `PointLeg`.`sortOrder_count` of type `Int!`
+  """
+  sortOrder_count: Int_Filter
+  """
+  ✨ Generated from Field `PointLeg`.`startingRouteWaypointId_count` of type `Int!`
+  """
+  startingRouteWaypointId_count: Int_Filter
+  """
+  ✨ Generated from Field `PointLeg`.`transportType_count` of type `Int!`
+  """
+  transportType_count: Int_Filter
+  """
+  ✨ Generated from Field `PointLeg`.`distance_sum` of type `Int`
+  """
+  distance_sum: Int_Filter
+  """
+  ✨ Generated from Field `PointLeg`.`expectedTravelTime_sum` of type `Int`
+  """
+  expectedTravelTime_sum: Int_Filter
+  """
+  ✨ Generated from Field `PointLeg`.`sortOrder_sum` of type `Int`
+  """
+  sortOrder_sum: Int_Filter
+  """
+  ✨ Generated from Field `PointLeg`.`distance_avg` of type `Float`
+  """
+  distance_avg: Float_Filter
+  """
+  ✨ Generated from Field `PointLeg`.`expectedTravelTime_avg` of type `Float`
+  """
+  expectedTravelTime_avg: Float_Filter
+  """
+  ✨ Generated from Field `PointLeg`.`sortOrder_avg` of type `Float`
+  """
+  sortOrder_avg: Float_Filter
+  """
+  ✨ Generated from Field `PointLeg`.`distance_min` of type `Int`
+  """
+  distance_min: Int_Filter
+  """
+  ✨ Generated from Field `PointLeg`.`expectedTravelTime_min` of type `Int`
+  """
+  expectedTravelTime_min: Int_Filter
+  """
+  ✨ Generated from Field `PointLeg`.`sortOrder_min` of type `Int`
+  """
+  sortOrder_min: Int_Filter
+  """
+  ✨ Generated from Field `PointLeg`.`distance_max` of type `Int`
+  """
+  distance_max: Int_Filter
+  """
+  ✨ Generated from Field `PointLeg`.`expectedTravelTime_max` of type `Int`
+  """
+  expectedTravelTime_max: Int_Filter
+  """
+  ✨ Generated from Field `PointLeg`.`sortOrder_max` of type `Int`
+  """
+  sortOrder_max: Int_Filter
+}
+"""
+✨ Generated key input type for table 'PointLeg'. It represents the primary key fields used to uniquely identify a row in the table.
+"""
+input PointLeg_Key {
+  """
+  ✨ Generated from Field `PointLeg`.`id` of type `UUID!`
+  """
+  id: UUID
+  """
+  ✨ `_expr` server value variant of `id` (✨ Generated from Field `PointLeg`.`id` of type `UUID!`)
+  """
+  id_expr: UUID_Expr @fdc_forbiddenInVariables
+}
+"""
+✨ Generated list filter input type for table 'PointLeg'. This input applies filtering logic based on the count or existence of related objects that matches certain criteria.
+"""
+input PointLeg_ListFilter {
+  """
+  The desired number of objects that match the condition (defaults to at least one).
+  """
+  count: Int_Filter = {gt:0}
+  """
+  Condition of the related objects to filter for.
+  """
+  exist: PointLeg_Filter
+}
+"""
+✨ Generated order input type for table 'PointLeg'. This input defines the sorting order of rows in query results based on one or more fields.
+"""
+input PointLeg_Order {
+  """
+  ✨ Generated from Field `PointLeg`.`id` of type `UUID!`
+  """
+  id: OrderDirection
+  """
+  ✨ Generated from Field `PointLeg`.`endingRouteWaypointId` of type `UUID!`
+  """
+  endingRouteWaypointId: OrderDirection
+  """
+  ✨ Generated from Field `PointLeg`.`routeId` of type `UUID!`
+  """
+  routeId: OrderDirection
+  """
+  ✨ Generated from Field `PointLeg`.`startingRouteWaypointId` of type `UUID!`
+  """
+  startingRouteWaypointId: OrderDirection
+  """
+  ✨ Generated from Field `PointLeg`.`endingRouteWaypoint` of type `RouteWaypoint!`
+  """
+  endingRouteWaypoint: RouteWaypoint_Order
+  """
+  ✨ Generated from Field `PointLeg`.`route` of type `Route!`
+  """
+  route: Route_Order
+  """
+  ✨ Generated from Field `PointLeg`.`startingRouteWaypoint` of type `RouteWaypoint!`
+  """
+  startingRouteWaypoint: RouteWaypoint_Order
+  """
+  ✨ Generated from Field `PointLeg`.`distance` of type `Int`
+  """
+  distance: OrderDirection
+  """
+  ✨ Generated from Field `PointLeg`.`expectedTravelTime` of type `Int`
+  """
+  expectedTravelTime: OrderDirection
+  """
+  ✨ Generated from Field `PointLeg`.`sortOrder` of type `Int!`
+  """
+  sortOrder: OrderDirection
+  """
+  ✨ Generated from Field `PointLeg`.`transportType` of type `TransportType!`
+  """
+  transportType: OrderDirection
+  """
+  ✨ Generated from Field `PointLeg`.`_count` of type `Int!`
+  """
+  _count: OrderDirection
+  """
+  ✨ Generated from Field `PointLeg`.`distance_count` of type `Int!`
+  """
+  distance_count: OrderDirection
+  """
+  ✨ Generated from Field `PointLeg`.`endingRouteWaypointId_count` of type `Int!`
+  """
+  endingRouteWaypointId_count: OrderDirection
+  """
+  ✨ Generated from Field `PointLeg`.`expectedTravelTime_count` of type `Int!`
+  """
+  expectedTravelTime_count: OrderDirection
+  """
+  ✨ Generated from Field `PointLeg`.`id_count` of type `Int!`
+  """
+  id_count: OrderDirection
+  """
+  ✨ Generated from Field `PointLeg`.`routeId_count` of type `Int!`
+  """
+  routeId_count: OrderDirection
+  """
+  ✨ Generated from Field `PointLeg`.`sortOrder_count` of type `Int!`
+  """
+  sortOrder_count: OrderDirection
+  """
+  ✨ Generated from Field `PointLeg`.`startingRouteWaypointId_count` of type `Int!`
+  """
+  startingRouteWaypointId_count: OrderDirection
+  """
+  ✨ Generated from Field `PointLeg`.`transportType_count` of type `Int!`
+  """
+  transportType_count: OrderDirection
+  """
+  ✨ Generated from Field `PointLeg`.`distance_sum` of type `Int`
+  """
+  distance_sum: OrderDirection
+  """
+  ✨ Generated from Field `PointLeg`.`expectedTravelTime_sum` of type `Int`
+  """
+  expectedTravelTime_sum: OrderDirection
+  """
+  ✨ Generated from Field `PointLeg`.`sortOrder_sum` of type `Int`
+  """
+  sortOrder_sum: OrderDirection
+  """
+  ✨ Generated from Field `PointLeg`.`distance_avg` of type `Float`
+  """
+  distance_avg: OrderDirection
+  """
+  ✨ Generated from Field `PointLeg`.`expectedTravelTime_avg` of type `Float`
+  """
+  expectedTravelTime_avg: OrderDirection
+  """
+  ✨ Generated from Field `PointLeg`.`sortOrder_avg` of type `Float`
+  """
+  sortOrder_avg: OrderDirection
+  """
+  ✨ Generated from Field `PointLeg`.`distance_min` of type `Int`
+  """
+  distance_min: OrderDirection
+  """
+  ✨ Generated from Field `PointLeg`.`expectedTravelTime_min` of type `Int`
+  """
+  expectedTravelTime_min: OrderDirection
+  """
+  ✨ Generated from Field `PointLeg`.`sortOrder_min` of type `Int`
+  """
+  sortOrder_min: OrderDirection
+  """
+  ✨ Generated from Field `PointLeg`.`distance_max` of type `Int`
+  """
+  distance_max: OrderDirection
+  """
+  ✨ Generated from Field `PointLeg`.`expectedTravelTime_max` of type `Int`
+  """
+  expectedTravelTime_max: OrderDirection
+  """
+  ✨ Generated from Field `PointLeg`.`sortOrder_max` of type `Int`
+  """
+  sortOrder_max: OrderDirection
+}
+"""
+✨ Generated filter input type for table 'ProgressStatus'. This input allows filtering objects using various conditions. Use `_or`, `_and`, and `_not` to compose complex filters.
+"""
+input ProgressStatus_Filter {
+  """
+  Match if field is exactly equal to provided value.
+  """
+  eq: ProgressStatus
+  """
+  ✨ `_expr` server value variant of `eq` (Match if field is exactly equal to provided value.)
+  """
+  eq_expr: ProgressStatus_Expr @fdc_forbiddenInVariables
+  """
+  Match if field is not equal to provided value.
+  """
+  ne: ProgressStatus
+  """
+  ✨ `_expr` server value variant of `ne` (Match if field is not equal to provided value.)
+  """
+  ne_expr: ProgressStatus_Expr @fdc_forbiddenInVariables
+  """
+  When true, match if field `IS NULL`. When false, match if field is `NOT NULL`.
+  """
+  isNull: Boolean
+  """
+  Match if field value is among the provided list of values.
+  """
+  in: [ProgressStatus!]
+  """
+  Match if field value is not among the provided list of values.
+  """
+  nin: [ProgressStatus!]
+  """
+  Match if field value is greater than the provided value, based on index ordering of supported enum values.
+  """
+  gt: ProgressStatus
+  """
+  ✨ `_expr` server value variant of `gt` (Match if field value is greater than the provided value, based on index ordering of supported enum values.)
+  """
+  gt_expr: ProgressStatus_Expr @fdc_forbiddenInVariables
+  """
+  Match if field is greater than or equal to the provided value.
+  """
+  ge: ProgressStatus
+  """
+  ✨ `_expr` server value variant of `ge` (Match if field is greater than or equal to the provided value.)
+  """
+  ge_expr: ProgressStatus_Expr @fdc_forbiddenInVariables
+  """
+  Match if field value is less than the provided value, based on index ordering of supported enum values.
+  """
+  lt: ProgressStatus
+  """
+  ✨ `_expr` server value variant of `lt` (Match if field value is less than the provided value, based on index ordering of supported enum values.)
+  """
+  lt_expr: ProgressStatus_Expr @fdc_forbiddenInVariables
+  """
+  Match if field is less than or equal to the provided value, based on index ordering of supported enum values.
+  """
+  le: ProgressStatus
+  """
+  ✨ `_expr` server value variant of `le` (Match if field is less than or equal to the provided value, based on index ordering of supported enum values.)
+  """
+  le_expr: ProgressStatus_Expr @fdc_forbiddenInVariables
+}
+"""
+✨ Generated list filter input type for table 'ProgressStatus'. This input applies filtering logic based on the count or existence of related objects that matches certain criteria.
+"""
+input ProgressStatus_ListFilter {
+  """
+  Match if list field contains the provided value as a member.
+  """
+  includes: ProgressStatus
+  """
+  ✨ `_expr` server value variant of `includes` (Match if list field contains the provided value as a member.)
+  """
+  includes_expr: ProgressStatus_Expr @fdc_forbiddenInVariables
+  """
+  Match if list field contains all of the provided values as members.
+  """
+  includesAll: [ProgressStatus!]
+  """
+  Match if list field does not contain the provided value as a member.
+  """
+  excludes: ProgressStatus
+  """
+  ✨ `_expr` server value variant of `excludes` (Match if list field does not contain the provided value as a member.)
+  """
+  excludes_expr: ProgressStatus_Expr @fdc_forbiddenInVariables
+  """
+  Match if list field does not contain any of the provided values as members.
+  """
+  excludesAll: [ProgressStatus!]
+  """
+  The desired number of enum values that match the condition (defaults to at least one).
+  """
+  count: Int_Filter = {gt:0}
+  """
+  Condition of the related objects to filter for.
+  """
+  exist: ProgressStatus_Filter
+}
+"""
+✨ Generated data input type for table 'Route'. It includes all necessary fields for creating or upserting rows into table.
+"""
+input Route_Data {
+  """
+  ✨ Generated from Field `Route`.`id` of type `UUID!`
+  """
+  id: UUID
+  """
+  ✨ `_expr` server value variant of `id` (✨ Generated from Field `Route`.`id` of type `UUID!`)
+  """
+  id_expr: UUID_Expr @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `Route`.`adventureId` of type `UUID!`
+  """
+  adventureId: UUID
+  """
+  ✨ `_expr` server value variant of `adventureId` (✨ Generated from Field `Route`.`adventureId` of type `UUID!`)
+  """
+  adventureId_expr: UUID_Expr @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `Route`.`adventure` of type `Adventure!`
+  """
+  adventure: Adventure_Key @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `Route`.`brief` of type `String`
+  """
+  brief: String
+  """
+  ✨ `_expr` server value variant of `brief` (✨ Generated from Field `Route`.`brief` of type `String`)
+  """
+  brief_expr: String_Expr @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `Route`.`day` of type `Int!`
+  """
+  day: Int
+  """
+  ✨ `_expr` server value variant of `day` (✨ Generated from Field `Route`.`day` of type `Int!`)
+  """
+  day_expr: Int_Expr @fdc_forbiddenInVariables
+  """
+  ✨ `_update` server value variant of `day` (✨ Generated from Field `Route`.`day` of type `Int!`)
+  """
+  day_update: [Int_Update!] @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `Route`.`defaultTransportType` of type `TransportType!`
+  """
+  defaultTransportType: TransportType
+  """
+  ✨ `_expr` server value variant of `defaultTransportType` (✨ Generated from Field `Route`.`defaultTransportType` of type `TransportType!`)
+  """
+  defaultTransportType_expr: TransportType_Expr @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `Route`.`intro` of type `String`
+  """
+  intro: String
+  """
+  ✨ `_expr` server value variant of `intro` (✨ Generated from Field `Route`.`intro` of type `String`)
+  """
+  intro_expr: String_Expr @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `Route`.`name` of type `String!`
+  """
+  name: String
+  """
+  ✨ `_expr` server value variant of `name` (✨ Generated from Field `Route`.`name` of type `String!`)
+  """
+  name_expr: String_Expr @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `Route`.`sortOrder` of type `Int!`
+  """
+  sortOrder: Int
+  """
+  ✨ `_expr` server value variant of `sortOrder` (✨ Generated from Field `Route`.`sortOrder` of type `Int!`)
+  """
+  sortOrder_expr: Int_Expr @fdc_forbiddenInVariables
+  """
+  ✨ `_update` server value variant of `sortOrder` (✨ Generated from Field `Route`.`sortOrder` of type `Int!`)
+  """
+  sortOrder_update: [Int_Update!] @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `Route`.`pointLegs_on_route` of type `[PointLeg!]!`
+  """
+  pointLegs_on_route: [PointLeg_Data!]
+  """
+  ✨ Generated from Field `Route`.`routeWaypoints_on_route` of type `[RouteWaypoint!]!`
+  """
+  routeWaypoints_on_route: [RouteWaypoint_Data!]
+}
+"""
+✨ Generated filter input type for table 'Route'. This input allows filtering objects using various conditions. Use `_or`, `_and`, and `_not` to compose complex filters.
+"""
+input Route_Filter {
+  """
+  Apply multiple filter conditions using `AND` logic.
+  """
+  _and: [Route_Filter!]
+  """
+  Negate the result of the provided filter condition.
+  """
+  _not: Route_Filter
+  """
+  Apply multiple filter conditions using `OR` logic.
+  """
+  _or: [Route_Filter!]
+  """
+  ✨ Generated from Field `Route`.`id` of type `UUID!`
+  """
+  id: UUID_Filter
+  """
+  ✨ Generated from Field `Route`.`adventureId` of type `UUID!`
+  """
+  adventureId: UUID_Filter
+  """
+  ✨ Generated from Field `Route`.`adventure` of type `Adventure!`
+  """
+  adventure: Adventure_Filter
+  """
+  ✨ Generated from Field `Route`.`brief` of type `String`
+  """
+  brief: String_Filter
+  """
+  ✨ Generated from Field `Route`.`day` of type `Int!`
+  """
+  day: Int_Filter
+  """
+  ✨ Generated from Field `Route`.`defaultTransportType` of type `TransportType!`
+  """
+  defaultTransportType: TransportType_Filter
+  """
+  ✨ Generated from Field `Route`.`intro` of type `String`
+  """
+  intro: String_Filter
+  """
+  ✨ Generated from Field `Route`.`name` of type `String!`
+  """
+  name: String_Filter
+  """
+  ✨ Generated from Field `Route`.`sortOrder` of type `Int!`
+  """
+  sortOrder: Int_Filter
+  """
+  ✨ Generated from Field `Route`.`pointLegs_on_route` of type `[PointLeg!]!`
+  """
+  pointLegs_on_route: PointLeg_ListFilter
+  """
+  ✨ Generated from Field `Route`.`routeWaypoints_on_route` of type `[RouteWaypoint!]!`
+  """
+  routeWaypoints_on_route: RouteWaypoint_ListFilter
+}
+"""
+✨ Generated first-row input type for table 'Route'. This input selects the first row matching the filter criteria, ordered according to the specified conditions.
+"""
+input Route_FirstRow {
+  """
+  Order the result by the specified fields.
+  """
+  orderBy: [Route_Order!]
+  """
+  Filters rows based on the specified conditions.
+  """
+  where: Route_Filter
+}
+"""
+✨ Generated having input type for table 'Route'. This input allows you to filter groups during aggregate queries using various conditions. Use `_or`, `_and`, and `_not` to compose complex filters.
+"""
+input Route_Having {
+  """
+  Apply multiple Having conditions using `AND` logic.
+  """
+  _and: [Route_Having!]
+  """
+  Whether to apply DISTINCT to the aggregate function.
+  """
+  _distinct: Boolean
+  """
+  Negate the result of the provided Having condition.
+  """
+  _not: Route_Having
+  """
+  Apply multiple Having conditions using `OR` logic.
+  """
+  _or: [Route_Having!]
+  """
+  ✨ Generated from Field `Route`.`_count` of type `Int!`
+  """
+  _count: Int_Filter
+  """
+  ✨ Generated from Field `Route`.`adventureId_count` of type `Int!`
+  """
+  adventureId_count: Int_Filter
+  """
+  ✨ Generated from Field `Route`.`brief_count` of type `Int!`
+  """
+  brief_count: Int_Filter
+  """
+  ✨ Generated from Field `Route`.`day_count` of type `Int!`
+  """
+  day_count: Int_Filter
+  """
+  ✨ Generated from Field `Route`.`defaultTransportType_count` of type `Int!`
+  """
+  defaultTransportType_count: Int_Filter
+  """
+  ✨ Generated from Field `Route`.`id_count` of type `Int!`
+  """
+  id_count: Int_Filter
+  """
+  ✨ Generated from Field `Route`.`intro_count` of type `Int!`
+  """
+  intro_count: Int_Filter
+  """
+  ✨ Generated from Field `Route`.`name_count` of type `Int!`
+  """
+  name_count: Int_Filter
+  """
+  ✨ Generated from Field `Route`.`sortOrder_count` of type `Int!`
+  """
+  sortOrder_count: Int_Filter
+  """
+  ✨ Generated from Field `Route`.`day_sum` of type `Int`
+  """
+  day_sum: Int_Filter
+  """
+  ✨ Generated from Field `Route`.`sortOrder_sum` of type `Int`
+  """
+  sortOrder_sum: Int_Filter
+  """
+  ✨ Generated from Field `Route`.`day_avg` of type `Float`
+  """
+  day_avg: Float_Filter
+  """
+  ✨ Generated from Field `Route`.`sortOrder_avg` of type `Float`
+  """
+  sortOrder_avg: Float_Filter
+  """
+  ✨ Generated from Field `Route`.`day_min` of type `Int`
+  """
+  day_min: Int_Filter
+  """
+  ✨ Generated from Field `Route`.`sortOrder_min` of type `Int`
+  """
+  sortOrder_min: Int_Filter
+  """
+  ✨ Generated from Field `Route`.`day_max` of type `Int`
+  """
+  day_max: Int_Filter
+  """
+  ✨ Generated from Field `Route`.`sortOrder_max` of type `Int`
+  """
+  sortOrder_max: Int_Filter
+}
+"""
+✨ Generated key input type for table 'Route'. It represents the primary key fields used to uniquely identify a row in the table.
+"""
+input Route_Key {
+  """
+  ✨ Generated from Field `Route`.`id` of type `UUID!`
+  """
+  id: UUID
+  """
+  ✨ `_expr` server value variant of `id` (✨ Generated from Field `Route`.`id` of type `UUID!`)
+  """
+  id_expr: UUID_Expr @fdc_forbiddenInVariables
+}
+"""
+✨ Generated list filter input type for table 'Route'. This input applies filtering logic based on the count or existence of related objects that matches certain criteria.
+"""
+input Route_ListFilter {
+  """
+  The desired number of objects that match the condition (defaults to at least one).
+  """
+  count: Int_Filter = {gt:0}
+  """
+  Condition of the related objects to filter for.
+  """
+  exist: Route_Filter
+}
+"""
+✨ Generated order input type for table 'Route'. This input defines the sorting order of rows in query results based on one or more fields.
+"""
+input Route_Order {
+  """
+  ✨ Generated from Field `Route`.`id` of type `UUID!`
+  """
+  id: OrderDirection
+  """
+  ✨ Generated from Field `Route`.`adventureId` of type `UUID!`
+  """
+  adventureId: OrderDirection
+  """
+  ✨ Generated from Field `Route`.`adventure` of type `Adventure!`
+  """
+  adventure: Adventure_Order
+  """
+  ✨ Generated from Field `Route`.`brief` of type `String`
+  """
+  brief: OrderDirection
+  """
+  ✨ Generated from Field `Route`.`day` of type `Int!`
+  """
+  day: OrderDirection
+  """
+  ✨ Generated from Field `Route`.`defaultTransportType` of type `TransportType!`
+  """
+  defaultTransportType: OrderDirection
+  """
+  ✨ Generated from Field `Route`.`intro` of type `String`
+  """
+  intro: OrderDirection
+  """
+  ✨ Generated from Field `Route`.`name` of type `String!`
+  """
+  name: OrderDirection
+  """
+  ✨ Generated from Field `Route`.`sortOrder` of type `Int!`
+  """
+  sortOrder: OrderDirection
+  """
+  ✨ Generated from Field `Route`.`_count` of type `Int!`
+  """
+  _count: OrderDirection
+  """
+  ✨ Generated from Field `Route`.`adventureId_count` of type `Int!`
+  """
+  adventureId_count: OrderDirection
+  """
+  ✨ Generated from Field `Route`.`brief_count` of type `Int!`
+  """
+  brief_count: OrderDirection
+  """
+  ✨ Generated from Field `Route`.`day_count` of type `Int!`
+  """
+  day_count: OrderDirection
+  """
+  ✨ Generated from Field `Route`.`defaultTransportType_count` of type `Int!`
+  """
+  defaultTransportType_count: OrderDirection
+  """
+  ✨ Generated from Field `Route`.`id_count` of type `Int!`
+  """
+  id_count: OrderDirection
+  """
+  ✨ Generated from Field `Route`.`intro_count` of type `Int!`
+  """
+  intro_count: OrderDirection
+  """
+  ✨ Generated from Field `Route`.`name_count` of type `Int!`
+  """
+  name_count: OrderDirection
+  """
+  ✨ Generated from Field `Route`.`sortOrder_count` of type `Int!`
+  """
+  sortOrder_count: OrderDirection
+  """
+  ✨ Generated from Field `Route`.`day_sum` of type `Int`
+  """
+  day_sum: OrderDirection
+  """
+  ✨ Generated from Field `Route`.`sortOrder_sum` of type `Int`
+  """
+  sortOrder_sum: OrderDirection
+  """
+  ✨ Generated from Field `Route`.`day_avg` of type `Float`
+  """
+  day_avg: OrderDirection
+  """
+  ✨ Generated from Field `Route`.`sortOrder_avg` of type `Float`
+  """
+  sortOrder_avg: OrderDirection
+  """
+  ✨ Generated from Field `Route`.`day_min` of type `Int`
+  """
+  day_min: OrderDirection
+  """
+  ✨ Generated from Field `Route`.`sortOrder_min` of type `Int`
+  """
+  sortOrder_min: OrderDirection
+  """
+  ✨ Generated from Field `Route`.`day_max` of type `Int`
+  """
+  day_max: OrderDirection
+  """
+  ✨ Generated from Field `Route`.`sortOrder_max` of type `Int`
+  """
+  sortOrder_max: OrderDirection
+}
+"""
+✨ Generated data input type for table 'RouteWaypoint'. It includes all necessary fields for creating or upserting rows into table.
+"""
+input RouteWaypoint_Data {
+  """
+  ✨ Generated from Field `RouteWaypoint`.`id` of type `UUID!`
+  """
+  id: UUID
+  """
+  ✨ `_expr` server value variant of `id` (✨ Generated from Field `RouteWaypoint`.`id` of type `UUID!`)
+  """
+  id_expr: UUID_Expr @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `RouteWaypoint`.`routeId` of type `UUID!`
+  """
+  routeId: UUID
+  """
+  ✨ `_expr` server value variant of `routeId` (✨ Generated from Field `RouteWaypoint`.`routeId` of type `UUID!`)
+  """
+  routeId_expr: UUID_Expr @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `RouteWaypoint`.`route` of type `Route!`
+  """
+  route: Route_Key @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `RouteWaypoint`.`applePlaceId` of type `String!`
+  """
+  applePlaceId: String
+  """
+  ✨ `_expr` server value variant of `applePlaceId` (✨ Generated from Field `RouteWaypoint`.`applePlaceId` of type `String!`)
+  """
+  applePlaceId_expr: String_Expr @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `RouteWaypoint`.`checkInOperationId` of type `UUID`
+  """
+  checkInOperationId: UUID
+  """
+  ✨ `_expr` server value variant of `checkInOperationId` (✨ Generated from Field `RouteWaypoint`.`checkInOperationId` of type `UUID`)
+  """
+  checkInOperationId_expr: UUID_Expr @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `RouteWaypoint`.`checkInRadius` of type `Float!`
+  """
+  checkInRadius: Float
+  """
+  ✨ `_expr` server value variant of `checkInRadius` (✨ Generated from Field `RouteWaypoint`.`checkInRadius` of type `Float!`)
+  """
+  checkInRadius_expr: Float_Expr @fdc_forbiddenInVariables
+  """
+  ✨ `_update` server value variant of `checkInRadius` (✨ Generated from Field `RouteWaypoint`.`checkInRadius` of type `Float!`)
+  """
+  checkInRadius_update: [Float_Update!] @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `RouteWaypoint`.`checkedAt` of type `Timestamp`
+  """
+  checkedAt: Timestamp
+  """
+  ✨ `_expr` server value variant of `checkedAt` (✨ Generated from Field `RouteWaypoint`.`checkedAt` of type `Timestamp`)
+  """
+  checkedAt_expr: Timestamp_Expr @fdc_forbiddenInVariables
+  """
+  ✨ `_time` server value variant of `checkedAt` (✨ Generated from Field `RouteWaypoint`.`checkedAt` of type `Timestamp`)
+  """
+  checkedAt_time: Timestamp_Relative @fdc_forbiddenInVariables
+  """
+  ✨ `_update` server value variant of `checkedAt` (✨ Generated from Field `RouteWaypoint`.`checkedAt` of type `Timestamp`)
+  """
+  checkedAt_update: [Timestamp_Update!] @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `RouteWaypoint`.`displayName` of type `String`
+  """
+  displayName: String
+  """
+  ✨ `_expr` server value variant of `displayName` (✨ Generated from Field `RouteWaypoint`.`displayName` of type `String`)
+  """
+  displayName_expr: String_Expr @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `RouteWaypoint`.`endTime` of type `String`
+  """
+  endTime: String
+  """
+  ✨ `_expr` server value variant of `endTime` (✨ Generated from Field `RouteWaypoint`.`endTime` of type `String`)
+  """
+  endTime_expr: String_Expr @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `RouteWaypoint`.`icon` of type `String!`
+  """
+  icon: String
+  """
+  ✨ `_expr` server value variant of `icon` (✨ Generated from Field `RouteWaypoint`.`icon` of type `String!`)
+  """
+  icon_expr: String_Expr @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `RouteWaypoint`.`intro` of type `String`
+  """
+  intro: String
+  """
+  ✨ `_expr` server value variant of `intro` (✨ Generated from Field `RouteWaypoint`.`intro` of type `String`)
+  """
+  intro_expr: String_Expr @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `RouteWaypoint`.`isChecked` of type `Boolean!`
+  """
+  isChecked: Boolean
+  """
+  ✨ `_expr` server value variant of `isChecked` (✨ Generated from Field `RouteWaypoint`.`isChecked` of type `Boolean!`)
+  """
+  isChecked_expr: Boolean_Expr @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `RouteWaypoint`.`sortOrder` of type `Int!`
+  """
+  sortOrder: Int
+  """
+  ✨ `_expr` server value variant of `sortOrder` (✨ Generated from Field `RouteWaypoint`.`sortOrder` of type `Int!`)
+  """
+  sortOrder_expr: Int_Expr @fdc_forbiddenInVariables
+  """
+  ✨ `_update` server value variant of `sortOrder` (✨ Generated from Field `RouteWaypoint`.`sortOrder` of type `Int!`)
+  """
+  sortOrder_update: [Int_Update!] @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `RouteWaypoint`.`startTime` of type `String`
+  """
+  startTime: String
+  """
+  ✨ `_expr` server value variant of `startTime` (✨ Generated from Field `RouteWaypoint`.`startTime` of type `String`)
+  """
+  startTime_expr: String_Expr @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `RouteWaypoint`.`clues_on_routeWaypoint` of type `[Clue!]!`
+  """
+  clues_on_routeWaypoint: [Clue_Data!]
+  """
+  ✨ Generated from Field `RouteWaypoint`.`pointLeg_on_endingRouteWaypoint` of type `PointLeg`
+  """
+  pointLeg_on_endingRouteWaypoint: PointLeg_Data
+  """
+  ✨ Generated from Field `RouteWaypoint`.`pointLeg_on_startingRouteWaypoint` of type `PointLeg`
+  """
+  pointLeg_on_startingRouteWaypoint: PointLeg_Data
+}
+"""
+✨ Generated filter input type for table 'RouteWaypoint'. This input allows filtering objects using various conditions. Use `_or`, `_and`, and `_not` to compose complex filters.
+"""
+input RouteWaypoint_Filter {
+  """
+  Apply multiple filter conditions using `AND` logic.
+  """
+  _and: [RouteWaypoint_Filter!]
+  """
+  Negate the result of the provided filter condition.
+  """
+  _not: RouteWaypoint_Filter
+  """
+  Apply multiple filter conditions using `OR` logic.
+  """
+  _or: [RouteWaypoint_Filter!]
+  """
+  ✨ Generated from Field `RouteWaypoint`.`id` of type `UUID!`
+  """
+  id: UUID_Filter
+  """
+  ✨ Generated from Field `RouteWaypoint`.`routeId` of type `UUID!`
+  """
+  routeId: UUID_Filter
+  """
+  ✨ Generated from Field `RouteWaypoint`.`route` of type `Route!`
+  """
+  route: Route_Filter
+  """
+  ✨ Generated from Field `RouteWaypoint`.`applePlaceId` of type `String!`
+  """
+  applePlaceId: String_Filter
+  """
+  ✨ Generated from Field `RouteWaypoint`.`checkInOperationId` of type `UUID`
+  """
+  checkInOperationId: UUID_Filter
+  """
+  ✨ Generated from Field `RouteWaypoint`.`checkInRadius` of type `Float!`
+  """
+  checkInRadius: Float_Filter
+  """
+  ✨ Generated from Field `RouteWaypoint`.`checkedAt` of type `Timestamp`
+  """
+  checkedAt: Timestamp_Filter
+  """
+  ✨ Generated from Field `RouteWaypoint`.`displayName` of type `String`
+  """
+  displayName: String_Filter
+  """
+  ✨ Generated from Field `RouteWaypoint`.`endTime` of type `String`
+  """
+  endTime: String_Filter
+  """
+  ✨ Generated from Field `RouteWaypoint`.`icon` of type `String!`
+  """
+  icon: String_Filter
+  """
+  ✨ Generated from Field `RouteWaypoint`.`intro` of type `String`
+  """
+  intro: String_Filter
+  """
+  ✨ Generated from Field `RouteWaypoint`.`isChecked` of type `Boolean!`
+  """
+  isChecked: Boolean_Filter
+  """
+  ✨ Generated from Field `RouteWaypoint`.`sortOrder` of type `Int!`
+  """
+  sortOrder: Int_Filter
+  """
+  ✨ Generated from Field `RouteWaypoint`.`startTime` of type `String`
+  """
+  startTime: String_Filter
+  """
+  ✨ Generated from Field `RouteWaypoint`.`clues_on_routeWaypoint` of type `[Clue!]!`
+  """
+  clues_on_routeWaypoint: Clue_ListFilter
+  """
+  ✨ Generated from Field `RouteWaypoint`.`pointLeg_on_endingRouteWaypoint` of type `PointLeg`
+  """
+  pointLeg_on_endingRouteWaypoint: PointLeg_Filter
+  """
+  ✨ Generated from Field `RouteWaypoint`.`pointLeg_on_startingRouteWaypoint` of type `PointLeg`
+  """
+  pointLeg_on_startingRouteWaypoint: PointLeg_Filter
+}
+"""
+✨ Generated first-row input type for table 'RouteWaypoint'. This input selects the first row matching the filter criteria, ordered according to the specified conditions.
+"""
+input RouteWaypoint_FirstRow {
+  """
+  Order the result by the specified fields.
+  """
+  orderBy: [RouteWaypoint_Order!]
+  """
+  Filters rows based on the specified conditions.
+  """
+  where: RouteWaypoint_Filter
+}
+"""
+✨ Generated having input type for table 'RouteWaypoint'. This input allows you to filter groups during aggregate queries using various conditions. Use `_or`, `_and`, and `_not` to compose complex filters.
+"""
+input RouteWaypoint_Having {
+  """
+  Apply multiple Having conditions using `AND` logic.
+  """
+  _and: [RouteWaypoint_Having!]
+  """
+  Whether to apply DISTINCT to the aggregate function.
+  """
+  _distinct: Boolean
+  """
+  Negate the result of the provided Having condition.
+  """
+  _not: RouteWaypoint_Having
+  """
+  Apply multiple Having conditions using `OR` logic.
+  """
+  _or: [RouteWaypoint_Having!]
+  """
+  ✨ Generated from Field `RouteWaypoint`.`_count` of type `Int!`
+  """
+  _count: Int_Filter
+  """
+  ✨ Generated from Field `RouteWaypoint`.`applePlaceId_count` of type `Int!`
+  """
+  applePlaceId_count: Int_Filter
+  """
+  ✨ Generated from Field `RouteWaypoint`.`checkInOperationId_count` of type `Int!`
+  """
+  checkInOperationId_count: Int_Filter
+  """
+  ✨ Generated from Field `RouteWaypoint`.`checkInRadius_count` of type `Int!`
+  """
+  checkInRadius_count: Int_Filter
+  """
+  ✨ Generated from Field `RouteWaypoint`.`checkedAt_count` of type `Int!`
+  """
+  checkedAt_count: Int_Filter
+  """
+  ✨ Generated from Field `RouteWaypoint`.`displayName_count` of type `Int!`
+  """
+  displayName_count: Int_Filter
+  """
+  ✨ Generated from Field `RouteWaypoint`.`endTime_count` of type `Int!`
+  """
+  endTime_count: Int_Filter
+  """
+  ✨ Generated from Field `RouteWaypoint`.`icon_count` of type `Int!`
+  """
+  icon_count: Int_Filter
+  """
+  ✨ Generated from Field `RouteWaypoint`.`id_count` of type `Int!`
+  """
+  id_count: Int_Filter
+  """
+  ✨ Generated from Field `RouteWaypoint`.`intro_count` of type `Int!`
+  """
+  intro_count: Int_Filter
+  """
+  ✨ Generated from Field `RouteWaypoint`.`isChecked_count` of type `Int!`
+  """
+  isChecked_count: Int_Filter
+  """
+  ✨ Generated from Field `RouteWaypoint`.`routeId_count` of type `Int!`
+  """
+  routeId_count: Int_Filter
+  """
+  ✨ Generated from Field `RouteWaypoint`.`sortOrder_count` of type `Int!`
+  """
+  sortOrder_count: Int_Filter
+  """
+  ✨ Generated from Field `RouteWaypoint`.`startTime_count` of type `Int!`
+  """
+  startTime_count: Int_Filter
+  """
+  ✨ Generated from Field `RouteWaypoint`.`checkInRadius_sum` of type `Float`
+  """
+  checkInRadius_sum: Float_Filter
+  """
+  ✨ Generated from Field `RouteWaypoint`.`sortOrder_sum` of type `Int`
+  """
+  sortOrder_sum: Int_Filter
+  """
+  ✨ Generated from Field `RouteWaypoint`.`checkInRadius_avg` of type `Float`
+  """
+  checkInRadius_avg: Float_Filter
+  """
+  ✨ Generated from Field `RouteWaypoint`.`sortOrder_avg` of type `Float`
+  """
+  sortOrder_avg: Float_Filter
+  """
+  ✨ Generated from Field `RouteWaypoint`.`checkInRadius_min` of type `Float`
+  """
+  checkInRadius_min: Float_Filter
+  """
+  ✨ Generated from Field `RouteWaypoint`.`checkedAt_min` of type `Timestamp`
+  """
+  checkedAt_min: Timestamp_Filter
+  """
+  ✨ Generated from Field `RouteWaypoint`.`sortOrder_min` of type `Int`
+  """
+  sortOrder_min: Int_Filter
+  """
+  ✨ Generated from Field `RouteWaypoint`.`checkInRadius_max` of type `Float`
+  """
+  checkInRadius_max: Float_Filter
+  """
+  ✨ Generated from Field `RouteWaypoint`.`checkedAt_max` of type `Timestamp`
+  """
+  checkedAt_max: Timestamp_Filter
+  """
+  ✨ Generated from Field `RouteWaypoint`.`sortOrder_max` of type `Int`
+  """
+  sortOrder_max: Int_Filter
+}
+"""
+✨ Generated key input type for table 'RouteWaypoint'. It represents the primary key fields used to uniquely identify a row in the table.
+"""
+input RouteWaypoint_Key {
+  """
+  ✨ Generated from Field `RouteWaypoint`.`id` of type `UUID!`
+  """
+  id: UUID
+  """
+  ✨ `_expr` server value variant of `id` (✨ Generated from Field `RouteWaypoint`.`id` of type `UUID!`)
+  """
+  id_expr: UUID_Expr @fdc_forbiddenInVariables
+}
+"""
+✨ Generated list filter input type for table 'RouteWaypoint'. This input applies filtering logic based on the count or existence of related objects that matches certain criteria.
+"""
+input RouteWaypoint_ListFilter {
+  """
+  The desired number of objects that match the condition (defaults to at least one).
+  """
+  count: Int_Filter = {gt:0}
+  """
+  Condition of the related objects to filter for.
+  """
+  exist: RouteWaypoint_Filter
+}
+"""
+✨ Generated order input type for table 'RouteWaypoint'. This input defines the sorting order of rows in query results based on one or more fields.
+"""
+input RouteWaypoint_Order {
+  """
+  ✨ Generated from Field `RouteWaypoint`.`id` of type `UUID!`
+  """
+  id: OrderDirection
+  """
+  ✨ Generated from Field `RouteWaypoint`.`routeId` of type `UUID!`
+  """
+  routeId: OrderDirection
+  """
+  ✨ Generated from Field `RouteWaypoint`.`route` of type `Route!`
+  """
+  route: Route_Order
+  """
+  ✨ Generated from Field `RouteWaypoint`.`applePlaceId` of type `String!`
+  """
+  applePlaceId: OrderDirection
+  """
+  ✨ Generated from Field `RouteWaypoint`.`checkInOperationId` of type `UUID`
+  """
+  checkInOperationId: OrderDirection
+  """
+  ✨ Generated from Field `RouteWaypoint`.`checkInRadius` of type `Float!`
+  """
+  checkInRadius: OrderDirection
+  """
+  ✨ Generated from Field `RouteWaypoint`.`checkedAt` of type `Timestamp`
+  """
+  checkedAt: OrderDirection
+  """
+  ✨ Generated from Field `RouteWaypoint`.`displayName` of type `String`
+  """
+  displayName: OrderDirection
+  """
+  ✨ Generated from Field `RouteWaypoint`.`endTime` of type `String`
+  """
+  endTime: OrderDirection
+  """
+  ✨ Generated from Field `RouteWaypoint`.`icon` of type `String!`
+  """
+  icon: OrderDirection
+  """
+  ✨ Generated from Field `RouteWaypoint`.`intro` of type `String`
+  """
+  intro: OrderDirection
+  """
+  ✨ Generated from Field `RouteWaypoint`.`isChecked` of type `Boolean!`
+  """
+  isChecked: OrderDirection
+  """
+  ✨ Generated from Field `RouteWaypoint`.`sortOrder` of type `Int!`
+  """
+  sortOrder: OrderDirection
+  """
+  ✨ Generated from Field `RouteWaypoint`.`startTime` of type `String`
+  """
+  startTime: OrderDirection
+  """
+  ✨ Generated from Field `RouteWaypoint`.`_count` of type `Int!`
+  """
+  _count: OrderDirection
+  """
+  ✨ Generated from Field `RouteWaypoint`.`applePlaceId_count` of type `Int!`
+  """
+  applePlaceId_count: OrderDirection
+  """
+  ✨ Generated from Field `RouteWaypoint`.`checkInOperationId_count` of type `Int!`
+  """
+  checkInOperationId_count: OrderDirection
+  """
+  ✨ Generated from Field `RouteWaypoint`.`checkInRadius_count` of type `Int!`
+  """
+  checkInRadius_count: OrderDirection
+  """
+  ✨ Generated from Field `RouteWaypoint`.`checkedAt_count` of type `Int!`
+  """
+  checkedAt_count: OrderDirection
+  """
+  ✨ Generated from Field `RouteWaypoint`.`displayName_count` of type `Int!`
+  """
+  displayName_count: OrderDirection
+  """
+  ✨ Generated from Field `RouteWaypoint`.`endTime_count` of type `Int!`
+  """
+  endTime_count: OrderDirection
+  """
+  ✨ Generated from Field `RouteWaypoint`.`icon_count` of type `Int!`
+  """
+  icon_count: OrderDirection
+  """
+  ✨ Generated from Field `RouteWaypoint`.`id_count` of type `Int!`
+  """
+  id_count: OrderDirection
+  """
+  ✨ Generated from Field `RouteWaypoint`.`intro_count` of type `Int!`
+  """
+  intro_count: OrderDirection
+  """
+  ✨ Generated from Field `RouteWaypoint`.`isChecked_count` of type `Int!`
+  """
+  isChecked_count: OrderDirection
+  """
+  ✨ Generated from Field `RouteWaypoint`.`routeId_count` of type `Int!`
+  """
+  routeId_count: OrderDirection
+  """
+  ✨ Generated from Field `RouteWaypoint`.`sortOrder_count` of type `Int!`
+  """
+  sortOrder_count: OrderDirection
+  """
+  ✨ Generated from Field `RouteWaypoint`.`startTime_count` of type `Int!`
+  """
+  startTime_count: OrderDirection
+  """
+  ✨ Generated from Field `RouteWaypoint`.`checkInRadius_sum` of type `Float`
+  """
+  checkInRadius_sum: OrderDirection
+  """
+  ✨ Generated from Field `RouteWaypoint`.`sortOrder_sum` of type `Int`
+  """
+  sortOrder_sum: OrderDirection
+  """
+  ✨ Generated from Field `RouteWaypoint`.`checkInRadius_avg` of type `Float`
+  """
+  checkInRadius_avg: OrderDirection
+  """
+  ✨ Generated from Field `RouteWaypoint`.`sortOrder_avg` of type `Float`
+  """
+  sortOrder_avg: OrderDirection
+  """
+  ✨ Generated from Field `RouteWaypoint`.`checkInRadius_min` of type `Float`
+  """
+  checkInRadius_min: OrderDirection
+  """
+  ✨ Generated from Field `RouteWaypoint`.`checkedAt_min` of type `Timestamp`
+  """
+  checkedAt_min: OrderDirection
+  """
+  ✨ Generated from Field `RouteWaypoint`.`sortOrder_min` of type `Int`
+  """
+  sortOrder_min: OrderDirection
+  """
+  ✨ Generated from Field `RouteWaypoint`.`checkInRadius_max` of type `Float`
+  """
+  checkInRadius_max: OrderDirection
+  """
+  ✨ Generated from Field `RouteWaypoint`.`checkedAt_max` of type `Timestamp`
+  """
+  checkedAt_max: OrderDirection
+  """
+  ✨ Generated from Field `RouteWaypoint`.`sortOrder_max` of type `Int`
+  """
+  sortOrder_max: OrderDirection
+}
+"""
+✨ Generated filter input type for table 'TransportType'. This input allows filtering objects using various conditions. Use `_or`, `_and`, and `_not` to compose complex filters.
+"""
+input TransportType_Filter {
+  """
+  Match if field is exactly equal to provided value.
+  """
+  eq: TransportType
+  """
+  ✨ `_expr` server value variant of `eq` (Match if field is exactly equal to provided value.)
+  """
+  eq_expr: TransportType_Expr @fdc_forbiddenInVariables
+  """
+  Match if field is not equal to provided value.
+  """
+  ne: TransportType
+  """
+  ✨ `_expr` server value variant of `ne` (Match if field is not equal to provided value.)
+  """
+  ne_expr: TransportType_Expr @fdc_forbiddenInVariables
+  """
+  When true, match if field `IS NULL`. When false, match if field is `NOT NULL`.
+  """
+  isNull: Boolean
+  """
+  Match if field value is among the provided list of values.
+  """
+  in: [TransportType!]
+  """
+  Match if field value is not among the provided list of values.
+  """
+  nin: [TransportType!]
+  """
+  Match if field value is greater than the provided value, based on index ordering of supported enum values.
+  """
+  gt: TransportType
+  """
+  ✨ `_expr` server value variant of `gt` (Match if field value is greater than the provided value, based on index ordering of supported enum values.)
+  """
+  gt_expr: TransportType_Expr @fdc_forbiddenInVariables
+  """
+  Match if field is greater than or equal to the provided value.
+  """
+  ge: TransportType
+  """
+  ✨ `_expr` server value variant of `ge` (Match if field is greater than or equal to the provided value.)
+  """
+  ge_expr: TransportType_Expr @fdc_forbiddenInVariables
+  """
+  Match if field value is less than the provided value, based on index ordering of supported enum values.
+  """
+  lt: TransportType
+  """
+  ✨ `_expr` server value variant of `lt` (Match if field value is less than the provided value, based on index ordering of supported enum values.)
+  """
+  lt_expr: TransportType_Expr @fdc_forbiddenInVariables
+  """
+  Match if field is less than or equal to the provided value, based on index ordering of supported enum values.
+  """
+  le: TransportType
+  """
+  ✨ `_expr` server value variant of `le` (Match if field is less than or equal to the provided value, based on index ordering of supported enum values.)
+  """
+  le_expr: TransportType_Expr @fdc_forbiddenInVariables
+}
+"""
+✨ Generated list filter input type for table 'TransportType'. This input applies filtering logic based on the count or existence of related objects that matches certain criteria.
+"""
+input TransportType_ListFilter {
+  """
+  Match if list field contains the provided value as a member.
+  """
+  includes: TransportType
+  """
+  ✨ `_expr` server value variant of `includes` (Match if list field contains the provided value as a member.)
+  """
+  includes_expr: TransportType_Expr @fdc_forbiddenInVariables
+  """
+  Match if list field contains all of the provided values as members.
+  """
+  includesAll: [TransportType!]
+  """
+  Match if list field does not contain the provided value as a member.
+  """
+  excludes: TransportType
+  """
+  ✨ `_expr` server value variant of `excludes` (Match if list field does not contain the provided value as a member.)
+  """
+  excludes_expr: TransportType_Expr @fdc_forbiddenInVariables
+  """
+  Match if list field does not contain any of the provided values as members.
+  """
+  excludesAll: [TransportType!]
+  """
+  The desired number of enum values that match the condition (defaults to at least one).
+  """
+  count: Int_Filter = {gt:0}
+  """
+  Condition of the related objects to filter for.
+  """
+  exist: TransportType_Filter
 }
 """
 ✨ Generated data input type for table 'User'. It includes all necessary fields for creating or upserting rows into table.
@@ -852,6 +4118,54 @@ input User_Data {
   """
   id_expr: String_Expr @fdc_forbiddenInVariables
   """
+  ✨ Generated from Field `User`.`avatarUrl` of type `String`
+  """
+  avatarUrl: String
+  """
+  ✨ `_expr` server value variant of `avatarUrl` (✨ Generated from Field `User`.`avatarUrl` of type `String`)
+  """
+  avatarUrl_expr: String_Expr @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `User`.`createdAt` of type `Timestamp!`
+  """
+  createdAt: Timestamp
+  """
+  ✨ `_expr` server value variant of `createdAt` (✨ Generated from Field `User`.`createdAt` of type `Timestamp!`)
+  """
+  createdAt_expr: Timestamp_Expr @fdc_forbiddenInVariables
+  """
+  ✨ `_time` server value variant of `createdAt` (✨ Generated from Field `User`.`createdAt` of type `Timestamp!`)
+  """
+  createdAt_time: Timestamp_Relative @fdc_forbiddenInVariables
+  """
+  ✨ `_update` server value variant of `createdAt` (✨ Generated from Field `User`.`createdAt` of type `Timestamp!`)
+  """
+  createdAt_update: [Timestamp_Update!] @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `User`.`intro` of type `String`
+  """
+  intro: String
+  """
+  ✨ `_expr` server value variant of `intro` (✨ Generated from Field `User`.`intro` of type `String`)
+  """
+  intro_expr: String_Expr @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `User`.`motto` of type `String`
+  """
+  motto: String
+  """
+  ✨ `_expr` server value variant of `motto` (✨ Generated from Field `User`.`motto` of type `String`)
+  """
+  motto_expr: String_Expr @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `User`.`nickname` of type `String!`
+  """
+  nickname: String
+  """
+  ✨ `_expr` server value variant of `nickname` (✨ Generated from Field `User`.`nickname` of type `String!`)
+  """
+  nickname_expr: String_Expr @fdc_forbiddenInVariables
+  """
   ✨ Generated from Field `User`.`username` of type `String!`
   """
   username: String
@@ -860,9 +4174,13 @@ input User_Data {
   """
   username_expr: String_Expr @fdc_forbiddenInVariables
   """
-  ✨ Generated from Field `User`.`reviews_on_user` of type `[Review!]!`
+  ✨ Generated from Field `User`.`adventures_on_creator` of type `[Adventure!]!`
   """
-  reviews_on_user: [Review_Data!]
+  adventures_on_creator: [Adventure_Data!]
+  """
+  ✨ Generated from Field `User`.`adventures_on_owner` of type `[Adventure!]!`
+  """
+  adventures_on_owner: [Adventure_Data!]
 }
 """
 ✨ Generated filter input type for table 'User'. This input allows filtering objects using various conditions. Use `_or`, `_and`, and `_not` to compose complex filters.
@@ -885,17 +4203,37 @@ input User_Filter {
   """
   id: String_Filter
   """
+  ✨ Generated from Field `User`.`avatarUrl` of type `String`
+  """
+  avatarUrl: String_Filter
+  """
+  ✨ Generated from Field `User`.`createdAt` of type `Timestamp!`
+  """
+  createdAt: Timestamp_Filter
+  """
+  ✨ Generated from Field `User`.`intro` of type `String`
+  """
+  intro: String_Filter
+  """
+  ✨ Generated from Field `User`.`motto` of type `String`
+  """
+  motto: String_Filter
+  """
+  ✨ Generated from Field `User`.`nickname` of type `String!`
+  """
+  nickname: String_Filter
+  """
   ✨ Generated from Field `User`.`username` of type `String!`
   """
   username: String_Filter
   """
-  ✨ Generated from Field `User`.`reviews_on_user` of type `[Review!]!`
+  ✨ Generated from Field `User`.`adventures_on_creator` of type `[Adventure!]!`
   """
-  reviews_on_user: Review_ListFilter
+  adventures_on_creator: Adventure_ListFilter
   """
-  ✨ Generated from Field `User`.`movies_via_Review` of type `[Movie!]!`
+  ✨ Generated from Field `User`.`adventures_on_owner` of type `[Adventure!]!`
   """
-  movies_via_Review: Movie_ListFilter
+  adventures_on_owner: Adventure_ListFilter
 }
 """
 ✨ Generated first-row input type for table 'User'. This input selects the first row matching the filter criteria, ordered according to the specified conditions.
@@ -935,13 +4273,41 @@ input User_Having {
   """
   _count: Int_Filter
   """
+  ✨ Generated from Field `User`.`avatarUrl_count` of type `Int!`
+  """
+  avatarUrl_count: Int_Filter
+  """
+  ✨ Generated from Field `User`.`createdAt_count` of type `Int!`
+  """
+  createdAt_count: Int_Filter
+  """
   ✨ Generated from Field `User`.`id_count` of type `Int!`
   """
   id_count: Int_Filter
   """
+  ✨ Generated from Field `User`.`intro_count` of type `Int!`
+  """
+  intro_count: Int_Filter
+  """
+  ✨ Generated from Field `User`.`motto_count` of type `Int!`
+  """
+  motto_count: Int_Filter
+  """
+  ✨ Generated from Field `User`.`nickname_count` of type `Int!`
+  """
+  nickname_count: Int_Filter
+  """
   ✨ Generated from Field `User`.`username_count` of type `Int!`
   """
   username_count: Int_Filter
+  """
+  ✨ Generated from Field `User`.`createdAt_min` of type `Timestamp`
+  """
+  createdAt_min: Timestamp_Filter
+  """
+  ✨ Generated from Field `User`.`createdAt_max` of type `Timestamp`
+  """
+  createdAt_max: Timestamp_Filter
 }
 """
 ✨ Generated key input type for table 'User'. It represents the primary key fields used to uniquely identify a row in the table.
@@ -978,6 +4344,26 @@ input User_Order {
   """
   id: OrderDirection
   """
+  ✨ Generated from Field `User`.`avatarUrl` of type `String`
+  """
+  avatarUrl: OrderDirection
+  """
+  ✨ Generated from Field `User`.`createdAt` of type `Timestamp!`
+  """
+  createdAt: OrderDirection
+  """
+  ✨ Generated from Field `User`.`intro` of type `String`
+  """
+  intro: OrderDirection
+  """
+  ✨ Generated from Field `User`.`motto` of type `String`
+  """
+  motto: OrderDirection
+  """
+  ✨ Generated from Field `User`.`nickname` of type `String!`
+  """
+  nickname: OrderDirection
+  """
   ✨ Generated from Field `User`.`username` of type `String!`
   """
   username: OrderDirection
@@ -986,11 +4372,39 @@ input User_Order {
   """
   _count: OrderDirection
   """
+  ✨ Generated from Field `User`.`avatarUrl_count` of type `Int!`
+  """
+  avatarUrl_count: OrderDirection
+  """
+  ✨ Generated from Field `User`.`createdAt_count` of type `Int!`
+  """
+  createdAt_count: OrderDirection
+  """
   ✨ Generated from Field `User`.`id_count` of type `Int!`
   """
   id_count: OrderDirection
   """
+  ✨ Generated from Field `User`.`intro_count` of type `Int!`
+  """
+  intro_count: OrderDirection
+  """
+  ✨ Generated from Field `User`.`motto_count` of type `Int!`
+  """
+  motto_count: OrderDirection
+  """
+  ✨ Generated from Field `User`.`nickname_count` of type `Int!`
+  """
+  nickname_count: OrderDirection
+  """
   ✨ Generated from Field `User`.`username_count` of type `Int!`
   """
   username_count: OrderDirection
+  """
+  ✨ Generated from Field `User`.`createdAt_min` of type `Timestamp`
+  """
+  createdAt_min: OrderDirection
+  """
+  ✨ Generated from Field `User`.`createdAt_max` of type `Timestamp`
+  """
+  createdAt_max: OrderDirection
 }

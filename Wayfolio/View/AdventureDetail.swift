@@ -25,6 +25,7 @@ struct AdventureDetail: View {
     /// Hidden while editing, and while the sheet rests at the bottom of the screen.
     private var showsProgressButton: Bool {
         !isEditing && mapModel.sheetDetent != .fraction(0.15)
+            && (isOwnedByCurrentUser || adventure.status == .notStarted)
     }
     private var isOwnedByCurrentUser: Bool {
         adventure.owner.username == User.localUsername
@@ -40,6 +41,7 @@ struct AdventureDetail: View {
     @GestureState private var isPressingContinue = false
     @State private var continuePressBegan = Date.now
     @State private var isConfirmingEnd = false
+    @State private var isConfirmingComplete = false
     /// True once a press has lasted past the tap window and now ends the adventure.
     @State private var showsEndLabel = false
     @State private var endHoldFeedback = 0
@@ -165,7 +167,7 @@ struct AdventureDetail: View {
                     switch adventure.status {
                     case .stared:
                         continueButton
-                    case .ended:
+                    case .ended, .completed:
                         progressButton("Restart", systemImage: "arrow.counterclockwise", action: restartAdventure)
                     case .notStarted:
                         progressButton("Start", systemImage: "play.fill", action: startAdventure)
@@ -219,6 +221,12 @@ struct AdventureDetail: View {
         } message: {
             Text("Restart plays it again from the first stop.")
         }
+        .alert("Complete Adventure?", isPresented: $isConfirmingComplete) {
+            Button("Complete", action: completeAdventure)
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Every stop is checked. Restart clears this progress.")
+        }
         .onAppear {
             adventure.ensureDayCountCoversRoutes()
             stackDepthAtAppear = sheetPath.wrappedValue.count
@@ -270,15 +278,19 @@ struct AdventureDetail: View {
         .padding(.bottom, 8)
     }
 
-    /// A tap opens the next stop. Holding for one second asks to end the adventure.
+    /// A tap opens the next stop. Holding finishes the adventure: complete when every stop is checked, otherwise end it.
     private var continueButton: some View {
-        Label(showsEndLabel ? "End" : "Continue", systemImage: "arrow.forward")
+        let finishes = adventure.areAllWaypointsChecked
+        return Label(
+            showsEndLabel ? (finishes ? "Complete" : "End") : "Continue",
+            systemImage: showsEndLabel ? (finishes ? "checkmark" : "stop.fill") : "arrow.forward"
+        )
             .font(.headline)
             .padding(.horizontal, 32)
             .padding(.vertical, 14)
             .background {
                 Rectangle()
-                    .fill(.red.opacity(0.5))
+                    .fill((finishes ? Color.green : Color.red).opacity(0.5))
                     .scaleEffect(x: isPressingContinue ? 1 : 0, y: 1, anchor: .leading)
                     .animation(
                         isPressingContinue
@@ -306,10 +318,16 @@ struct AdventureDetail: View {
                 }
             }
             .accessibilityAddTraits(.isButton)
-            .accessibilityHint("Hold for one second to end the adventure")
+            .accessibilityHint(finishes
+                ? "Hold for one second to complete the adventure"
+                : "Hold for one second to end the adventure")
             .accessibilityAction(.default, continueAdventure)
-            .accessibilityAction(named: Text("End Adventure")) {
-                isConfirmingEnd = true
+            .accessibilityAction(named: Text(finishes ? "Complete Adventure" : "End Adventure")) {
+                if finishes {
+                    isConfirmingComplete = true
+                } else {
+                    isConfirmingEnd = true
+                }
             }
     }
 
@@ -338,7 +356,11 @@ struct AdventureDetail: View {
                 guard moved < 24 else { return }
                 let duration = value.time.timeIntervalSince(continuePressBegan)
                 if duration >= Self.continueHoldDuration {
-                    isConfirmingEnd = true
+                    if adventure.areAllWaypointsChecked {
+                        isConfirmingComplete = true
+                    } else {
+                        isConfirmingEnd = true
+                    }
                 } else if duration < Self.continueTapWindow {
                     continueAdventure()
                 }
@@ -346,11 +368,27 @@ struct AdventureDetail: View {
     }
 
     /// Marks the adventure as started and opens its first stop.
+    /// An adventure the user does not own is copied into My Adventures first.
     private func startAdventure() {
-        guard let waypoint = adventure.orderedWaypoints.first else { return }
-        adventure.status = .stared
-        try? adventure.modelContext?.save()
+        guard adventure.orderedWaypoints.first != nil else { return }
+        let target = adventureForPlay()
+        guard let waypoint = target.orderedWaypoints.first else { return }
+        target.status = .stared
+        try? target.modelContext?.save()
         open(waypoint)
+    }
+
+    /// Progress is stored on the user's own adventure. Someone else's is copied first.
+    private func adventureForPlay() -> Adventure {
+        guard !isOwnedByCurrentUser else { return adventure }
+        let copy = User.ensureLocal(in: modelContext).add(adventure)
+        mapModel.select(copy)
+        mapModel.isEditingAdventure = false
+        var path = sheetPath.wrappedValue
+        if !path.isEmpty { path.removeLast() }
+        path.append(copy)
+        sheetPath.wrappedValue = path
+        return copy
     }
 
     /// Opens the first stop that has not been checked.
@@ -361,14 +399,22 @@ struct AdventureDetail: View {
 
     /// Marks the adventure ended. A tap on Restart plays it again from the first stop.
     private func endAdventure() {
-        guard adventure.isStarted else { return }
+        guard adventure.isStarted, isOwnedByCurrentUser else { return }
         adventure.status = .ended
+        try? adventure.modelContext?.save()
+    }
+
+    /// Marks the adventure completed after every stop has been checked.
+    private func completeAdventure() {
+        guard adventure.isStarted, isOwnedByCurrentUser, adventure.areAllWaypointsChecked else { return }
+        adventure.status = .completed
         try? adventure.modelContext?.save()
     }
 
     /// Clears checked progress and opens the first stop.
     private func restartAdventure() {
-        guard adventure.status == .ended else { return }
+        guard isOwnedByCurrentUser else { return }
+        guard adventure.status == .ended || adventure.status == .completed else { return }
         adventure.resetProgress()
         startAdventure()
     }

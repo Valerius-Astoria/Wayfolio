@@ -40,14 +40,10 @@ struct POIDetailView: View {
                 if mapModel.isEditingRoute {
                     Button {
                         guard let route = mapModel.selectedRoute else { return }
-                        if route.contains(item) {
-                            route.removeWaypoint(matching: item)
-                        } else {
-                            route.addWaypoint(from: item)
-                        }
+                        route.addWaypoint(from: item)
                         dismiss()
                     } label: {
-                        Image(systemName: mapModel.selectedRoute?.contains(item) == true ? "minus" : "plus")
+                        Image(systemName: "plus")
                     }
                 }
             }

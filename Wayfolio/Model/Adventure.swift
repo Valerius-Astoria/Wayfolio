@@ -14,7 +14,6 @@ import CoreLocation
     var name: String
     var brief: String?
     var intro: String
-    // TODO: Implement status changing and checking later. 
     var status: Status
     var privacy: Privacy
     
@@ -37,6 +36,10 @@ import CoreLocation
     var addedAt: Date = Date.distantPast
     /// When the adventure was last changed. Existing rows sort as the oldest.
     var modifiedAt: Date = Date.distantPast
+    /// Stable identity copied adventures point at through `sourceAdventureId`.
+    var id: UUID = UUID()
+    /// The adventure this copy was made from. Empty for an adventure the user created.
+    var sourceAdventureId: UUID?
 
     /// The longest an adventure can last.
     static let maxDays = 7
@@ -100,8 +103,22 @@ import CoreLocation
     /// Whether this adventure is visible in Search.
     var isPublished: Bool { privacy == .isPublished }
 
-    /// Whether the user has begun this adventure.
+    /// Whether the user has begun this adventure and has not finished or stopped it.
     var isStarted: Bool { status == .stared }
+
+    /// True when there is at least one stop and every stop has been checked in.
+    var areAllWaypointsChecked: Bool {
+        let waypoints = orderedWaypoints
+        return !waypoints.isEmpty && waypoints.allSatisfy(\.isChecked)
+    }
+
+    /// A completed adventure goes back to started when a new unchecked stop appears.
+    /// Checking the last stop does not complete the adventure; the user confirms that separately.
+    func demoteIfIncomplete() {
+        guard status == .completed, !areAllWaypointsChecked else { return }
+        status = .stared
+        save()
+    }
 
     /// The first stop that has not been checked, in day, route, and visit order.
     var nextUncheckedWaypoint: Waypoint? {
@@ -117,7 +134,7 @@ import CoreLocation
                 waypoint.location = location
             }
             for clue in waypoint.clues {
-                clue.ismanualChecked = false
+                clue.isChecked = false
                 if var location = clue.location {
                     location.isChecked = false
                     clue.location = location
@@ -156,7 +173,7 @@ import CoreLocation
         }
         if routes.isEmpty {
             blockers.append(.missingRoutes)
-        } else if orderedRoutes.contains(where: { $0.waypoints.isEmpty }) {
+        } else if orderedRoutes.contains(where: { $0.waypoints.count < 2 }) {
             blockers.append(.emptyRoute)
         }
         return blockers
@@ -276,6 +293,7 @@ import CoreLocation
         for route in doomedRoutes {
             modelContext?.delete(route)
         }
+        demoteIfIncomplete()
         save()
     }
 
@@ -329,6 +347,7 @@ import CoreLocation
             owner: owner,
             privacy: .isPrivate
         )
+        copy.sourceAdventureId = id
         copy.notes = notes.map { Note(order: $0.order, icon: $0.icon, body: $0.body) }
 
         var copiedRoutes: [Route] = []
@@ -361,6 +380,7 @@ import CoreLocation
                     route: routeCopy
                 )
                 waypointCopy.poiIdentifier = waypoint.poiIdentifier
+                waypointCopy.checkRadius = waypoint.checkRadius
                 waypointCopy.hours = waypoint.hours
                 if var location = waypoint.location {
                     location.isChecked = false
@@ -452,13 +472,14 @@ struct Note: Codable, Identifiable {
 ///
 /// Stored in SwiftData by raw value, so renaming a case breaks existing data.
 enum Status: String, Codable, CaseIterable {
-    case notStarted, stared, ended
+    case notStarted, stared, ended, completed
 
     var title: String {
         switch self {
         case .notStarted: "Not Started"
         case .stared: "Started"
         case .ended: "Ended"
+        case .completed: "Completed"
         }
     }
 }
@@ -490,7 +511,7 @@ enum PublishBlocker: Equatable {
         case .missingCover: "Add a cover image before publishing."
         case .missingTypes: "Choose at least one kind before publishing."
         case .missingRoutes: "Add at least one route before publishing."
-        case .emptyRoute: "Give every route at least one place before publishing."
+        case .emptyRoute: "Give every route at least two places before publishing."
         }
     }
 }
