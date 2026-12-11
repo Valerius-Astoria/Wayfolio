@@ -218,6 +218,16 @@
         }
       }
     },
+    "Account" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "账号"
+          }
+        }
+      }
+    },
     "Add" : {
       "localizations" : {
         "zh-Hans" : {
@@ -448,6 +458,17 @@
         }
       }
     },
+    "Already have an account?" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已有账号？"
+          }
+        }
+      }
+    },
     "Already have an account? Sign in" : {
       "localizations" : {
         "zh-Hans" : {
@@ -475,6 +496,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Apple 没有返回登录凭证。"
+          }
+        }
+      }
+    },
+    "At least 8 characters" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "至少 8 个字符"
           }
         }
       }
@@ -749,6 +781,16 @@
         }
       }
     },
+    "Confirm password" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "确认密码"
+          }
+        }
+      }
+    },
     "Continue" : {
       "localizations" : {
         "zh-Hans" : {
@@ -758,6 +800,9 @@
           }
         }
       }
+    },
+    "Continue with Google" : {
+
     },
     "Could not load your profile" : {
       "localizations" : {
@@ -796,6 +841,20 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "创建账号"
+          }
+        }
+      }
+    },
+    "Create an account to save your routes." : {
+
+    },
+    "Create an account to start an adventure." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "创建一个账号，开始你的冒险。"
           }
         }
       }
@@ -869,6 +928,9 @@
           }
         }
       }
+    },
+    "Don't have an account? Create account" : {
+
     },
     "Done" : {
       "localizations" : {
@@ -1031,6 +1093,9 @@
         }
       }
     },
+    "Enter the email for your account. If an account exists, we will send a reset message." : {
+
+    },
     "Every day" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1057,6 +1122,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已展开"
+          }
+        }
+      }
+    },
+    "Fair" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "中等"
           }
         }
       }
@@ -1090,6 +1166,9 @@
           }
         }
       }
+    },
+    "Forgot password?" : {
+
     },
     "Google did not return a sign-in token." : {
       "extractionState" : "stale",
@@ -1133,6 +1212,9 @@
           }
         }
       }
+    },
+    "Hide password" : {
+
     },
     "Hiking" : {
       "localizations" : {
@@ -1194,6 +1276,9 @@
         }
       }
     },
+    "I have read and agree to the Terms of Use" : {
+
+    },
     "I've verified" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1224,6 +1309,9 @@
         }
       }
     },
+    "If an account exists for this address, we sent a reset message." : {
+
+    },
     "Image" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1240,6 +1328,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "进行中"
+          }
+        }
+      }
+    },
+    "Include a letter and a number" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "包含字母和数字"
           }
         }
       }
@@ -1324,6 +1423,17 @@
         }
       }
     },
+    "Log in" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "登录"
+          }
+        }
+      }
+    },
     "Look" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1350,6 +1460,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "将这条线索标为已完成。"
+          }
+        }
+      }
+    },
+    "Meets the requirement of at least 8 characters, including a letter and a number." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已满足至少 8 个字符、包含字母和数字的要求。"
           }
         }
       }
@@ -1454,7 +1575,19 @@
         }
       }
     },
+    "Need an account?" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "还没有账号？"
+          }
+        }
+      }
+    },
     "Need an account? Create one" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -1574,6 +1707,9 @@
         }
       }
     },
+    "Not checked" : {
+
+    },
     "Not Started" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1634,6 +1770,16 @@
         }
       }
     },
+    "or" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "或"
+          }
+        }
+      }
+    },
     "Order" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1690,6 +1836,72 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "密码"
+          }
+        }
+      }
+    },
+    "Password strength" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "密码强度"
+          }
+        }
+      }
+    },
+    "Password strength: Fair" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "密码强度：中等"
+          }
+        }
+      }
+    },
+    "Password strength: Strong" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "密码强度：强"
+          }
+        }
+      }
+    },
+    "Password strength: Weak" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "密码强度：弱"
+          }
+        }
+      }
+    },
+    "Passwords do not match." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "两次输入的密码不一致。"
+          }
+        }
+      }
+    },
+    "Passwords match." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "两次输入的密码一致。"
           }
         }
       }
@@ -1984,6 +2196,9 @@
         }
       }
     },
+    "Reset password" : {
+
+    },
     "Restart" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2053,6 +2268,9 @@
           }
         }
       }
+    },
+    "Routes, clues, and notes you create stay associated with your account. You are responsible for the content you add." : {
+
     },
     "Save" : {
       "localizations" : {
@@ -2134,6 +2352,9 @@
         }
       }
     },
+    "Send reset message" : {
+
+    },
     "Set to Private" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2184,6 +2405,9 @@
         }
       }
     },
+    "Show password" : {
+
+    },
     "Sign in" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2194,7 +2418,33 @@
         }
       }
     },
+    "Sign in to continue your adventures." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "登录以继续你的冒险。"
+          }
+        }
+      }
+    },
+    "Sign in to sync your adventures." : {
+
+    },
+    "Sign in with Apple" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通过 Apple 登录"
+          }
+        }
+      }
+    },
     "Sign in with Google" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -2210,6 +2460,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "退出登录"
+          }
+        }
+      }
+    },
+    "Sign up" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "注册"
           }
         }
       }
@@ -2244,6 +2505,17 @@
         }
       }
     },
+    "Strong" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "强"
+          }
+        }
+      }
+    },
     "Subtitle" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2273,6 +2545,9 @@
           }
         }
       }
+    },
+    "Terms of Use" : {
+
     },
     "That address is not verified yet." : {
       "extractionState" : "stale",
@@ -2537,6 +2812,17 @@
         }
       }
     },
+    "Use at least 8 characters, including a letter and a number." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "至少需要 8 个字符，并包含字母和数字。"
+          }
+        }
+      }
+    },
     "User" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2568,6 +2854,9 @@
         }
       }
     },
+    "View terms" : {
+
+    },
     "walking" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2578,12 +2867,29 @@
         }
       }
     },
+    "Wayfolio" : {
+
+    },
+    "Wayfolio uses your location to show the map, nearby places, and the route you are following." : {
+
+    },
     "We sent a verification message to %@. Open it to verify your address, then continue." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "我们已向 %@ 发送验证邮件。打开邮件完成验证，然后继续。"
+          }
+        }
+      }
+    },
+    "Weak" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "弱"
           }
         }
       }
@@ -2655,6 +2961,9 @@
         }
       }
     },
+    "You need an account to sync adventures across devices. You can sign in with email, Apple, or Google, and you can sign out at any time." : {
+
+    },
     "You published “%@”. Removing it permanently deletes the original, including its routes, places, and clues. This cannot be undone." : {
       "localizations" : {
         "zh-Hans" : {
@@ -2674,6 +2983,9 @@
           }
         }
       }
+    },
+    "Your content" : {
+
     },
     "Your location could not be determined. Move to an open area and try again." : {
       "localizations" : {

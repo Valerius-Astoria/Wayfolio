@@ -19,7 +19,3 @@ Custom waypoints (raw coordinates) and recorded leg paths already persist in the
 
 ## Documentation
 - Backend Documentation: https://app.gitbook.com/o/XhnrA2b2g5iZVhdsYjDq/s/SlL9dP1MyEYI6yPBPv7k/
-
-# Git
-- The main branch contains the frontend business logic.
-- The firebase branch contains the backend business logic.

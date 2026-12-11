@@ -62,6 +62,21 @@ final class AuthSession {
         try await Auth.auth().signIn(withEmail: email, password: password)
     }
 
+    /// Sends a password reset message. Enumeration protection hides whether the address exists,
+    /// so a missing account is treated the same as a successful send.
+    func sendPasswordReset(to email: String) async throws {
+        let address = EmailAddress.normalized(email)
+        guard EmailAddress.isValid(address) else {
+            throw AuthFlowError.message("Enter a valid email address.")
+        }
+        do {
+            try await Auth.auth().sendPasswordReset(withEmail: address, actionCodeSettings: nil)
+        } catch {
+            if Self.isUnknownAccount(error) { return }
+            throw AuthFlowError.message(Self.passwordResetMessage(error))
+        }
+    }
+
     func resendVerification() async throws {
         guard let account = Auth.auth().currentUser else { return }
         try await account.sendEmailVerification()
@@ -178,6 +193,30 @@ final class AuthSession {
         }
     }
 
+    private static func isUnknownAccount(_ error: Error) -> Bool {
+        let nsError = error as NSError
+        return nsError.domain == AuthErrorDomain && AuthErrorCode(rawValue: nsError.code) == .userNotFound
+    }
+
+    private static func passwordResetMessage(_ error: Error) -> String {
+        let nsError = error as NSError
+        guard nsError.domain == AuthErrorDomain, let code = AuthErrorCode(rawValue: nsError.code) else {
+            return error.localizedDescription
+        }
+        switch code {
+        case .invalidEmail, .invalidRecipientEmail, .missingEmail:
+            return "Enter a valid email address."
+        case .invalidSender, .invalidMessagePayload:
+            return "Password reset email is not configured yet."
+        case .networkError:
+            return "Check your connection and try again."
+        case .tooManyRequests:
+            return "Too many attempts. Try again later."
+        default:
+            return error.localizedDescription
+        }
+    }
+
     private static func profileErrorMessage(_ error: Error) -> String {
         let text = error.localizedDescription
         if text.localizedCaseInsensitiveContains("unique") {
@@ -187,6 +226,43 @@ final class AuthSession {
             return "Enter a username and a nickname."
         }
         return text
+    }
+}
+
+/// Shared email check for sign-in, account creation, and password reset.
+enum EmailAddress {
+    static func normalized(_ raw: String) -> String {
+        raw.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    static func isValid(_ raw: String) -> Bool {
+        let address = normalized(raw)
+        let parts = address.split(separator: "@", omittingEmptySubsequences: false)
+        guard parts.count == 2 else { return false }
+        let local = parts[0]
+        let domain = parts[1]
+        guard !local.isEmpty, !domain.isEmpty else { return false }
+        guard address.count <= 254, local.count <= 64, domain.count <= 255 else { return false }
+        guard domain.contains("."), !domain.hasPrefix("."), !domain.hasSuffix("."), !domain.contains("..") else {
+            return false
+        }
+        let localCharacters = CharacterSet(charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._%+-")
+        let domainCharacters = CharacterSet(charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789.-")
+        guard local.unicodeScalars.allSatisfy(localCharacters.contains) else { return false }
+        guard domain.unicodeScalars.allSatisfy(domainCharacters.contains) else { return false }
+        guard let tld = domain.split(separator: ".").last, tld.count >= 2 else { return false }
+        return tld.allSatisfy(\.isLetter)
+    }
+
+    /// Explains the current address. A partial local part stays quiet until the field is left or an `@` is typed.
+    static func issue(in raw: String, isFocused: Bool, didFinishEditing: Bool) -> String? {
+        let address = normalized(raw)
+        if address.isEmpty {
+            return didFinishEditing && !isFocused ? "Enter an email address." : nil
+        }
+        if isValid(address) { return nil }
+        if isFocused && !address.contains("@") { return nil }
+        return "Enter a valid email address."
     }
 }
 
