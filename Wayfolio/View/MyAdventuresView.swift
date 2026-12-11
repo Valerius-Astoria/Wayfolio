@@ -51,24 +51,23 @@ struct MyAdventuresView: View {
     var body: some View {
         List {
             ForEach(adventures) { adventure in
-                Button {
-                    open(adventure)
-                } label: {
-                    HStack {
-                        AdventureRow(adventure: adventure, font: .caption.bold(), isInDetailView: false)
-                        Spacer()
-                        if adventure.isPinned {
-                            Image(systemName: "pin.fill")
-                                .font(.footnote)
-                                .foregroundStyle(.secondary)
-                        }
-                        Image(systemName: "chevron.right")
-                            .font(.footnote.weight(.semibold))
-                            .foregroundStyle(.tertiary)
+                HStack(spacing: 8) {
+                    AdventureRow(
+                        adventure: adventure,
+                        font: .caption.bold(),
+                        isInDetailView: false,
+                        onSelect: { open(adventure) }
+                    )
+                    if adventure.isPinned {
+                        Image(systemName: "pin.fill")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
                     }
-                    .contentShape(Rectangle())
+                    Image(systemName: "chevron.right")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(.tertiary)
+                        .onTapGesture { open(adventure) }
                 }
-                .buttonStyle(.plain)
                 .swipeActions(edge: .leading, allowsFullSwipe: true) {
                     Button {
                         adventure.isPinned.toggle()

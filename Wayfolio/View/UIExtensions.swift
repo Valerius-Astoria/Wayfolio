@@ -49,6 +49,9 @@ extension View {
             .navigationDestination(for: MKMapItem.self) { item in
                 POIDetailView(item: item)
             }
+            .navigationDestination(for: PublicProfile.self) { profile in
+                PublicProfileDestination(userID: profile.userID)
+            }
     }
 }
 

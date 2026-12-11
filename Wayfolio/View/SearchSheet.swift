@@ -58,26 +58,23 @@ struct SearchSheet: View {
         NavigationStack(path: $mapModel.navigationPath) {
             List {
                 ForEach(visibleAdventures) { adventure in
-                    Button {
-                        mapModel.isEditingAdventure = false
-                        mapModel.select(adventure)
-                        mapModel.navigationPath.append(adventure)
-                    } label: {
-                        HStack {
-                            AdventureRow(adventure: adventure, font: .caption.bold(), isInDetailView: false)
-                            Spacer()
-                            if adventure.isPinned {
-                                Image(systemName: "pin.fill")
-                                    .font(.footnote)
-                                    .foregroundStyle(.secondary)
-                            }
-                            Image(systemName: "chevron.right")
-                                .font(.footnote.weight(.semibold))
-                                .foregroundStyle(.tertiary)
+                    HStack(spacing: 8) {
+                        AdventureRow(
+                            adventure: adventure,
+                            font: .caption.bold(),
+                            isInDetailView: false,
+                            onSelect: { open(adventure) }
+                        )
+                        if adventure.isPinned {
+                            Image(systemName: "pin.fill")
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
                         }
-                        .contentShape(Rectangle())
+                        Image(systemName: "chevron.right")
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(.tertiary)
+                            .onTapGesture { open(adventure) }
                     }
-                    .buttonStyle(.plain)
                     .swipeActions(edge: .leading, allowsFullSwipe: true) {
                         Button {
                             togglePin(adventure)
@@ -294,9 +291,15 @@ struct SearchSheet: View {
         )
     }
 
+    private func open(_ adventure: Adventure) {
+        mapModel.isEditingAdventure = false
+        mapModel.select(adventure)
+        mapModel.navigationPath.append(adventure)
+    }
+
     /// The local user published this adventure, so Remove deletes it rather than a copy.
     private func ownsPublished(_ adventure: Adventure) -> Bool {
-        adventure.owner.username == User.localUsername
+        adventure.isPublished && adventure.creator.username == User.localUsername && !adventure.isCopy
     }
 
     /// The user's single copy of a public adventure, matched by `sourceAdventureId`.
@@ -360,82 +363,161 @@ struct AdventureRow: View {
     let font: Font
     let isEditing: Bool
     let isInDetailView: Bool
+    /// Opens the adventure when the row itself is tapped. The owner chip stays its own button.
+    let onSelect: (() -> Void)?
 
+    @Environment(\.sheetPath) private var sheetPath
     @State private var selectedPhoto: PhotosPickerItem?
     @State private var framingImage: FramingImage?
 
-    init(adventure: Adventure, imageWidth: CGFloat = 54, imageHeight: CGFloat = 72, font: Font, isEditing: Bool = false, isInDetailView: Bool) {
+    init(
+        adventure: Adventure,
+        imageWidth: CGFloat = 54,
+        imageHeight: CGFloat = 72,
+        font: Font,
+        isEditing: Bool = false,
+        isInDetailView: Bool,
+        onSelect: (() -> Void)? = nil
+    ) {
         self.adventure = adventure
         self.imageWidth = imageWidth
         self.imageHeight = imageHeight
         self.font = font
         self.isEditing = isEditing
         self.isInDetailView = isInDetailView
+        self.onSelect = onSelect
     }
 
     var body: some View {
         HStack(alignment: .bottom) {
-            PhotosPicker(selection: $selectedPhoto, matching: .images) {
-                ZStack {
-                    if let data = adventure.image, let uiImage = UIImage(data: data) {
-                        Image(uiImage: uiImage)
-                            .thumbnailStyle(width: imageWidth, height: imageHeight)
-                    } else {
-                        RoundedRectangle(cornerRadius: 8)
-                            .fill(Color(.systemGray5))
-                            .frame(width: imageWidth, height: imageHeight)
-                    }
-
-                    if isEditing {
-                        Image(systemName: "plus.circle.fill")
-                            .font(.system(size: 30))
-                            .foregroundStyle(.black.opacity(0.6), .white.opacity(0.4))
-                    }
-                }
-            }
-            .buttonStyle(.plain)
-            .allowsHitTesting(isEditing)
-            .onChange(of: selectedPhoto) { _, newItem in
-                guard newItem != nil else { return }
-                Task {
-                    let framed = await FramingImage.load(from: newItem)
-                    selectedPhoto = nil
-                    framingImage = framed
-                }
-            }
-            .fullScreenCover(item: $framingImage) { framing in
-                ImageFramer(
-                    image: framing.image,
-                    kind: .cover,
-                    onCancel: { framingImage = nil },
-                    onChoose: { data in
-                        adventure.image = data
-                        adventure.noteModification()
-                        try? adventure.modelContext?.save()
-                        framingImage = nil
-                    }
-                )
-            }
-
+            cover
             VStack(alignment: .leading) {
-                Text(adventure.name).font(.headline)
-
-                if let brief = adventure.brief {
-                    Text(brief).font(.subheadline).foregroundStyle(.secondary)
-                } else {
-                    Spacer()
-                        .frame(height: isInDetailView ? 40 : 25)
-                }
-                HStack {
-                    Text("\(adventure.routes.count) routes · \(adventure.waypointCount) places · \(adventure.dayCount) days")
-                        .padding(.trailing)
-                    ForEach(adventure.types.sorted(), id: \.self) { type in
-                        Image(systemName: type.label.icon)
-                            .foregroundStyle(type.label.color)
-                    }
+                tappable(titleBlock)
+                HStack(alignment: .center) {
+                    tappable(typeRow)
+                    Spacer(minLength: 8)
+                    ownerChip
                 }
                 .font(font)
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private var titleBlock: some View {
+        VStack(alignment: .leading) {
+            Text(adventure.name)
+                .font(.headline)
+                .foregroundStyle(.primary)
+            if let brief = adventure.brief {
+                Text(brief).font(.subheadline).foregroundStyle(.secondary)
+            } else {
+                Spacer()
+                    .frame(height: isInDetailView ? 40 : 25)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .contentShape(Rectangle())
+    }
+
+    private var typeRow: some View {
+        HStack {
+            Text("\(adventure.waypointCount) places · \(adventure.dayCount) days")
+                .padding(.trailing)
+            ForEach(adventure.types.sorted(), id: \.self) { type in
+                Image(systemName: type.label.icon)
+                    .foregroundStyle(type.label.color)
+            }
+        }
+        .contentShape(Rectangle())
+    }
+
+    private var cover: some View {
+        PhotosPicker(selection: $selectedPhoto, matching: .images) {
+            ZStack {
+                if let data = adventure.image, let uiImage = UIImage(data: data) {
+                    Image(uiImage: uiImage)
+                        .thumbnailStyle(width: imageWidth, height: imageHeight)
+                } else {
+                    RoundedRectangle(cornerRadius: 8)
+                        .fill(Color(.systemGray5))
+                        .frame(width: imageWidth, height: imageHeight)
+                }
+
+                if isEditing {
+                    Image(systemName: "plus.circle.fill")
+                        .font(.system(size: 30))
+                        .foregroundStyle(.black.opacity(0.6), .white.opacity(0.4))
+                }
+            }
+        }
+        .buttonStyle(.plain)
+        .allowsHitTesting(isEditing)
+        .onChange(of: selectedPhoto) { _, newItem in
+            guard newItem != nil else { return }
+            Task {
+                let framed = await FramingImage.load(from: newItem)
+                selectedPhoto = nil
+                framingImage = framed
+            }
+        }
+        .fullScreenCover(item: $framingImage) { framing in
+            ImageFramer(
+                image: framing.image,
+                kind: .cover,
+                onCancel: { framingImage = nil },
+                onChoose: { data in
+                    adventure.image = data
+                    adventure.noteModification()
+                    try? adventure.modelContext?.save()
+                    framingImage = nil
+                }
+            )
+        }
+    }
+
+    /// Opens the adventure when a row action exists. The owner chip stays outside this button.
+    private func tappable<Content: View>(_ content: Content) -> some View {
+        Group {
+            if let onSelect {
+                Button(action: onSelect) {
+                    content
+                }
+                .buttonStyle(.plain)
+            } else {
+                content
+            }
+        }
+    }
+
+    /// The creator, on the same row as the type icons. Opens their public profile.
+    private var ownerChip: some View {
+        Button {
+            sheetPath.wrappedValue.append(PublicProfile(userID: adventure.creator.persistentModelID))
+        } label: {
+            HStack(spacing: 4) {
+                ownerAvatar
+                Text(adventure.creator.nickname)
+                    .lineLimit(1)
+            }
+            .font(.caption)
+            .foregroundStyle(.primary)
+        }
+        .buttonStyle(.plain)
+    }
+
+    @ViewBuilder
+    private var ownerAvatar: some View {
+        if let data = adventure.creator.avatar, let image = UIImage(data: data) {
+            Image(uiImage: image)
+                .resizable()
+                .scaledToFill()
+                .frame(width: 16, height: 16)
+                .clipShape(Circle())
+        } else {
+            Image(systemName: "person.crop.circle.fill")
+                .font(.caption)
+                .foregroundStyle(.tertiary)
         }
     }
 }

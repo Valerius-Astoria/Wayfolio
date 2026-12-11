@@ -112,7 +112,7 @@ struct ClueDetail: View {
         .navigationTitle(clue.name)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            if clue.waypoint.route.adventure.owner.username == User.localUsername {
+            if clue.waypoint.route.adventure.canEdit {
                 EditButton()
             }
         }

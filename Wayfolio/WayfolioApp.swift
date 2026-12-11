@@ -72,5 +72,8 @@ struct WayfolioApp: App {
         if otherOwner.myAdventures.isEmpty {
             context.insert(Adventure.createEmptyAdventure(owner: otherOwner))
         }
+        if !otherOwner.myAdventures.contains(where: \.isPublished) {
+            context.insert(Adventure.createGuestAdventure(owner: otherOwner))
+        }
     }
 }

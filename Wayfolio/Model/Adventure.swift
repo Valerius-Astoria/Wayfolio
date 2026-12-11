@@ -27,6 +27,9 @@ import CoreLocation
     /// The routes that make up the adventure, usually one per day. Deleting the adventure deletes them too.
     @Relationship(deleteRule: .cascade, inverse: \Route.adventure)
     var routes: [Route] = []
+    /// The person who created and publishes this adventure. Copies keep the original creator.
+    var creator: User
+    /// The person who holds this adventure. A copy's owner is the user who added it.
     var owner: User
     /// How many days the adventure spans. Between 1 and `maxDays`.
     var dayCount: Int = 1
@@ -62,6 +65,7 @@ import CoreLocation
          image: Data? = nil,
          dayCount: Int = 1,
          owner: User,
+         creator: User? = nil,
          privacy: Privacy = .isPrivate) {
         self.name = name
         self.brief = brief
@@ -71,6 +75,7 @@ import CoreLocation
         self.image = image
         self.dayCount = min(Self.maxDays, max(1, dayCount)) // Ensures dayCount ranges from 1 to maxDays.
         self.owner = owner
+        self.creator = creator ?? owner
         self.privacy = privacy
         let now = Date.now
         self.addedAt = now
@@ -102,6 +107,14 @@ import CoreLocation
 
     /// Whether this adventure is visible in Search.
     var isPublished: Bool { privacy == .isPublished }
+
+    /// A copy added from someone else's adventure. Copies cannot be edited or published.
+    var isCopy: Bool { sourceAdventureId != nil }
+
+    /// The creator can edit and publish the original. A copy is play-only.
+    var canEdit: Bool {
+        !isCopy && creator.username == User.localUsername
+    }
 
     /// Whether the user has begun this adventure and has not finished or stopped it.
     var isStarted: Bool { status == .stared }
@@ -180,14 +193,15 @@ import CoreLocation
     }
 
     /// Whether `publish()` would succeed.
-    var canPublish: Bool { publishBlockers().isEmpty }
+    var canPublish: Bool { !isCopy && publishBlockers().isEmpty }
 
-    /// Sets privacy to published if the adventure is complete.
+    /// Sets privacy to published if the adventure is complete and it is not a copy.
     ///
     /// - Returns: `nil` on success, or the blockers that prevented publishing.
     @discardableResult
     func publish() -> [PublishBlocker]? {
         let blockers = publishBlockers()
+        guard !isCopy else { return blockers }
         guard blockers.isEmpty else { return blockers }
         privacy = .isPublished
         save()
@@ -345,6 +359,7 @@ import CoreLocation
             image: image,
             dayCount: dayCount,
             owner: owner,
+            creator: creator,
             privacy: .isPrivate
         )
         copy.sourceAdventureId = id

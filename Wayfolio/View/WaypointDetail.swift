@@ -301,7 +301,7 @@ struct WaypointDetail: View {
         .navigationTitle(waypoint.name)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            if isOwnedByCurrentUser {
+            if waypoint.route.adventure.canEdit {
                 EditButton()
             }
         }

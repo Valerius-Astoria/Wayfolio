@@ -19,6 +19,9 @@ import SwiftData
     var avatar: Data?
     @Relationship(deleteRule: .cascade, inverse: \Adventure.owner)
     var myAdventures: [Adventure] = []
+    /// Adventures this user created. Copies keep pointing at the original creator.
+    @Relationship(deleteRule: .deny, inverse: \Adventure.creator)
+    var createdAdventures: [Adventure] = []
     
     init(username: String, nickname: String, intro: String? = nil, avatar: Data? = nil, motto: String? = nil) {
         self.username = username

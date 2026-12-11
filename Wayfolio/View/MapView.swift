@@ -79,6 +79,12 @@ struct MapView: View {
             .onChange(of: mapModel.highlightedPlace) { _, place in
                 selection = place == nil ? nil : MapSelection(.highlightedPlace)
             }
+            .onChange(of: mapModel.selectedPOI == nil) { _, dismissed in
+                guard dismissed else { return }
+                if case .waypoint = selection?.value { return }
+                selection = nil
+                mapModel.highlightedPlace = nil
+            }
             .task(id: selection?.feature) {
                 guard let feature = selection?.feature else { return }
                 let item = try? await MKMapItemRequest(feature: feature).mapItem

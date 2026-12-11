@@ -39,7 +39,7 @@ struct RouteDetail: View {
         .navigationTitle(route.name)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            if route.adventure.owner.username == User.localUsername {
+            if route.adventure.canEdit {
                 if mapModel.isDraft(route) && isEditing {
                     Button("Done", action: submitDraft)
                 } else {

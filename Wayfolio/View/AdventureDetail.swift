@@ -175,7 +175,7 @@ struct AdventureDetail: View {
                 }
             }
             .toolbar {
-                if isOwnedByCurrentUser {
+                if adventure.canEdit {
                     ToolbarItem(placement: .topBarTrailing) {
                         if mapModel.isDraft(adventure) && isEditing {
                             Button("Done", action: submitDraft)
@@ -191,7 +191,7 @@ struct AdventureDetail: View {
                         )
                         .disabled(isEditing)
                     }
-                } else if User.ensureLocal(in: modelContext).copy(of: adventure) == nil {
+                } else if !isOwnedByCurrentUser && User.ensureLocal(in: modelContext).copy(of: adventure) == nil {
                     ToolbarItem(placement: .topBarTrailing) {
                         Button("Add", systemImage: "plus") {
                             let copy = User.ensureLocal(in: modelContext).add(adventure)

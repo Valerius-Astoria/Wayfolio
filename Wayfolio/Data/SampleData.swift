@@ -50,6 +50,7 @@ class SampleData {
         context.insert(otherOwner)
         context.insert(Adventure.createSampleAdventure(owner: owner))
         context.insert(Adventure.createEmptyAdventure(owner: otherOwner))
+        context.insert(Adventure.createGuestAdventure(owner: otherOwner))
     }
 }
 
@@ -169,8 +170,58 @@ extension Adventure {
         )
     }
 
+    /// A published walk owned by the guest, so Search can show an adventure the local user did not publish.
+    static func createGuestAdventure(owner: User = .otherSample) -> Adventure {
+        let adventure = Adventure(
+            name: "Bund at Dusk",
+            brief: "A short waterfront walk published by someone else.",
+            intro: "Follow the Huangpu from the customs house to the signal tower. Add a copy before you change this adventure.",
+            types: [.cityWalk],
+            image: UIImage(imageLiteralResourceName: "apple").jpegData(compressionQuality: 0.8),
+            dayCount: 1,
+            owner: owner,
+            privacy: .isPublished
+        )
+        let route = Route(
+            name: "The Bund",
+            brief: "Two stops along the river.",
+            intro: "Stay on the west bank and walk south.",
+            on: 1,
+            in: adventure
+        )
+        let customs = Waypoint(
+            name: "海关大楼",
+            icon: "building.columns",
+            intro: "The 1927 customs house, with a clock tower that faces the river.",
+            schedule: Schedule(startHour: 16, startMinute: 30, endHour: 17, endMinute: 0),
+            latitude: 31.2387,
+            longitude: 121.4901,
+            fullAddress: "China, Shanghai, Huangpu, 中山东一路13号",
+            order: 0,
+            route: route
+        )
+        let signal = Waypoint(
+            name: "外滩信号台",
+            icon: "antenna.radiowaves.left.and.right",
+            intro: "A 1907 signal station that once reported weather to ships on the Huangpu.",
+            schedule: Schedule(startHour: 17, startMinute: 20, endHour: 18, endMinute: 0),
+            latitude: 31.2334,
+            longitude: 121.4908,
+            fullAddress: "China, Shanghai, Huangpu, 中山东一路1号",
+            order: 1,
+            route: route
+        )
+        let leg = PointLeg(startingPoint: customs, endPoint: signal, transportType: .walking, order: 0, route: route)
+        leg.expectedTravelTime = 12 * 60
+        leg.distance = 700
+        route.waypoints = [customs, signal]
+        route.pointLegs = [leg]
+        adventure.routes = [route]
+        return adventure
+    }
+
     /// Adventures for previews, inserted by `SampleData`.
     static var sampleData: [Adventure] {
-        [createSampleAdventure(), createEmptyAdventure()]
+        [createSampleAdventure(), createEmptyAdventure(), createGuestAdventure()]
     }
 }
