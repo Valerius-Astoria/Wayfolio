@@ -46,7 +46,7 @@ struct WaypointDetail: View {
                 VStack {
                     Text("Open Now").font(.title3)
                     if let isOpening = waypoint.isOpening {
-                        Text(isOpening ? "Open" : "Closed")
+                        Text(openStateLabel(isOpening))
                             .foregroundStyle(isOpening ? Color.green : .red)
                             .font(.subheadline)
                     } else {
@@ -61,7 +61,7 @@ struct WaypointDetail: View {
                 
                 VStack {
                     Text("Status").font(.title3)
-                    Text(waypoint.isChecked ? "Checked" : "Unchecked")
+                    Text(checkStateLabel)
                         .foregroundStyle(waypoint.isChecked ? Color.green : .gray)
                         .font(.subheadline)
                 }
@@ -181,8 +181,14 @@ struct WaypointDetail: View {
                     if isEditing {
                         TextField("Phone", text: $waypoint.phoneNumber.orEmpty, axis: .vertical)
                     } else {
-                        Text(waypoint.phoneNumber ?? "Unknown")
-                            .foregroundStyle(.secondary)
+                        Group {
+                            if let phone = waypoint.phoneNumber {
+                                Text(phone)
+                            } else {
+                                Text("Unknown")
+                            }
+                        }
+                        .foregroundStyle(.secondary)
                     }
                 }
                 HStack {
@@ -196,8 +202,14 @@ struct WaypointDetail: View {
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                     } else {
-                        Text(waypoint.url?.absoluteString ?? "Unknown")
-                            .foregroundStyle(.secondary)
+                        Group {
+                            if let website = waypoint.url?.absoluteString {
+                                Text(website)
+                            } else {
+                                Text("Unknown")
+                            }
+                        }
+                        .foregroundStyle(.secondary)
                     }
                 }
                 HStack {
@@ -323,6 +335,14 @@ struct WaypointDetail: View {
         guard let destination, navigation.waypoint == waypoint else { return }
         navigation.select(destination)
         mapModel.select(destination)
+    }
+
+    private func openStateLabel(_ isOpening: Bool) -> LocalizedStringKey {
+        isOpening ? "Open" : "Closed"
+    }
+
+    private var checkStateLabel: LocalizedStringKey {
+        waypoint.isChecked ? "Checked" : "Unchecked"
     }
 
     private var checkButtonLabel: LocalizedStringKey {

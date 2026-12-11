@@ -64,15 +64,15 @@ import SwiftData
 
         var title: String {
             switch self {
-            case .letter: "Letter"
-            case .scroll: "Scroll"
-            case .idea: "Idea"
-            case .key: "Key"
-            case .look: "Look"
-            case .star: "Star"
-            case .riddle: "Riddle"
-            case .photo: "Photo"
-            case .others: "Others"
+            case .letter: String(localized: "Letter")
+            case .scroll: String(localized: "Scroll")
+            case .idea: String(localized: "Idea")
+            case .key: String(localized: "Key")
+            case .look: String(localized: "Look")
+            case .star: String(localized: "Star")
+            case .riddle: String(localized: "Riddle")
+            case .photo: String(localized: "Photo")
+            case .others: String(localized: "Others")
             }
         }
     }
@@ -109,13 +109,13 @@ import SwiftData
         )
     }
 
-    func addPhoto(from image: UIImage, name: String = "Photo") {
+    func addPhoto(from image: UIImage, name: String = String(localized: "Photo")) {
         guard photo == nil, let condition = PhotoCondition(name: name, reference: image) else { return }
         photo = condition
     }
 
     func replacePhoto(from image: UIImage, name: String? = nil) {
-        guard let condition = PhotoCondition(name: name ?? photo?.name ?? "Photo", reference: image) else { return }
+        guard let condition = PhotoCondition(name: name ?? photo?.name ?? String(localized: "Photo"), reference: image) else { return }
         photo = condition
     }
 }

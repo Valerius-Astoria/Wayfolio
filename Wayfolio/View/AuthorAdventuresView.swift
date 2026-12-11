@@ -21,6 +21,13 @@ struct AuthorAdventuresView: View {
         case all = "All"
 
         var id: Self { self }
+
+        var title: LocalizedStringKey {
+            switch self {
+            case .added: "Added"
+            case .all: "All"
+            }
+        }
     }
 
     @State private var query = ""
@@ -95,13 +102,19 @@ struct AuthorAdventuresView: View {
         .overlay {
             if visibleAdventures.isEmpty {
                 if query.isEmpty && !hasActiveFilters {
-                    ContentUnavailableView(
-                        membership == .added ? "No Added Adventures" : "No Published Adventures",
-                        systemImage: "map",
-                        description: Text(membership == .added
-                            ? "Adventures you have added from this author appear here."
-                            : "This author has not published any adventures yet.")
-                    )
+                    if membership == .added {
+                        ContentUnavailableView(
+                            "No Added Adventures",
+                            systemImage: "map",
+                            description: Text("Adventures you have added from this author appear here.")
+                        )
+                    } else {
+                        ContentUnavailableView(
+                            "No Published Adventures",
+                            systemImage: "map",
+                            description: Text("This author has not published any adventures yet.")
+                        )
+                    }
                 } else {
                     ContentUnavailableView.search
                 }
@@ -120,8 +133,8 @@ struct AuthorAdventuresView: View {
             set: { if !$0 { adventurePendingRemoval = nil } }
         )) {
             AdventureRemovedPrompt(
-                message: "“\(adventurePendingRemoval?.name ?? "This adventure")” will be removed from My Adventures. The published original stays available.",
-                buttonTitle: "Remove",
+                message: String(localized: "“\(adventurePendingRemoval?.name ?? String(localized: "This adventure"))” will be removed from My Adventures. The published original stays available."),
+                buttonTitle: String(localized: "Remove"),
                 onConfirm: {
                     if let adventure = adventurePendingRemoval {
                         removeCopy(of: adventure)
@@ -149,7 +162,7 @@ struct AuthorAdventuresView: View {
                 Menu {
                     ForEach(DayFilter.allCases) { option in
                         Toggle(isOn: dayBinding(option)) {
-                            Text(option.rawValue)
+                            Text(option.title)
                         }
                         .menuActionDismissBehavior(.disabled)
                     }
@@ -160,12 +173,12 @@ struct AuthorAdventuresView: View {
                 Menu {
                     Picker("Membership", selection: $membership) {
                         ForEach(Membership.allCases) { option in
-                            Text(option.rawValue).tag(option)
+                            Text(option.title).tag(option)
                         }
                     }
                     .menuActionDismissBehavior(.disabled)
                 } label: {
-                    FilterMenuLabel(title: membership.rawValue, isActive: membership == .added)
+                    FilterMenuLabel(title: membership.title, isActive: membership == .added)
                 }
             }
             .padding(.horizontal, 16)

@@ -17,6 +17,14 @@ enum DayFilter: String, CaseIterable, Identifiable {
 
     var id: Self { self }
 
+    var title: LocalizedStringKey {
+        switch self {
+        case .singleDay: "1 Day"
+        case .twoToThree: "2–3 Days"
+        case .fourPlus: "4+ Days"
+        }
+    }
+
     func matches(_ dayCount: Int) -> Bool {
         switch self {
         case .singleDay: dayCount == 1
@@ -35,6 +43,13 @@ struct SearchSheet: View {
         case publicAdventures = "Public"
 
         var id: Self { self }
+
+        var title: LocalizedStringKey {
+            switch self {
+            case .mine: "Mine"
+            case .publicAdventures: "Public"
+            }
+        }
     }
 
     @Query(sort: \Adventure.name) private var adventures: [Adventure]
@@ -79,7 +94,7 @@ struct SearchSheet: View {
                         Button {
                             togglePin(adventure)
                         } label: {
-                            Label(adventure.isPinned ? "Unpin" : "Pin", systemImage: adventure.isPinned ? "pin.slash" : "pin")
+                            Label(adventure.isPinned ? String(localized: "Unpin") : String(localized: "Pin"), systemImage: adventure.isPinned ? "pin.slash" : "pin")
                         }
                         .tint(adventure.isPinned ? .gray : .orange)
                     }
@@ -124,13 +139,19 @@ struct SearchSheet: View {
             .overlay {
                 if visibleAdventures.isEmpty {
                     if query.isEmpty && !hasActiveFilters {
-                        ContentUnavailableView(
-                            scope == .mine ? "No Added Adventures" : "No Public Adventures",
-                            systemImage: scope == .mine ? "plus.circle" : "globe",
-                            description: Text(scope == .mine
-                                ? "Adventures you add from Search appear here."
-                                : "Published adventures from every author appear here.")
-                        )
+                        if scope == .mine {
+                            ContentUnavailableView(
+                                "No Added Adventures",
+                                systemImage: "plus.circle",
+                                description: Text("Adventures you add from Search appear here.")
+                            )
+                        } else {
+                            ContentUnavailableView(
+                                "No Public Adventures",
+                                systemImage: "globe",
+                                description: Text("Published adventures from every author appear here.")
+                            )
+                        }
                     } else {
                         ContentUnavailableView.search
                     }
@@ -141,7 +162,7 @@ struct SearchSheet: View {
                 ToolbarItem(placement: .automatic) {
                     Button {
                         let adventure = Adventure(
-                            name: "New Adventure",
+                            name: String(localized: "New Adventure"),
                             brief: nil,
                             intro: "",
                             owner: User.ensureLocal(in: modelContext)
@@ -166,10 +187,8 @@ struct SearchSheet: View {
             set: { if !$0 { adventurePendingRemoval = nil } }
         )) {
             AdventureRemovedPrompt(
-                message: removalDeletesPublishedAdventure
-                    ? "You published “\(adventurePendingRemoval?.name ?? "this adventure")”. Removing it permanently deletes the original, including its routes, places, and clues. This cannot be undone."
-                    : "“\(adventurePendingRemoval?.name ?? "This adventure")” will be removed from My Adventures. The published original stays available in Search.",
-                buttonTitle: removalDeletesPublishedAdventure ? "Delete" : "Remove",
+                message: removalMessage,
+                buttonTitle: removalDeletesPublishedAdventure ? String(localized: "Delete") : String(localized: "Remove"),
                 onConfirm: {
                     if let adventure = adventurePendingRemoval {
                         if removalDeletesPublishedAdventure {
@@ -192,6 +211,14 @@ struct SearchSheet: View {
         }
     }
 
+    private var removalMessage: String {
+        let name = adventurePendingRemoval?.name ?? String(localized: "this adventure")
+        if removalDeletesPublishedAdventure {
+            return String(localized: "You published “\(name)”. Removing it permanently deletes the original, including its routes, places, and clues. This cannot be undone.")
+        }
+        return String(localized: "“\(name)” will be removed from My Adventures. The published original stays available in Search.")
+    }
+
     /// Three single-line filter menus pinned directly below the search bar.
     private var filterBar: some View {
         GlassEffectContainer(spacing: 8) {
@@ -211,7 +238,7 @@ struct SearchSheet: View {
                 Menu {
                     ForEach(DayFilter.allCases) { option in
                         Toggle(isOn: dayBinding(option)) {
-                            Text(option.rawValue)
+                            Text(option.title)
                         }
                         .menuActionDismissBehavior(.disabled)
                     }
@@ -222,13 +249,13 @@ struct SearchSheet: View {
                 Menu {
                     Picker("Scope", selection: $scope) {
                         ForEach(Scope.allCases) { option in
-                            Text(option.rawValue).tag(option)
+                            Text(option.title).tag(option)
                         }
                     }
                     .menuActionDismissBehavior(.disabled)
                 } label: {
                     FilterMenuLabel(
-                        title: scope.rawValue,
+                        title: scope.title,
                         isActive: scope == .mine
                     )
                 }
@@ -391,10 +418,12 @@ struct AdventureRemovedPrompt: View {
                 .font(.body)
                 .multilineTextAlignment(.center)
 
-            Button(buttonTitle, role: .destructive, action: onConfirm)
-                .font(.headline)
-                .buttonStyle(.borderedProminent)
-                .tint(.red)
+            Button(role: .destructive, action: onConfirm) {
+                Text(buttonTitle)
+                    .font(.headline)
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(.red)
         }
         .padding(24)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -410,7 +439,7 @@ struct AdventureRemovedPrompt: View {
 
 /// The capsule shown on Kind, Days, and the third filter menu.
 struct FilterMenuLabel: View {
-    let title: String
+    let title: LocalizedStringKey
     let isActive: Bool
 
     var body: some View {

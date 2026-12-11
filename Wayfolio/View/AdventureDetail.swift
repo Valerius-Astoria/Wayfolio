@@ -159,7 +159,7 @@ struct AdventureDetail: View {
                         Button {
                             let order = (adventure.notes.map(\.order).max() ?? -1) + 1
                             adventure.notes.append(
-                                Note(order: order, icon: Note.Symbol.others.rawValue, body: "New note")
+                                Note(order: order, icon: Note.Symbol.others.rawValue, body: String(localized: "New note"))
                             )
                             try? adventure.modelContext?.save()
                         } label: {
@@ -247,8 +247,8 @@ struct AdventureDetail: View {
         }
         .sheet(isPresented: $isConfirmingRemoval) {
             AdventureRemovedPrompt(
-                message: "“\(removalName)” will be removed from My Adventures, including your progress on this copy. The published original stays available in Search.",
-                buttonTitle: "Remove",
+                message: String(localized: "“\(removalName)” will be removed from My Adventures, including your progress on this copy. The published original stays available in Search."),
+                buttonTitle: String(localized: "Remove"),
                 onConfirm: {
                     isConfirmingRemoval = false
                     removeAddedCopy()
@@ -328,7 +328,7 @@ struct AdventureDetail: View {
     private var continueButton: some View {
         let finishes = progressAdventure?.areAllWaypointsChecked ?? false
         return Label(
-            showsEndLabel ? (finishes ? "Complete" : "End") : "Continue",
+            continueTitle(finishes: finishes),
             systemImage: showsEndLabel ? (finishes ? "checkmark" : "stop.fill") : "arrow.forward"
         )
             .font(.headline)
@@ -364,17 +364,33 @@ struct AdventureDetail: View {
                 }
             }
             .accessibilityAddTraits(.isButton)
-            .accessibilityHint(finishes
-                ? "Hold for one second to complete the adventure"
-                : "Hold for one second to end the adventure")
+            .accessibilityHint(continueHint(finishes: finishes))
             .accessibilityAction(.default, continueAdventure)
-            .accessibilityAction(named: Text(finishes ? "Complete Adventure" : "End Adventure")) {
+            .accessibilityAction(named: finishes ? Text("Complete Adventure") : Text("End Adventure")) {
                 if finishes {
                     isConfirmingComplete = true
                 } else {
                     isConfirmingEnd = true
                 }
             }
+    }
+
+    private func continueTitle(finishes: Bool) -> LocalizedStringKey {
+        if showsEndLabel {
+            finishes ? "Complete" : "End"
+        } else {
+            "Continue"
+        }
+    }
+
+    private func dayExpansionLabel(_ isExpanded: Bool) -> LocalizedStringKey {
+        isExpanded ? "Expanded" : "Collapsed"
+    }
+
+    private func continueHint(finishes: Bool) -> LocalizedStringKey {
+        finishes
+            ? "Hold for one second to complete the adventure"
+            : "Hold for one second to end the adventure"
     }
 
     /// After the tap window, a continued press is a hold: show End and vibrate once.
@@ -689,7 +705,7 @@ struct AdventureDetail: View {
         .buttonStyle(.plain)
         .listRowSeparator(.hidden)
         .listRowBackground(Color.clear)
-        .accessibilityValue(isExpanded ? "Expanded" : "Collapsed")
+        .accessibilityValue(dayExpansionLabel(isExpanded))
     }
 
     /// A menu that filters the routes to one day, or shows all of them.
@@ -703,7 +719,11 @@ struct AdventureDetail: View {
             }
         } label: {
             HStack(spacing: 4) {
-                Text(day.map { "Day \($0)" } ?? "All Days")
+                if let day {
+                    Text("Day \(day)")
+                } else {
+                    Text("All Days")
+                }
                 Image(systemName: "chevron.up.chevron.down")
                     .font(.system(size: 9))
             }

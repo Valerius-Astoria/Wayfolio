@@ -23,10 +23,10 @@ enum AdventureType: Int, Codable, Comparable, CaseIterable {
     /// The display name, icon, and color for this type.
     var label: IconLabel {
         switch self {
-        case .hiking:     IconLabel(name: "Hiking", icon: "figure.hiking", color: .green)
-        case .cityWalk:   IconLabel(name: "City Walk", icon: "building.2.fill", color: .orange)
-        case .festival:   IconLabel(name: "Festival", icon: "party.popper.fill", color: .pink)
-        case .pilgrimage: IconLabel(name: "Pilgrimage", icon: "book.pages.fill", color: .indigo)
+        case .hiking:     IconLabel(name: String(localized: "Hiking"), icon: "figure.hiking", color: .green)
+        case .cityWalk:   IconLabel(name: String(localized: "City Walk"), icon: "building.2.fill", color: .orange)
+        case .festival:   IconLabel(name: String(localized: "Festival"), icon: "party.popper.fill", color: .pink)
+        case .pilgrimage: IconLabel(name: String(localized: "Pilgrimage"), icon: "book.pages.fill", color: .indigo)
         }
     }
 }

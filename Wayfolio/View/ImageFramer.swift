@@ -32,10 +32,17 @@ struct ImageFramer: View {
         /// 3:4 crop, matching the adventure cover.
         case cover
 
-        var instruction: String {
+        var instruction: LocalizedStringKey {
             switch self {
             case .avatar: "Drag and pinch to frame your avatar"
             case .cover: "Drag and pinch to frame the cover"
+            }
+        }
+
+        var frameLabel: LocalizedStringKey {
+            switch self {
+            case .avatar: "Avatar frame"
+            case .cover: "Cover frame"
             }
         }
 
@@ -155,7 +162,7 @@ struct ImageFramer: View {
             .onChange(of: geo.size) { _, newSize in
                 updateViewport(newSize)
             }
-            .accessibilityLabel(kind == .avatar ? "Avatar frame" : "Cover frame")
+            .accessibilityLabel(kind.frameLabel)
             .accessibilityHint("Drag to move the photo. Pinch to zoom.")
         }
     }

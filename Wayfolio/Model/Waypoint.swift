@@ -48,7 +48,7 @@ import SwiftData
          isChecked: Bool = false,
          order: Int,
          route: Route) {
-        self.name = name ?? item.name ?? "Unnamed"
+        self.name = name ?? item.name ?? String(localized: "Unnamed")
         self.icon = icon
         self.intro = intro
         self.schedule = schedule

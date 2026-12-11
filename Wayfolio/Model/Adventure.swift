@@ -276,7 +276,7 @@ import CoreLocation
         let day = min(max(1, day), max(dayCount, 1))
         let existing = routes(on: day)
         let route = Route(
-            name: "New Route",
+            name: String(localized: "New Route"),
             brief: nil,
             intro: nil,
             on: day,
@@ -473,11 +473,11 @@ struct Note: Codable, Identifiable {
 
         var title: String {
             switch self {
-            case .weather: "Weather"
-            case .food: "Food"
-            case .money: "Money"
-            case .travel: "Travel"
-            case .others: "Other"
+            case .weather: String(localized: "Weather")
+            case .food: String(localized: "Food")
+            case .money: String(localized: "Money")
+            case .travel: String(localized: "Travel")
+            case .others: String(localized: "Other")
             }
         }
     }
@@ -489,7 +489,7 @@ struct Note: Codable, Identifiable {
 enum Status: String, Codable, CaseIterable {
     case notStarted, stared, ended, completed
 
-    var title: String {
+    var title: LocalizedStringKey {
         switch self {
         case .notStarted: "Not Started"
         case .stared: "In Progress"
@@ -502,7 +502,7 @@ enum Status: String, Codable, CaseIterable {
 enum Privacy: String, Codable {
     case isPrivate, isPublished
 
-    var title: String {
+    var title: LocalizedStringKey {
         switch self {
         case .isPublished: "Published"
         case .isPrivate: "Private"
@@ -521,12 +521,12 @@ enum PublishBlocker: Equatable {
 
     var message: String {
         switch self {
-        case .missingName: "Add a title before you publish."
-        case .missingIntro: "Write an introduction before you publish."
-        case .missingCover: "Add a cover image before you publish."
-        case .missingTypes: "Choose at least one type before you publish."
-        case .missingRoutes: "Add at least one route before you publish."
-        case .emptyRoute: "Each route needs at least two places before you publish."
+        case .missingName: String(localized: "Add a title before you publish.")
+        case .missingIntro: String(localized: "Write an introduction before you publish.")
+        case .missingCover: String(localized: "Add a cover image before you publish.")
+        case .missingTypes: String(localized: "Choose at least one type before you publish.")
+        case .missingRoutes: String(localized: "Add at least one route before you publish.")
+        case .emptyRoute: String(localized: "Each route needs at least two places before you publish.")
         }
     }
 }

@@ -8,7 +8,7 @@ struct AdventurePublishButton: View {
 
     private var isPublished: Bool { adventure.isPublished }
 
-    private var title: String { isPublished ? "Set to Private" : "Publish" }
+    private var title: LocalizedStringKey { isPublished ? "Set to Private" : "Publish" }
 
     private var systemImage: String { isPublished ? "arrow.down" : "arrow.up" }
 
@@ -33,7 +33,7 @@ struct AdventurePublishConfirmation: View {
 
     private var isPublished: Bool { adventure.isPublished }
 
-    private var title: String { isPublished ? "Set to Private" : "Publish" }
+    private var title: LocalizedStringKey { isPublished ? "Set to Private" : "Publish" }
 
     var body: some View {
         VStack(spacing: 16) {

@@ -19,22 +19,40 @@ struct POIDetailView: View {
             Section("Details") {
                 HStack {
                     Text("Phone").padding(.trailing, 5)
-                    Text(item.phoneNumber ?? "Unknown")
-                        .foregroundStyle(.secondary)
+                    Group {
+                        if let phone = item.phoneNumber {
+                            Text(phone)
+                        } else {
+                            Text("Unknown")
+                        }
+                    }
+                    .foregroundStyle(.secondary)
                 }
                 HStack {
                     Text("Website").padding(.trailing, 5)
-                    Text(item.url?.absoluteString ?? "Unknown")
-                        .foregroundStyle(.secondary)
+                    Group {
+                        if let website = item.url?.absoluteString {
+                            Text(website)
+                        } else {
+                            Text("Unknown")
+                        }
+                    }
+                    .foregroundStyle(.secondary)
                 }
                 HStack {
                     Text("Address").padding(.trailing, 5)
-                    Text(item.address?.fullAddress ?? "Unknown")
-                        .foregroundStyle(.secondary)
+                    Group {
+                        if let address = item.address?.fullAddress {
+                            Text(address)
+                        } else {
+                            Text("Unknown")
+                        }
+                    }
+                    .foregroundStyle(.secondary)
                 }
             }
         }
-        .navigationTitle(item.name ?? "Unknown")
+        .navigationTitle(item.name ?? String(localized: "Unknown"))
         .toolbar {
             ToolbarItem(placement: .automatic) {
                 if mapModel.isEditingRoute {

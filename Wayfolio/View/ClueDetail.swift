@@ -160,7 +160,7 @@ struct ClueDetail: View {
                         }
                     }
                     .sensoryFeedback(.error, trigger: shiverCount)
-                    .accessibilityHint(clue.areConditionsMet ? "Marks this clue as done." : "All conditions must be met first.")
+                    .accessibilityHint(clueCheckHint)
                     .transition(.scale.combined(with: .opacity))
                 } else if isShowingCheckmark {
                     Image(systemName: "checkmark.circle.fill")
@@ -238,7 +238,7 @@ struct ClueDetail: View {
                         do {
                             guard let data = try await selectedPhoto.loadTransferable(type: Data.self),
                                   let image = UIImage(data: data) else {
-                                throw ConditionFailure("The selected photo could not be loaded. Choose it again.")
+                                throw ConditionFailure(String(localized: "The selected photo could not be loaded. Choose it again."))
                             }
                             try photo.check(photo: image)
                             photoError = nil
@@ -479,6 +479,10 @@ struct ClueDetail: View {
         }
     }
 
+    private var clueCheckHint: LocalizedStringKey {
+        clue.areConditionsMet ? "Marks this clue as done." : "All conditions must be met first."
+    }
+
     private func rejectCheck() {
         showUnmetConditionErrors()
         shiverCount += 1
@@ -494,8 +498,8 @@ struct ClueDetail: View {
     private func showQuestionEditorErrors() {
         let question = clue.question?.question.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         let answer = clue.question?.answer.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        questionEditorError = question.isEmpty ? "Enter a question." : nil
-        answerEditorError = answer.isEmpty ? "Enter an answer." : nil
+        questionEditorError = question.isEmpty ? String(localized: "Enter a question.") : nil
+        answerEditorError = answer.isEmpty ? String(localized: "Enter an answer.") : nil
     }
 
     /// Fills each unsolved condition's error so it appears in that section.

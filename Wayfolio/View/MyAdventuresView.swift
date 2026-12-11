@@ -15,6 +15,14 @@ enum AdventureOrder: String, CaseIterable, Identifiable {
     case modified = "Modified Date"
 
     var id: Self { self }
+
+    var title: LocalizedStringKey {
+        switch self {
+        case .alphabetical: "Alphabetically"
+        case .added: "Added Date"
+        case .modified: "Modified Date"
+        }
+    }
 }
 
 /// One selected sort. Earlier choices win; later choices break ties.
@@ -73,7 +81,7 @@ struct MyAdventuresView: View {
                         adventure.isPinned.toggle()
                         try? adventure.modelContext?.save()
                     } label: {
-                        Label(adventure.isPinned ? "Unpin" : "Pin", systemImage: adventure.isPinned ? "pin.slash" : "pin")
+                        Label(adventure.isPinned ? String(localized: "Unpin") : String(localized: "Pin"), systemImage: adventure.isPinned ? "pin.slash" : "pin")
                     }
                     .tint(adventure.isPinned ? .gray : .orange)
                 }
@@ -117,9 +125,9 @@ struct MyAdventuresView: View {
         )) {
             AdventureRemovedPrompt(
                 message: pendingDeletion.count == 1
-                    ? "“\(pendingDeletion.first?.name ?? "This adventure")” and its routes, places, and clues will be permanently deleted. This cannot be undone."
-                    : "These adventures, including their routes, places, and clues, will be permanently deleted. This cannot be undone.",
-                buttonTitle: "Delete",
+                    ? String(localized: "“\(pendingDeletion.first?.name ?? String(localized: "This adventure"))” and its routes, places, and clues will be permanently deleted. This cannot be undone.")
+                    : String(localized: "These adventures, including their routes, places, and clues, will be permanently deleted. This cannot be undone."),
+                buttonTitle: String(localized: "Delete"),
                 onConfirm: {
                     let doomed = pendingDeletion
                     pendingDeletion = []
@@ -138,9 +146,9 @@ struct MyAdventuresView: View {
                             cycle(option)
                         } label: {
                             if let reversed = orders.first(where: { $0.key == option })?.reversed {
-                                Label(option.rawValue, systemImage: reversed ? "arrow.down" : "arrow.up")
+                                Label(option.title, systemImage: reversed ? "arrow.down" : "arrow.up")
                             } else {
-                                Text(option.rawValue)
+                                Text(option.title)
                             }
                         }
                         .menuActionDismissBehavior(.disabled)
@@ -254,7 +262,7 @@ struct MyAdventuresView: View {
 
     private func createAdventure() {
         let adventure = Adventure(
-            name: "New Adventure",
+            name: String(localized: "New Adventure"),
             brief: nil,
             intro: "",
             owner: user

@@ -86,13 +86,13 @@ enum TransportType: CaseIterable, Codable {
     var label: IconLabel {
         switch self {
         case .walking:
-            IconLabel(name: "walking", icon: "figure.walk")
+            IconLabel(name: String(localized: "walking"), icon: "figure.walk")
         case .cycling:
-            IconLabel(name: "ride", icon: "bicycle")
+            IconLabel(name: String(localized: "ride"), icon: "bicycle")
         case .automobile:
-            IconLabel(name: "drive", icon: "car.fill")
+            IconLabel(name: String(localized: "drive"), icon: "car.fill")
         case .transit:
-            IconLabel(name: "public", icon: "bus.fill")
+            IconLabel(name: String(localized: "public"), icon: "bus.fill")
         }
     }
 }
