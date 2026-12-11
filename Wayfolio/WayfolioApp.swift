@@ -14,8 +14,6 @@ struct WayfolioApp: App {
     let modelContainer: ModelContainer
     @State private var mapModel = MapModel()
 
-    @UIApplicationDelegateAdaptor(AppDelegate.self) var delegate
-
     init() {
         let schema = Schema([
             Adventure.self,
@@ -40,49 +38,35 @@ struct WayfolioApp: App {
 
     var body: some Scene {
         WindowGroup {
-            AppGate(mapModel: mapModel)
+            Home(mapModel: mapModel)
                 .environment(mapModel)
         }
         .modelContainer(modelContainer)
     }
 }
 
-/// Shows the map only after sign-in, email verification, and a username.
-struct AppGate: View {
-    @Bindable var mapModel: MapModel
-    @Environment(\.modelContext) private var modelContext
-    @State private var session = AuthSession()
-
-    var body: some View {
-        Group {
-            switch session.phase {
-            case .loading:
-                ProgressView()
-            case .signedOut:
-                SignInView()
-            case .verifyEmail:
-                VerifyEmailView()
-            case .setupProfile:
-                ProfileSetupView()
-            case .ready:
-                Home(mapModel: mapModel)
-            case .unavailable(let message):
-                ServiceUnavailableView(message: message)
-            }
-        }
-        .environment(session)
-        .task {
-            session.start(in: modelContext)
-        }
-    }
-}
-
 private extension WayfolioApp {
-    /// Inserts the guest's published sample the first time the store is empty.
-    /// The signed-in user's own adventures are created after they set a username.
+    /// Inserts the local profile, the Da Vinci sample, and the guest's published sample.
     static func seedGuestContent(_ context: ModelContext) {
+        let owner = User.ensureLocal(in: context)
+        seedDaVinciSampleIfNeeded(owner: owner, in: context)
         seedUnownedEmptyAdventure(in: context)
         try? context.save()
+    }
+
+    /// Gives the local user The Da Vinci Code once. A later delete stays deleted.
+    static func seedDaVinciSampleIfNeeded(owner: User, in context: ModelContext) {
+        let seededKey = "wayfolio.seededDaVinciSample"
+        let title = "The Da Vinci Code"
+        var descriptor = FetchDescriptor<Adventure>(predicate: #Predicate { $0.name == title })
+        descriptor.fetchLimit = 1
+        if (try? context.fetch(descriptor).first) != nil {
+            UserDefaults.standard.set(true, forKey: seededKey)
+            return
+        }
+        guard !UserDefaults.standard.bool(forKey: seededKey) else { return }
+        context.insert(Adventure.createSampleAdventure(owner: owner))
+        UserDefaults.standard.set(true, forKey: seededKey)
     }
 
     /// Adds an empty adventure owned by another user, so Search can show items the local user does not own.
@@ -102,6 +86,15 @@ private extension WayfolioApp {
         }
         if !otherOwner.myAdventures.contains(where: \.isPublished) {
             context.insert(Adventure.createGuestAdventure(owner: otherOwner))
+        }
+        let coverKey = "wayfolio.otherUserCover"
+        if !UserDefaults.standard.bool(forKey: coverKey), let cover = Adventure.otherUserCoverData() {
+            let guestID = User.guestUID
+            let adventures = (try? context.fetch(FetchDescriptor<Adventure>())) ?? []
+            for adventure in adventures where adventure.creator.uid == guestID && adventure.image != nil {
+                adventure.image = cover
+            }
+            UserDefaults.standard.set(true, forKey: coverKey)
         }
     }
 }

@@ -5,12 +5,11 @@
 //  Created by ZAKA on 11/30/26.
 //
 
-import FirebaseAuth
 import PhotosUI
 import SwiftData
 import SwiftUI
 
-/// The signed-in profile: avatar, names, motto, intro, and a link to adventures this user owns.
+/// The local profile: avatar, names, motto, intro, and a link to adventures this user owns.
 struct UserView: View {
     @Bindable var user: User
     @Environment(MapModel.self) private var mapModel
@@ -63,8 +62,7 @@ struct UserView: View {
                 user: user,
                 isEditing: isEditing,
                 selectedPhoto: $selectedPhoto,
-                isTextFieldFocused: $isTextFieldFocused,
-                signOut: signOut
+                isTextFieldFocused: $isTextFieldFocused
             )
             .navigationTitle(user.nickname)
             .navigationBarTitleDisplayMode(.inline)
@@ -84,10 +82,6 @@ struct UserView: View {
             mapModel.handleNavigationPop(from: oldCount, to: newCount, listDepth: 1)
         }
     }
-
-    private func signOut() {
-        try? Auth.auth().signOut()
-    }
 }
 
 private struct UserProfileList: View {
@@ -95,7 +89,6 @@ private struct UserProfileList: View {
     let isEditing: Bool
     @Binding var selectedPhoto: PhotosPickerItem?
     var isTextFieldFocused: FocusState<Bool>.Binding
-    let signOut: () -> Void
 
     var body: some View {
         List {
@@ -135,10 +128,6 @@ private struct UserProfileList: View {
                 NavigationLink(value: user) {
                     Label("My Adventures", systemImage: "map.fill")
                 }
-            }
-
-            Section {
-                Button("Sign Out", role: .destructive, action: signOut)
             }
         }
         .listStyle(.plain)

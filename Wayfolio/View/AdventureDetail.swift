@@ -173,37 +173,17 @@ struct AdventureDetail: View {
             .listStyle(.plain)
             .scrollDismissesKeyboard(.interactively)
             .safeAreaInset(edge: .bottom) {
-                if showsProgressButton || addedCopy != nil {
-                VStack(spacing: 12) {
-                    if showsProgressButton, let playing = progressAdventure {
-                        switch playing.status {
-                        case .stared:
-                            continueButton
-                        case .ended, .completed:
-                            progressButton("Restart", systemImage: "arrow.counterclockwise", action: restartAdventure)
-                        case .notStarted:
-                            if playing.waypointCount > 0 {
-                                progressButton("Start", systemImage: "play.fill", action: startAdventure)
-                            }
+                if showsProgressButton, let playing = progressAdventure {
+                    switch playing.status {
+                    case .stared:
+                        continueButton
+                    case .ended, .completed:
+                        progressButton("Restart", systemImage: "arrow.counterclockwise", action: restartAdventure)
+                    case .notStarted:
+                        if playing.waypointCount > 0 {
+                            progressButton("Start", systemImage: "play.fill", action: startAdventure)
                         }
                     }
-                    if addedCopy != nil {
-                        Button(role: .destructive) {
-                            removalName = addedCopy?.name ?? adventure.name
-                            isConfirmingRemoval = true
-                        } label: {
-                            Text("Remove")
-                                .font(.headline)
-                                .frame(maxWidth: .infinity)
-                                .padding(.vertical, 14)
-                        }
-                        .buttonStyle(.bordered)
-                        .buttonBorderShape(.roundedRectangle(radius: 16))
-                        .tint(.red)
-                    }
-                }
-                .padding(.horizontal, 24)
-                .padding(.bottom, 8)
                 }
             }
             .toolbar {
@@ -222,6 +202,16 @@ struct AdventureDetail: View {
                             isConfirming: $isConfirmingPublish
                         )
                         .disabled(isEditing)
+                    }
+                } else if addedCopy != nil {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button(role: .destructive) {
+                            removalName = addedCopy?.name ?? adventure.name
+                            isConfirmingRemoval = true
+                        } label: {
+                            Image(systemName: "minus")
+                        }
+                        .accessibilityLabel("Remove from My Adventures")
                     }
                 } else if !isOwnedByCurrentUser {
                     ToolbarItem(placement: .topBarTrailing) {
@@ -327,11 +317,13 @@ struct AdventureDetail: View {
         Button(action: action) {
             Label(title, systemImage: systemImage)
                 .font(.headline)
-                .frame(maxWidth: .infinity)
+                .padding(.horizontal, 32)
                 .padding(.vertical, 14)
         }
         .buttonStyle(.plain)
-        .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 16))
+        .glassEffect(.regular.interactive(), in: .capsule)
+        .padding(.horizontal, 24)
+        .padding(.bottom, 8)
     }
 
     /// A tap opens the next stop. Holding finishes the adventure: complete when every stop is checked, otherwise end it.
@@ -362,6 +354,8 @@ struct AdventureDetail: View {
             .scaleEffect(isPressingContinue ? 0.96 : 1)
             .animation(.easeInOut(duration: 0.15), value: showsEndLabel)
             .gesture(continuePress)
+            .padding(.horizontal, 24)
+            .padding(.bottom, 8)
             .sensoryFeedback(.impact(weight: .medium), trigger: endHoldFeedback)
             .onChange(of: isPressingContinue) { _, pressing in
                 if pressing {

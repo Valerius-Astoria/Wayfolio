@@ -10,14 +10,12 @@ import SwiftData
 
 struct Home: View {
     @Bindable var mapModel: MapModel
-    @Environment(AuthSession.self) private var session
     @Query private var users: [User]
     @State private var isSheetPresented = true
     @State private var isTabPresented = true
 
     private var currentUser: User? {
-        guard let uid = session.uid else { return nil }
-        return users.first { $0.uid == uid }
+        users.first(where: \.isSignedInUser)
     }
 
     var body: some View {
@@ -82,5 +80,4 @@ struct Home: View {
 #Preview {
     Home(mapModel: MapModel())
         .modelContainer(SampleData.shared.modelContainer)
-        .environment(AuthSession())
 }

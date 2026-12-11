@@ -170,6 +170,11 @@ extension Adventure {
         )
     }
 
+    /// Cover for adventures published by someone other than the local user.
+    static func otherUserCoverData() -> Data? {
+        UIImage(imageLiteralResourceName: "loneliest_girl").jpegData(compressionQuality: 0.8)
+    }
+
     /// A published walk owned by the guest, so Search can show an adventure the local user did not publish.
     static func createGuestAdventure(owner: User = .otherSample) -> Adventure {
         let adventure = Adventure(
@@ -177,7 +182,7 @@ extension Adventure {
             brief: "A short waterfront walk published by someone else.",
             intro: "Follow the Huangpu from the customs house to the signal tower. Add a copy before you change this adventure.",
             types: [.cityWalk],
-            image: UIImage(imageLiteralResourceName: "apple").jpegData(compressionQuality: 0.8),
+            image: otherUserCoverData(),
             dayCount: 1,
             owner: owner,
             privacy: .isPublished

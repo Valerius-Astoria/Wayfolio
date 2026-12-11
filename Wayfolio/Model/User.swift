@@ -5,13 +5,12 @@
 //  Created by ZAKA on 11/30/26.
 //
 
-import FirebaseAuth
 import Foundation
 import SwiftData
 import SwiftUI
 
 @Model class User {
-    /// Firebase Auth user id. Sample profiles use a fixed id so previews stay stable.
+    /// Profile id. Sample profiles use a fixed id so previews stay stable.
     var uid: String
     var username: String
     var nickname: String
@@ -35,9 +34,9 @@ import SwiftUI
         self.motto = motto
     }
 
-    /// True when this profile belongs to the Firebase user who is signed in.
+    /// True when this profile is the local user. The guest sample is the other author.
     var isSignedInUser: Bool {
-        uid == Auth.auth().currentUser?.uid
+        uid != Self.guestUID
     }
     
     /// The one copy of `adventure` this user already keeps, if they have added it.
@@ -57,7 +56,7 @@ import SwiftUI
         return copy
     }
 
-    /// Fixed id for the preview profile. It is not a Firebase user.
+    /// Fixed id for the local profile.
     static let previewUID = "preview-zaka"
     /// Username of the preview profile.
     static let previewUsername = "zaka"
@@ -66,7 +65,7 @@ import SwiftUI
     /// Username of the extra sample profile that owns adventures the signed-in user does not.
     static let otherUsername = "guest"
 
-    /// Preview profile. The signed-in user is created after they choose a username.
+    /// The local profile.
     static var sample: User {
         User(
             uid: previewUID,
@@ -88,32 +87,19 @@ import SwiftUI
         )
     }
 
-    /// The signed-in user's local profile, after username setup has saved it.
+    /// The local user's profile, creating it when the store does not have one yet.
     static func signedIn(in context: ModelContext) -> User? {
-        guard let uid = Auth.auth().currentUser?.uid else { return nil }
-        var descriptor = FetchDescriptor<User>(predicate: #Predicate { $0.uid == uid })
-        descriptor.fetchLimit = 1
-        return try? context.fetch(descriptor).first
+        ensureLocal(in: context)
     }
 
-    /// Saves the server profile locally. An existing row keeps its username.
-    static func adopt(uid: String, username: String, nickname: String, motto: String?, intro: String?, in context: ModelContext) {
-        var descriptor = FetchDescriptor<User>(predicate: #Predicate { $0.uid == uid })
-        descriptor.fetchLimit = 1
-        if let existing = try? context.fetch(descriptor).first {
-            existing.nickname = nickname
-            if existing.motto == nil { existing.motto = motto }
-            if existing.intro == nil { existing.intro = intro }
-            try? context.save()
-            return
-        }
-        let user = User(uid: uid, username: username, nickname: nickname, intro: intro, motto: motto)
-        context.insert(user)
-        try? context.save()
-    }
-
-    /// Returns the preview profile, or inserts `sample` if the preview store has none.
+    /// Returns the local profile. An existing non-guest user is kept; otherwise the sample profile is inserted.
     static func ensureLocal(in context: ModelContext) -> User {
+        let guest = guestUID
+        var existingDescriptor = FetchDescriptor<User>(predicate: #Predicate { $0.uid != guest })
+        existingDescriptor.fetchLimit = 1
+        if let existing = try? context.fetch(existingDescriptor).first {
+            return existing
+        }
         let uid = previewUID
         var descriptor = FetchDescriptor<User>(predicate: #Predicate { $0.uid == uid })
         descriptor.fetchLimit = 1
