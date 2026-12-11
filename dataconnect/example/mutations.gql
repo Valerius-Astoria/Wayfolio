@@ -1,33 +1,3538 @@
-# Example mutations for a simple movie app
-
-# Create a movie based on user input
-mutation CreateMovie($title: String!, $genre: String!, $imageUrl: String!)
-@auth(level: USER_EMAIL_VERIFIED, insecureReason: "Any email verified users can create a new movie.") {
-  movie_insert(data: { title: $title, genre: $genre, imageUrl: $imageUrl })
+#user表中四个接口
+mutation InitializeUser(
+  $username: String!
+  $nickname: String!
+  $motto: String
+  $intro: String
+) @auth(level: USER) @transaction {
+  user: _executeReturningFirst(
+    sql: """
+    INSERT INTO users (id, username, nickname, motto, intro)
+    SELECT $1,
+           COALESCE(existing.username, $2),
+           COALESCE(existing.nickname,
+             regexp_replace($3, '^[[:space:]]+|[[:space:]]+$', '', 'g')),
+           CASE WHEN existing.id IS NOT NULL THEN existing.motto ELSE $4 END,
+           CASE WHEN existing.id IS NOT NULL THEN existing.intro ELSE $5 END
+    FROM (SELECT 1) AS one
+    LEFT JOIN users AS existing ON existing.id = $1
+    WHERE existing.id IS NOT NULL
+       OR (regexp_replace($2, '[[:space:]]', '', 'g') <> ''
+       AND regexp_replace($3, '[[:space:]]', '', 'g') <> '')
+    ON CONFLICT (id) DO UPDATE SET id = users.id
+    RETURNING id, username, nickname, avatar_url AS "avatarUrl",
+              motto, intro, created_at AS "createdAt"
+    """
+    params: [{ _expr: "auth.uid" }, $username, $nickname, $motto, $intro]
+  )
+    @check(
+      expr: "this != null"
+      message: "username and nickname must not be blank"
+    )
 }
 
-# Upsert (update or insert) a user's username based on their auth.uid
-mutation UpsertUser($username: String!) @auth(level: USER) {
-  # The "auth.uid" server value ensures that users can only register their own user.
-  user_upsert(data: { id_expr: "auth.uid", username: $username })
-}
-
-# Add a review for a movie
-mutation AddReview($movieId: UUID!, $rating: Int!, $reviewText: String!)
-@auth(level: USER) {
-  review_upsert(
+#修改当前登录用户的个人资料
+mutation UpdateMyProfile(
+  $nickname: String
+  $avatarUrl: String
+  $motto: String
+  $intro: String
+) @auth(level: USER) @transaction {
+  query @redact {
+    locked: _selectFirst(
+      sql: "SELECT nickname FROM users WHERE id = $1 FOR UPDATE"
+      params: [{ _expr: "auth.uid" }]
+    )
+    prepared: _selectFirst(
+      sql: """
+      SELECT CASE WHEN $1 THEN
+               regexp_replace($2, '^[[:space:]]+|[[:space:]]+$', '', 'g')
+             ELSE '' END AS nickname,
+             CASE WHEN $1 THEN
+               $2 IS NOT NULL AND regexp_replace($2, '[[:space:]]', '', 'g') <> ''
+             ELSE TRUE END AS valid
+      FROM (SELECT 1) AS one
+      """
+      params: [{ _expr: "has(vars.nickname)" }, $nickname]
+    )
+      @check(
+        expr: "this.valid == true"
+        message: "nickname must not be null or blank"
+      )
+  }
+  user_update(
+    key: { id_expr: "auth.uid" }
     data: {
-      userId_expr: "auth.uid"
-      movieId: $movieId
-      rating: $rating
-      reviewText: $reviewText
-      # reviewDate defaults to today in the schema. No need to set it manually.
+      nickname_expr: "has(vars.nickname) ? response.query.prepared.nickname : (response.query.locked == null ? '' : response.query.locked.nickname)"
+      avatarUrl: $avatarUrl
+      motto: $motto
+      intro: $intro
     }
   )
 }
 
-# Logged in user can delete their review for a movie
-mutation DeleteReview($movieId: UUID!) @auth(level: USER) {
-  # The "auth.uid" server value ensures that users can only delete their own reviews.
-  review_delete(key: { userId_expr: "auth.uid", movieId: $movieId })
+# 仅建立 Adventure 本身；所有权和初始状态均由服务端确定。
+mutation CreateAdventure(
+  $name: String!
+  $types: [AdventureType!]!
+  $dayCount: Int!
+  $brief: String
+  $intro: String
+  $image: String
+) @auth(level: USER) @transaction {
+  query @redact {
+    user(key: { id_expr: "auth.uid" })
+      @check(expr: "this != null", message: "user profile not found") {
+      id
+    }
+    prepared: _selectFirst(
+      sql: """
+      SELECT regexp_replace($1, '^[[:space:]]+|[[:space:]]+$', '', 'g') AS name,
+             length(regexp_replace($1, '^[[:space:]]+|[[:space:]]+$', '', 'g'))
+               BETWEEN 1 AND 50 AS valid_name,
+             ($2::text IS NULL OR length($2::text) <= 200) AS valid_brief,
+             ($3::text IS NULL OR length($3::text) <= 2000) AS valid_intro
+      """
+      params: [$name, $brief, $intro]
+    )
+      @check(
+        expr: "this.valid_name == true && this.valid_brief == true && this.valid_intro == true && size(vars.types) > 0 && vars.dayCount >= 1 && vars.dayCount <= 7"
+        message: "invalid adventure input"
+      )
+  }
+  adventure: _executeReturningFirst(
+    sql: """
+    INSERT INTO adventures
+      (id, name, types, day_count, brief, intro, image,
+       owner_id, creator_id, source_adventure_id, visibility,
+       progress_status, lifecycle_status, created_at, updated_at)
+    VALUES
+      (uuid_generate_v4(), $1, $2::adventure_type[], $3::int, $4, $5, $6,
+       $7, $7, NULL, 'PRIVATE', 'NOT_STARTED', 'DRAFT', NOW(), NOW())
+    RETURNING id, name, types, day_count AS "dayCount",
+              visibility, progress_status AS "progressStatus",
+              lifecycle_status AS "lifecycleStatus",
+              created_at AS "createdAt", updated_at AS "updatedAt"
+    """
+    params: [
+      { _expr: "response.query.prepared.name" }
+      $types
+      $dayCount
+      $brief
+      $intro
+      $image
+      { _expr: "auth.uid" }
+    ]
+  ) @check(expr: "this != null", message: "adventure creation failed")
+}
+
+# 使用原子 UPDATE 的 CASE 分支保留未提交的字段；显式 NULL 可清空可空字段。
+mutation UpdateAdventure(
+  $id: UUID!
+  $name: String
+  $types: [AdventureType!]
+  $dayCount: Int
+  $brief: String
+  $intro: String
+  $image: String
+) @auth(level: USER) @transaction {
+  query @redact {
+    locked: _selectFirst(
+      sql: "SELECT id, owner_id AS \"ownerId\", lifecycle_status AS \"lifecycleStatus\" FROM adventures WHERE id = $1::uuid FOR UPDATE"
+      params: [$id]
+    )
+      @check(
+        expr: "this != null && this.ownerId == auth.uid"
+        message: "adventure not found or not owned by user"
+      )
+      @check(expr: "this.lifecycleStatus == 'DRAFT' || this.lifecycleStatus == 'ACTIVE'", message: "ADVENTURE_NOT_EDITABLE")
+    prepared: _selectFirst(
+      sql: """
+      SELECT regexp_replace($1, '^[[:space:]]+|[[:space:]]+$', '', 'g') AS name,
+             (NOT $2::boolean OR
+                ($1 IS NOT NULL AND
+                 length(regexp_replace($1, '^[[:space:]]+|[[:space:]]+$', '', 'g'))
+                   BETWEEN 1 AND 50)) AS valid_name,
+             (NOT $3::boolean OR NOT EXISTS (
+                SELECT 1 FROM routes
+                WHERE adventure_id = $4::uuid AND day > $5::int
+             )) AS routes_fit,
+             ($6::text IS NULL OR length($6::text) <= 200) AS valid_brief,
+             ($7::text IS NULL OR length($7::text) <= 2000) AS valid_intro
+      """
+      params: [
+        $name
+        { _expr: "has(vars.name)" }
+        { _expr: "has(vars.dayCount)" }
+        $id
+        $dayCount
+        $brief
+        $intro
+      ]
+    )
+      @check(
+        expr: "this.valid_name == true && this.routes_fit == true && this.valid_brief == true && this.valid_intro == true && (has(vars.name) || has(vars.types) || has(vars.dayCount) || has(vars.brief) || has(vars.intro) || has(vars.image)) && (!has(vars.types) || (vars.types != null && size(vars.types) > 0)) && (!has(vars.dayCount) || (vars.dayCount != null && vars.dayCount >= 1 && vars.dayCount <= 7))"
+        message: "invalid adventure update"
+      )
+  }
+  adventure: _executeReturningFirst(
+    sql: """
+    UPDATE adventures AS a
+    SET name = CASE WHEN $3::boolean THEN $4 ELSE a.name END,
+        types = CASE WHEN $5::boolean THEN $6 ELSE a.types END,
+        day_count = CASE WHEN $7::boolean THEN $8::int ELSE a.day_count END,
+        brief = CASE WHEN $9::boolean THEN $10 ELSE a.brief END,
+        intro = CASE WHEN $11::boolean THEN $12 ELSE a.intro END,
+        image = CASE WHEN $13::boolean THEN $14 ELSE a.image END,
+        updated_at = NOW()
+    WHERE a.id = $1::uuid AND a.owner_id = $2 AND a.lifecycle_status IN ('DRAFT', 'ACTIVE')
+    RETURNING a.id
+    """
+    params: [
+      $id
+      { _expr: "auth.uid" }
+      { _expr: "has(vars.name)" }
+      { _expr: "response.query.prepared.name" }
+      { _expr: "has(vars.types)" }
+      $types
+      { _expr: "has(vars.dayCount)" }
+      $dayCount
+      { _expr: "has(vars.brief)" }
+      $brief
+      { _expr: "has(vars.intro)" }
+      $intro
+      { _expr: "has(vars.image)" }
+      $image
+    ]
+  ) @check(expr: "this != null", message: "adventure update failed")
+}
+
+mutation DeleteAdventure($id: UUID!) @auth(level: USER) @transaction {
+  query @redact {
+    locked: _selectFirst(
+      sql: "SELECT id, owner_id AS \"ownerId\" FROM adventures WHERE id = $1::uuid FOR UPDATE"
+      params: [$id]
+    )
+      @check(
+        expr: "this != null && this.ownerId == auth.uid"
+        message: "ADVENTURE_ACCESS_DENIED"
+      )
+  }
+  adventure: _executeReturningFirst(
+    sql: "DELETE FROM adventures WHERE id = $1::uuid AND owner_id = $2 RETURNING id"
+    params: [$id, { _expr: "auth.uid" }]
+  ) @check(expr: "this != null", message: "ADVENTURE_DELETE_FAILED")
+}
+
+# 锁定所有者记录后，按原状态原子更新；失败的 @check 回滚整个事务。
+mutation PublishAdventure($id: UUID!) @auth(level: USER) @transaction {
+  query @redact {
+    owned: _selectFirst(
+      sql: "SELECT id FROM adventures WHERE id = $1::uuid AND owner_id = $2 FOR UPDATE"
+      params: [$id, { _expr: "auth.uid" }]
+    ) @check(expr: "this != null", message: "ADVENTURE_ACCESS_DENIED")
+  }
+  adventure: _executeReturningFirst(
+    sql: """
+    UPDATE adventures
+    SET visibility = 'PUBLIC', lifecycle_status = 'ACTIVE', updated_at = NOW()
+    WHERE id = $1::uuid AND owner_id = $2 AND visibility = 'PRIVATE'
+      AND lifecycle_status IN ('DRAFT', 'ACTIVE')
+    RETURNING id, visibility, lifecycle_status AS "lifecycleStatus",
+              updated_at AS "updatedAt"
+    """
+    params: [$id, { _expr: "auth.uid" }]
+  ) @check(expr: "this != null", message: "ADVENTURE_STATUS_CONFLICT")
+}
+
+mutation MakeAdventurePrivate($id: UUID!) @auth(level: USER) @transaction {
+  query @redact {
+    owned: _selectFirst(
+      sql: "SELECT id FROM adventures WHERE id = $1::uuid AND owner_id = $2 FOR UPDATE"
+      params: [$id, { _expr: "auth.uid" }]
+    ) @check(expr: "this != null", message: "ADVENTURE_ACCESS_DENIED")
+  }
+  adventure: _executeReturningFirst(
+    sql: """
+    UPDATE adventures
+    SET visibility = 'PRIVATE', updated_at = NOW()
+    WHERE id = $1::uuid AND owner_id = $2 AND visibility = 'PUBLIC'
+    RETURNING id, visibility, lifecycle_status AS "lifecycleStatus",
+              updated_at AS "updatedAt"
+    """
+    params: [$id, { _expr: "auth.uid" }]
+  ) @check(expr: "this != null", message: "ADVENTURE_STATUS_CONFLICT")
+}
+
+mutation ArchiveAdventure($id: UUID!) @auth(level: USER) @transaction {
+  query @redact {
+    owned: _selectFirst(
+      sql: "SELECT id FROM adventures WHERE id = $1::uuid AND owner_id = $2 FOR UPDATE"
+      params: [$id, { _expr: "auth.uid" }]
+    ) @check(expr: "this != null", message: "ADVENTURE_ACCESS_DENIED")
+  }
+  adventure: _executeReturningFirst(
+    sql: """
+    UPDATE adventures
+    SET lifecycle_status = 'ARCHIVED', visibility = 'PRIVATE', updated_at = NOW()
+    WHERE id = $1::uuid AND owner_id = $2 AND lifecycle_status <> 'ARCHIVED'
+    RETURNING id, lifecycle_status AS "lifecycleStatus", visibility,
+              updated_at AS "updatedAt"
+    """
+    params: [$id, { _expr: "auth.uid" }]
+  ) @check(expr: "this != null", message: "ADVENTURE_STATUS_CONFLICT")
+}
+
+# Append one place and its incoming leg in one transaction. Lock Adventure,
+# then Route before inspecting the tail so appends and archiving serialize.
+mutation CreateWaypoint(
+  $routeId: UUID!
+  $applePlaceId: String!
+  $displayName: String
+  $icon: String!
+  $intro: String
+) @auth(level: USER) @transaction {
+  query @redact {
+    prepared: _selectFirst(
+      sql: """
+      WITH target AS MATERIALIZED (
+        SELECT adventure_id FROM routes WHERE id = $1::uuid
+      ), locked_adventure AS MATERIALIZED (
+        SELECT a.id FROM adventures a JOIN target t ON t.adventure_id = a.id
+        WHERE a.owner_id = $4 AND a.lifecycle_status IN ('DRAFT', 'ACTIVE')
+        FOR UPDATE OF a
+      ), locked_route AS MATERIALIZED (
+        SELECT r.id, a.owner_id AS "ownerId", a.lifecycle_status AS "lifecycleStatus",
+               r.default_transport_type AS "defaultTransportType"
+        FROM routes r JOIN locked_adventure locked ON locked.id = r.adventure_id
+        JOIN adventures a ON a.id = locked.id
+        WHERE r.id = $1::uuid
+        FOR UPDATE OF r
+      )
+      SELECT lr.id AS "routeId", lr."defaultTransportType",
+             lr."ownerId", lr."lifecycleStatus",
+        (length(btrim($2::text)) > 0 AND length(btrim($3::text)) > 0) AS valid,
+        NOT EXISTS (SELECT 1 FROM route_waypoints
+                    WHERE route_id = $1::uuid AND apple_place_id = $2) AS unique_place,
+        tail.id AS "previousId",
+        COALESCE(tail.sort_order + 1, 1) AS "sortOrder",
+        CASE WHEN tail.id IS NULL THEN '09:00'
+             ELSE to_char(make_time(LEAST(parsed.end_minutes + 15, 1439) / 60,
+                                    MOD(LEAST(parsed.end_minutes + 15, 1439), 60), 0), 'HH24:MI')
+        END AS "startTime",
+        CASE WHEN tail.id IS NULL THEN '09:30'
+             ELSE to_char(make_time(LEAST(parsed.end_minutes + 45, 1439) / 60,
+                                    MOD(LEAST(parsed.end_minutes + 45, 1439), 60), 0), 'HH24:MI')
+        END AS "endTime",
+        (tail.id IS NULL OR parsed.end_minutes IS NOT NULL) AS time_valid
+      FROM locked_route lr
+      LEFT JOIN LATERAL (
+        SELECT id, sort_order, end_time FROM route_waypoints
+        WHERE route_id = $1::uuid ORDER BY sort_order DESC LIMIT 1
+      ) AS tail ON true
+      LEFT JOIN LATERAL (
+        SELECT CASE WHEN tail.end_time ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'
+                    THEN substring(tail.end_time FROM 1 FOR 2)::int * 60
+                       + substring(tail.end_time FROM 4 FOR 2)::int
+                    ELSE NULL END AS end_minutes
+      ) AS parsed ON true
+      """
+      params: [$routeId, $applePlaceId, $icon, { _expr: "auth.uid" }]
+    )
+      @check(
+        expr: "this != null && this.ownerId == auth.uid && this.lifecycleStatus != 'ARCHIVED'"
+        message: "WAYPOINT_ACCESS_DENIED"
+      )
+      @check(
+        expr: "this.valid == true && this.unique_place == true && this.time_valid == true"
+        message: "WAYPOINT_INPUT_OR_SCHEDULE_CONFLICT"
+      )
+  }
+  waypoint: _executeReturningFirst(
+    sql: """
+    INSERT INTO route_waypoints
+      (id, route_id, apple_place_id, display_name, icon, intro,
+       start_time, end_time, check_in_radius, sort_order, is_checked,
+       checked_at, check_in_operation_id)
+    VALUES (gen_random_uuid(), $1::uuid, $2, $3, $4, $5,
+            $6, $7, 100, $8::int, false, NULL, NULL)
+    RETURNING id, route_id AS "routeId", apple_place_id AS "applePlaceId",
+              display_name AS "displayName", icon, intro,
+              start_time AS "startTime", end_time AS "endTime",
+              check_in_radius AS "checkInRadius", sort_order AS "sortOrder",
+              is_checked AS "isChecked", checked_at AS "checkedAt",
+              check_in_operation_id AS "checkInOperationId"
+    """
+    params: [
+      $routeId
+      $applePlaceId
+      $displayName
+      $icon
+      $intro
+      { _expr: "response.query.prepared.startTime" }
+      { _expr: "response.query.prepared.endTime" }
+      { _expr: "response.query.prepared.sortOrder" }
+    ]
+  ) @check(expr: "this != null", message: "WAYPOINT_CREATE_FAILED")
+  pointLegCount: _execute(
+    sql: """
+    INSERT INTO point_legs
+      (id, route_id, starting_route_waypoint_id, ending_route_waypoint_id,
+       transport_type, sort_order, expected_travel_time, distance)
+    SELECT gen_random_uuid(), $1::uuid, $2::uuid, $3::uuid,
+           $4::transport_type, $5::int - 1, NULL, NULL
+    WHERE $2::uuid IS NOT NULL
+    """
+    params: [
+      $routeId
+      { _expr: "response.query.prepared.previousId" }
+      { _expr: "response.waypoint.id" }
+      { _expr: "response.query.prepared.defaultTransportType" }
+      { _expr: "response.query.prepared.sortOrder" }
+    ]
+  )
+    @check(
+      expr: "this == (response.query.prepared.previousId == null ? 0 : 1)"
+      message: "POINT_LEG_CREATE_FAILED"
+    )
+}
+
+# A retry returns query.waypoint; a first check-in returns checkedIn.
+# Only the first check-in writes, preserving its timestamp and operation ID.
+mutation CheckInWaypoint(
+  $waypointId: UUID!
+  $checkInOperationId: UUID!
+) @auth(level: USER) @transaction {
+  query {
+    target: _selectFirst(
+      sql: """
+      SELECT w.id, w.route_id AS "routeId", r.adventure_id AS "adventureId"
+      FROM route_waypoints w
+      JOIN routes r ON r.id = w.route_id
+      WHERE w.id = $1::uuid
+      """
+      params: [$waypointId]
+    ) @redact @check(expr: "this != null", message: "WAYPOINT_NOT_FOUND")
+
+    adventure: _selectFirst(
+      sql: """
+      SELECT id, owner_id AS "ownerId",
+             lifecycle_status AS "lifecycleStatus"
+      FROM adventures
+      WHERE id = $1::uuid
+      FOR UPDATE
+      """
+      params: [{ _expr: "response.query.target.adventureId" }]
+    )
+      @redact
+      @check(
+        expr: "this != null && this.ownerId == auth.uid"
+        message: "ADVENTURE_ACCESS_DENIED"
+      )
+      @check(
+        expr: "this.lifecycleStatus == 'ACTIVE'"
+        message: "ADVENTURE_NOT_ACTIVE"
+      )
+
+    route: _selectFirst(
+      sql: """
+      SELECT id FROM routes
+      WHERE id = $1::uuid AND adventure_id = $2::uuid
+      FOR UPDATE
+      """
+      params: [
+        { _expr: "response.query.target.routeId" }
+        { _expr: "response.query.adventure.id" }
+      ]
+    ) @redact @check(expr: "this != null", message: "WAYPOINT_NOT_FOUND")
+
+    waypoint: _selectFirst(
+      sql: """
+      SELECT id, route_id AS "routeId", is_checked AS "isChecked",
+             checked_at AS "checkedAt",
+             check_in_operation_id AS "checkInOperationId"
+      FROM route_waypoints
+      WHERE id = $1::uuid AND route_id = $2::uuid
+      FOR UPDATE
+      """
+      params: [$waypointId, { _expr: "response.query.route.id" }]
+    ) @check(expr: "this != null", message: "WAYPOINT_NOT_FOUND")
+  }
+
+  checkedIn: _executeReturningFirst(
+    sql: """
+    UPDATE route_waypoints
+    SET is_checked = true,
+        checked_at = NOW(),
+        check_in_operation_id = $3::uuid
+    WHERE id = $1::uuid AND route_id = $2::uuid AND is_checked = false
+    RETURNING id, route_id AS "routeId", is_checked AS "isChecked",
+              checked_at AS "checkedAt",
+              check_in_operation_id AS "checkInOperationId"
+    """
+    params: [
+      $waypointId
+      { _expr: "response.query.route.id" }
+      $checkInOperationId
+    ]
+  ) @check(
+    expr: "response.query.waypoint.isChecked == true || this != null"
+    message: "WAYPOINT_CHECK_IN_FAILED"
+  )
+}
+
+mutation DeleteWaypoint($waypointId: UUID!) @auth(level: USER) @transaction {
+  adventureGate: _executeReturningFirst(
+    sql: """
+    UPDATE adventures a SET id = a.id
+    FROM route_waypoints w JOIN routes r ON r.id = w.route_id
+    WHERE w.id = $1::uuid AND a.id = r.adventure_id
+      AND a.owner_id = $2 AND a.lifecycle_status IN ('DRAFT', 'ACTIVE')
+    RETURNING a.id AS "adventureId"
+    """
+    params: [$waypointId, { _expr: "auth.uid" }]
+  ) @redact @check(expr: "this != null", message: "WAYPOINT_ACCESS_DENIED")
+  routeGate: _executeReturningFirst(
+    sql: """
+    UPDATE routes r SET id = r.id
+    FROM route_waypoints w
+    WHERE w.id = $1::uuid AND w.route_id = r.id AND r.adventure_id = $2::uuid
+    RETURNING r.id AS "routeId", r.default_transport_type AS "defaultTransportType"
+    """
+    params: [$waypointId, { _expr: "response.adventureGate.adventureId" }]
+  ) @redact @check(expr: "this != null", message: "WAYPOINT_ACCESS_DENIED")
+  currentGate: _executeReturningFirst(
+    sql: """
+    UPDATE route_waypoints w SET id = w.id
+    FROM (
+      WITH ordered AS (
+        SELECT id, lag(id) OVER (ORDER BY sort_order, id) AS previous_id,
+               lead(id) OVER (ORDER BY sort_order, id) AS next_id
+        FROM route_waypoints WHERE route_id = $2::uuid
+      )
+      SELECT o.id, o.previous_id AS "previousId", o.next_id AS "nextId",
+        (SELECT LEAST(COALESCE(MIN(sort_order), 0), 0)::bigint - COUNT(*)::bigint >= -2147483648
+         FROM route_waypoints WHERE route_id = $2::uuid) AS "waypointOrderValid",
+        (SELECT LEAST(COALESCE(MIN(sort_order), 0), 0)::bigint - COUNT(*)::bigint - 1 >= -2147483648
+         FROM point_legs WHERE route_id = $2::uuid) AS "legOrderValid"
+      FROM ordered o WHERE o.id = $1::uuid
+    ) AS prepared
+    WHERE w.id = prepared.id AND w.route_id = $2::uuid
+    RETURNING prepared."previousId", prepared."nextId",
+              prepared."waypointOrderValid", prepared."legOrderValid"
+    """
+    params: [$waypointId, { _expr: "response.routeGate.routeId" }]
+  )
+    @redact
+    @check(
+      expr: "this != null && this.waypointOrderValid == true && this.legOrderValid == true"
+      message: "WAYPOINT_ORDER_CONFLICT"
+    )
+  locationConditionsDeleted: _execute(
+    sql: "DELETE FROM clue_location_conditions WHERE clue_id IN (SELECT id FROM clues WHERE route_waypoint_id = $1::uuid)"
+    params: [$waypointId]
+  ) @redact
+  photoConditionsDeleted: _execute(
+    sql: "DELETE FROM clue_photo_conditions WHERE clue_id IN (SELECT id FROM clues WHERE route_waypoint_id = $1::uuid)"
+    params: [$waypointId]
+  ) @redact
+  questionConditionsDeleted: _execute(
+    sql: "DELETE FROM clue_question_conditions WHERE clue_id IN (SELECT id FROM clues WHERE route_waypoint_id = $1::uuid)"
+    params: [$waypointId]
+  ) @redact
+  cluesDeleted: _execute(
+    sql: "DELETE FROM clues WHERE route_waypoint_id = $1::uuid"
+    params: [$waypointId]
+  ) @redact
+  affectedLegsDeleted: _execute(
+    sql: "DELETE FROM point_legs WHERE route_id = $2::uuid AND (starting_route_waypoint_id = $1::uuid OR ending_route_waypoint_id = $1::uuid)"
+    params: [$waypointId, { _expr: "response.routeGate.routeId" }]
+  ) @redact
+  deletedWaypoint: _executeReturningFirst(
+    sql: "DELETE FROM route_waypoints WHERE id = $1::uuid AND route_id = $2::uuid RETURNING id AS \"waypointId\", route_id AS \"routeId\""
+    params: [$waypointId, { _expr: "response.routeGate.routeId" }]
+  ) @check(expr: "this != null", message: "WAYPOINT_DELETE_CONFLICT")
+  bridgeLeg: _execute(
+    sql: """
+    INSERT INTO point_legs
+      (id, route_id, starting_route_waypoint_id, ending_route_waypoint_id,
+       transport_type, sort_order, expected_travel_time, distance)
+    SELECT gen_random_uuid(), $1::uuid, $2::uuid, $3::uuid, $4::transport_type,
+           (SELECT LEAST(COALESCE(MIN(sort_order), 0), 0) - 1
+            FROM point_legs WHERE route_id = $1::uuid), NULL, NULL
+    WHERE $2::uuid IS NOT NULL AND $3::uuid IS NOT NULL
+    """
+    params: [
+      { _expr: "response.routeGate.routeId" }
+      { _expr: "response.currentGate.previousId" }
+      { _expr: "response.currentGate.nextId" }
+      { _expr: "response.routeGate.defaultTransportType" }
+    ]
+  )
+    @check(
+      expr: "this == (response.currentGate.previousId == null || response.currentGate.nextId == null ? 0 : 1)"
+      message: "POINT_LEG_REPAIR_FAILED"
+    )
+    @redact
+  waypointTemporaryOrder: _execute(
+    sql: """
+    WITH numbered AS (
+      SELECT id, (LEAST(MIN(sort_order) OVER (), 0)::bigint - ROW_NUMBER() OVER (ORDER BY sort_order, id))::int AS n
+      FROM route_waypoints WHERE route_id = $1::uuid
+    ) UPDATE route_waypoints w SET sort_order = n.n FROM numbered n WHERE w.id = n.id
+    """
+    params: [{ _expr: "response.routeGate.routeId" }]
+  ) @redact
+  waypointFinalOrder: _execute(
+    sql: """
+    WITH numbered AS (
+      SELECT id, ROW_NUMBER() OVER (ORDER BY sort_order DESC, id)::int AS n
+      FROM route_waypoints WHERE route_id = $1::uuid
+    ) UPDATE route_waypoints w SET sort_order = n.n FROM numbered n WHERE w.id = n.id
+    """
+    params: [{ _expr: "response.routeGate.routeId" }]
+  ) @redact
+  legTemporaryOrder: _execute(
+    sql: """
+    WITH numbered AS (
+      SELECT id, (LEAST(MIN(sort_order) OVER (), 0)::bigint - ROW_NUMBER() OVER (ORDER BY sort_order, id))::int AS n
+      FROM point_legs WHERE route_id = $1::uuid
+    ) UPDATE point_legs l SET sort_order = n.n FROM numbered n WHERE l.id = n.id
+    """
+    params: [{ _expr: "response.routeGate.routeId" }]
+  ) @redact
+  legFinalOrder: _execute(
+    sql: """
+    WITH desired AS (
+      SELECT id AS starting_id, LEAD(id) OVER (ORDER BY sort_order, id) AS ending_id,
+             ROW_NUMBER() OVER (ORDER BY sort_order, id)::int AS n
+      FROM route_waypoints WHERE route_id = $1::uuid
+    )
+    UPDATE point_legs l SET sort_order = d.n FROM desired d
+    WHERE l.route_id = $1::uuid AND d.ending_id IS NOT NULL
+      AND l.starting_route_waypoint_id = d.starting_id
+      AND l.ending_route_waypoint_id = d.ending_id
+    """
+    params: [{ _expr: "response.routeGate.routeId" }]
+  ) @redact
+  query {
+    structure: _selectFirst(
+      sql: """
+      WITH desired AS (
+        SELECT id AS starting_id, LEAD(id) OVER (ORDER BY sort_order, id) AS ending_id,
+               ROW_NUMBER() OVER (ORDER BY sort_order, id)::int AS n
+        FROM route_waypoints WHERE route_id = $1::uuid
+      )
+      SELECT NOT EXISTS (
+        SELECT 1 FROM desired d WHERE d.ending_id IS NOT NULL AND NOT EXISTS (
+          SELECT 1 FROM point_legs l WHERE l.route_id = $1::uuid
+            AND l.starting_route_waypoint_id = d.starting_id
+            AND l.ending_route_waypoint_id = d.ending_id AND l.sort_order = d.n
+        )
+      ) AND NOT EXISTS (
+        SELECT 1 FROM point_legs l WHERE l.route_id = $1::uuid AND NOT EXISTS (
+          SELECT 1 FROM desired d WHERE d.ending_id IS NOT NULL
+            AND l.starting_route_waypoint_id = d.starting_id
+            AND l.ending_route_waypoint_id = d.ending_id AND l.sort_order = d.n
+        )
+      ) AND (SELECT COUNT(*) FROM point_legs WHERE route_id = $1::uuid) =
+          GREATEST((SELECT COUNT(*) FROM desired) - 1, 0) AS valid
+      """
+      params: [{ _expr: "response.deletedWaypoint.routeId" }]
+    )
+      @check(expr: "this.valid == true", message: "WAYPOINT_ORDER_CONFLICT")
+      @redact
+    waypoints: _select(
+      sql: "SELECT id, route_id AS \"routeId\", apple_place_id AS \"applePlaceId\", display_name AS \"displayName\", icon, intro, start_time AS \"startTime\", end_time AS \"endTime\", check_in_radius AS \"checkInRadius\", sort_order AS \"sortOrder\", is_checked AS \"isChecked\", checked_at AS \"checkedAt\", check_in_operation_id AS \"checkInOperationId\" FROM route_waypoints WHERE route_id = $1::uuid ORDER BY sort_order, id"
+      params: [{ _expr: "response.deletedWaypoint.routeId" }]
+    )
+    pointLegs: _select(
+      sql: "SELECT id, route_id AS \"routeId\", starting_route_waypoint_id AS \"startingRouteWaypointId\", ending_route_waypoint_id AS \"endingRouteWaypointId\", transport_type AS \"transportType\", sort_order AS \"sortOrder\", expected_travel_time AS \"expectedTravelTime\", distance FROM point_legs WHERE route_id = $1::uuid ORDER BY sort_order, id"
+      params: [{ _expr: "response.deletedWaypoint.routeId" }]
+    )
+  }
+}
+
+# Reorder one complete Route snapshot and preserve legs whose endpoints survive.
+mutation ReorderWaypoints($routeId: UUID!, $waypointIds: [UUID!]!)
+@auth(level: USER)
+@transaction {
+  adventureGate: _executeReturningFirst(
+    sql: """
+    UPDATE adventures a SET id = a.id
+    FROM routes r
+    WHERE r.id = $1::uuid AND a.id = r.adventure_id
+      AND a.owner_id = $2 AND a.lifecycle_status IN ('DRAFT', 'ACTIVE')
+    RETURNING a.id AS "adventureId"
+    """
+    params: [$routeId, { _expr: "auth.uid" }]
+  ) @redact @check(expr: "this != null", message: "WAYPOINT_ACCESS_DENIED")
+  routeGate: _executeReturningFirst(
+    sql: """
+    UPDATE routes r SET id = r.id
+    FROM adventures a
+    WHERE r.id = $1::uuid AND r.adventure_id = $2::uuid AND a.id = r.adventure_id
+    RETURNING r.id AS "routeId", r.default_transport_type AS "defaultTransportType",
+              a.owner_id AS "ownerId", a.lifecycle_status AS status
+    """
+    params: [$routeId, { _expr: "response.adventureGate.adventureId" }]
+  )
+    @redact
+    @check(
+      expr: "this != null && this.ownerId == auth.uid && this.status != 'ARCHIVED'"
+      message: "WAYPOINT_ACCESS_DENIED"
+    )
+  validationGate: _executeReturningFirst(
+    sql: """
+    UPDATE routes r SET id = r.id
+    FROM (
+      WITH submitted AS (
+        SELECT id, position::int AS position
+        FROM unnest($2::uuid[]) WITH ORDINALITY AS x(id, position)
+      ), current_waypoints AS (
+        SELECT id, sort_order, row_number() OVER (ORDER BY sort_order, id)::int AS position
+        FROM route_waypoints WHERE route_id = $1::uuid
+      ), current_legs AS (
+        SELECT id, sort_order FROM point_legs WHERE route_id = $1::uuid
+      )
+      SELECT
+        ((SELECT COUNT(*) FROM submitted) = (SELECT COUNT(*) FROM current_waypoints)
+         AND (SELECT COUNT(DISTINCT id) FROM submitted) = (SELECT COUNT(*) FROM submitted)
+         AND NOT EXISTS (
+           SELECT 1 FROM submitted s LEFT JOIN current_waypoints w ON w.id = s.id
+           WHERE w.id IS NULL
+         )) AS "snapshotValid",
+        EXISTS (
+          SELECT 1 FROM submitted s JOIN current_waypoints w ON w.id = s.id
+          WHERE s.position <> w.position
+        ) AS changed,
+        (SELECT LEAST(COALESCE(MIN(sort_order), 0), 0)::bigint - COUNT(*)::bigint >= -2147483648
+         FROM current_waypoints) AS "waypointTempValid",
+        (SELECT LEAST(COALESCE(MIN(sort_order), 0), 0)::bigint
+                - COUNT(*)::bigint - 2 * (SELECT COUNT(*) FROM submitted) >= -2147483648
+         FROM current_legs) AS "legTempValid"
+    ) AS v
+    WHERE r.id = $1::uuid
+    RETURNING v."snapshotValid", v.changed, v."waypointTempValid", v."legTempValid"
+    """
+    params: [{ _expr: "response.routeGate.routeId" }, $waypointIds]
+  )
+    @redact
+    @check(
+      expr: "this.snapshotValid == true"
+      message: "WAYPOINT_ORDER_INVALID"
+    )
+    @check(
+      expr: "this.waypointTempValid == true && this.legTempValid == true"
+      message: "WAYPOINT_ORDER_CONFLICT"
+    )
+  # All writes are gated by changed; an unchanged snapshot only reads the result.
+  obsoleteLegsDeleted: _execute(
+    sql: """
+    WITH desired AS (
+      SELECT id AS starting_id, lead(id) OVER (ORDER BY position) AS ending_id
+      FROM unnest($2::uuid[]) WITH ORDINALITY AS x(id, position)
+    )
+    DELETE FROM point_legs l WHERE l.route_id = $1::uuid AND $3::boolean
+      AND NOT EXISTS (
+        SELECT 1 FROM desired d WHERE d.ending_id IS NOT NULL
+          AND d.starting_id = l.starting_route_waypoint_id
+          AND d.ending_id = l.ending_route_waypoint_id
+      )
+    """
+    params: [
+      $routeId
+      $waypointIds
+      { _expr: "response.validationGate.changed" }
+    ]
+  ) @redact
+  newLegsInserted: _execute(
+    sql: """
+    WITH desired AS (
+      SELECT id AS starting_id, lead(id) OVER (ORDER BY position) AS ending_id,
+             position FROM unnest($2::uuid[]) WITH ORDINALITY AS x(id, position)
+    ), missing AS (
+      SELECT d.*, row_number() OVER (ORDER BY d.position) AS n
+      FROM desired d WHERE d.ending_id IS NOT NULL AND NOT EXISTS (
+        SELECT 1 FROM point_legs l WHERE l.route_id = $1::uuid
+          AND l.starting_route_waypoint_id = d.starting_id
+          AND l.ending_route_waypoint_id = d.ending_id
+      )
+    ), floor AS (
+      SELECT LEAST(COALESCE(MIN(sort_order), 0), 0)::bigint AS minimum
+      FROM point_legs WHERE route_id = $1::uuid
+    )
+    INSERT INTO point_legs
+      (id, route_id, starting_route_waypoint_id, ending_route_waypoint_id,
+       transport_type, sort_order, expected_travel_time, distance)
+    SELECT gen_random_uuid(), $1::uuid, m.starting_id, m.ending_id,
+           $3::transport_type, (f.minimum - m.n)::int, NULL, NULL
+    FROM missing m CROSS JOIN floor f WHERE $4::boolean
+    """
+    params: [
+      $routeId
+      $waypointIds
+      { _expr: "response.routeGate.defaultTransportType" }
+      { _expr: "response.validationGate.changed" }
+    ]
+  ) @redact
+  waypointTemporaryOrder: _execute(
+    sql: """
+    WITH numbered AS (
+      SELECT id, (LEAST(MIN(sort_order) OVER (), 0)::bigint
+                  - row_number() OVER (ORDER BY sort_order, id))::int AS n
+      FROM route_waypoints WHERE route_id = $1::uuid
+    )
+    UPDATE route_waypoints w SET sort_order = n.n FROM numbered n
+    WHERE w.id = n.id AND $2::boolean
+    """
+    params: [$routeId, { _expr: "response.validationGate.changed" }]
+  ) @redact
+  waypointFinalOrder: _execute(
+    sql: """
+    UPDATE route_waypoints w SET sort_order = x.position::int
+    FROM unnest($2::uuid[]) WITH ORDINALITY AS x(id, position)
+    WHERE w.route_id = $1::uuid AND w.id = x.id AND $3::boolean
+    """
+    params: [
+      $routeId
+      $waypointIds
+      { _expr: "response.validationGate.changed" }
+    ]
+  ) @redact
+  legTemporaryOrder: _execute(
+    sql: """
+    WITH numbered AS (
+      SELECT id, (LEAST(MIN(sort_order) OVER (), 0)::bigint
+                  - row_number() OVER (ORDER BY sort_order, id))::int AS n
+      FROM point_legs WHERE route_id = $1::uuid
+    )
+    UPDATE point_legs l SET sort_order = n.n FROM numbered n
+    WHERE l.id = n.id AND $2::boolean
+    """
+    params: [$routeId, { _expr: "response.validationGate.changed" }]
+  ) @redact
+  legFinalOrder: _execute(
+    sql: """
+    WITH desired AS (
+      SELECT id AS starting_id, lead(id) OVER (ORDER BY position) AS ending_id,
+             position::int AS n
+      FROM unnest($2::uuid[]) WITH ORDINALITY AS x(id, position)
+    )
+    UPDATE point_legs l SET sort_order = d.n FROM desired d
+    WHERE l.route_id = $1::uuid AND l.starting_route_waypoint_id = d.starting_id
+      AND l.ending_route_waypoint_id = d.ending_id AND $3::boolean
+    """
+    params: [
+      $routeId
+      $waypointIds
+      { _expr: "response.validationGate.changed" }
+    ]
+  ) @redact
+  query {
+    structure: _selectFirst(
+      sql: """
+      WITH desired AS (
+        SELECT id, position::int AS position,
+               lead(id) OVER (ORDER BY position) AS next_id
+        FROM unnest($2::uuid[]) WITH ORDINALITY AS x(id, position)
+      )
+      SELECT
+        NOT EXISTS (
+          SELECT 1 FROM desired d JOIN route_waypoints w ON w.id = d.id
+          WHERE w.route_id <> $1::uuid OR w.sort_order <> d.position
+        ) AND NOT EXISTS (
+          SELECT 1 FROM desired d WHERE d.next_id IS NOT NULL
+            AND NOT EXISTS (
+              SELECT 1 FROM point_legs l WHERE l.route_id = $1::uuid
+                AND l.starting_route_waypoint_id = d.id
+                AND l.ending_route_waypoint_id = d.next_id
+                AND l.sort_order = d.position
+            )
+        ) AND (SELECT COUNT(*) FROM point_legs WHERE route_id = $1::uuid) =
+            GREATEST((SELECT COUNT(*) FROM desired) - 1, 0) AS valid
+      """
+      params: [$routeId, $waypointIds]
+    )
+      @check(expr: "this.valid == true", message: "WAYPOINT_ORDER_CONFLICT")
+      @redact
+    route: _selectFirst(
+      sql: "SELECT id AS \"routeId\" FROM routes WHERE id = $1::uuid"
+      params: [$routeId]
+    )
+    waypoints: _select(
+      sql: "SELECT id, route_id AS \"routeId\", apple_place_id AS \"applePlaceId\", display_name AS \"displayName\", icon, intro, start_time AS \"startTime\", end_time AS \"endTime\", check_in_radius AS \"checkInRadius\", sort_order AS \"sortOrder\", is_checked AS \"isChecked\", checked_at AS \"checkedAt\", check_in_operation_id AS \"checkInOperationId\" FROM route_waypoints WHERE route_id = $1::uuid ORDER BY sort_order, id"
+      params: [$routeId]
+    )
+    pointLegs: _select(
+      sql: "SELECT id, route_id AS \"routeId\", starting_route_waypoint_id AS \"startingRouteWaypointId\", ending_route_waypoint_id AS \"endingRouteWaypointId\", transport_type AS \"transportType\", sort_order AS \"sortOrder\", expected_travel_time AS \"expectedTravelTime\", distance FROM point_legs WHERE route_id = $1::uuid ORDER BY sort_order, id"
+      params: [$routeId]
+    )
+  }
+}
+
+mutation UpdateWaypoint(
+  $id: UUID!
+  $displayName: String
+  $icon: String
+  $intro: String
+  $startTime: String
+  $endTime: String
+  $checkInRadius: Float
+) @auth(level: USER) @transaction {
+  query @redact {
+    prepared: _selectFirst(
+      sql: """
+      WITH location AS MATERIALIZED (
+        SELECT w.id, w.route_id, r.adventure_id
+        FROM route_waypoints w JOIN routes r ON r.id = w.route_id
+        WHERE w.id = $1::uuid
+      ), locked_adventure AS MATERIALIZED (
+        SELECT a.id FROM adventures a JOIN location x ON x.adventure_id = a.id
+        WHERE a.owner_id = $2 AND a.lifecycle_status IN ('DRAFT', 'ACTIVE')
+        FOR UPDATE OF a
+      ), locked_waypoint AS MATERIALIZED (
+        SELECT w.id, w.start_time, w.end_time,
+               a.owner_id, a.lifecycle_status
+        FROM route_waypoints w JOIN routes r ON r.id = w.route_id
+        JOIN locked_adventure locked ON locked.id = r.adventure_id
+        JOIN adventures a ON a.id = locked.id
+        JOIN location x ON x.id = w.id AND x.route_id = r.id
+        FOR UPDATE OF w
+      ), times AS (
+        SELECT CASE WHEN $5::boolean THEN $6::text ELSE start_time END AS start_time,
+               CASE WHEN $7::boolean THEN $8::text ELSE end_time END AS end_time
+        FROM locked_waypoint
+      )
+      SELECT w.id, w.owner_id AS "ownerId", w.lifecycle_status AS "lifecycleStatus",
+             ($3::text IS NOT NULL AND length(btrim($3::text)) > 0) AS "validIcon",
+             ($4::float8 IS NOT NULL AND $4::float8 > 0
+               AND $4::float8 < 'Infinity'::float8) AS "validRadius",
+             ((t.start_time IS NULL AND t.end_time IS NULL) OR
+              (COALESCE(t.start_time ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$', false)
+               AND COALESCE(t.end_time ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$', false)
+               AND t.start_time < t.end_time)) AS "validSchedule"
+      FROM locked_waypoint w CROSS JOIN times t
+      """
+      params: [
+        $id
+        { _expr: "auth.uid" }
+        $icon
+        $checkInRadius
+        { _expr: "has(vars.startTime)" }
+        $startTime
+        { _expr: "has(vars.endTime)" }
+        $endTime
+      ]
+    )
+      @check(
+        expr: "this != null && this.ownerId == auth.uid && this.lifecycleStatus != 'ARCHIVED'"
+        message: "WAYPOINT_ACCESS_DENIED"
+      )
+      @check(
+        expr: "(!has(vars.icon) || this.validIcon == true) && (!has(vars.checkInRadius) || this.validRadius == true) && (has(vars.displayName) || has(vars.icon) || has(vars.intro) || has(vars.startTime) || has(vars.endTime) || has(vars.checkInRadius))"
+        message: "WAYPOINT_INVALID_INPUT"
+      )
+      @check(
+        expr: "this.validSchedule == true"
+        message: "WAYPOINT_INVALID_SCHEDULE"
+      )
+  }
+  waypoint: _executeReturningFirst(
+    sql: """
+    UPDATE route_waypoints AS w
+    SET display_name = CASE WHEN $3::boolean THEN $4 ELSE w.display_name END,
+        icon = CASE WHEN $5::boolean THEN $6 ELSE w.icon END,
+        intro = CASE WHEN $7::boolean THEN $8 ELSE w.intro END,
+        start_time = CASE WHEN $9::boolean THEN $10 ELSE w.start_time END,
+        end_time = CASE WHEN $11::boolean THEN $12 ELSE w.end_time END,
+        check_in_radius = CASE WHEN $13::boolean THEN $14 ELSE w.check_in_radius END
+    FROM routes AS r JOIN adventures AS a ON a.id = r.adventure_id
+    WHERE w.id = $1::uuid AND r.id = w.route_id
+      AND a.owner_id = $2 AND a.lifecycle_status IN ('DRAFT', 'ACTIVE')
+    RETURNING w.id, w.route_id AS "routeId", w.apple_place_id AS "applePlaceId",
+              w.display_name AS "displayName", w.icon, w.intro,
+              w.start_time AS "startTime", w.end_time AS "endTime",
+              w.check_in_radius AS "checkInRadius", w.sort_order AS "sortOrder",
+              w.is_checked AS "isChecked", w.checked_at AS "checkedAt",
+              w.check_in_operation_id AS "checkInOperationId"
+    """
+    params: [
+      $id
+      { _expr: "auth.uid" }
+      { _expr: "has(vars.displayName)" }
+      $displayName
+      { _expr: "has(vars.icon)" }
+      $icon
+      { _expr: "has(vars.intro)" }
+      $intro
+      { _expr: "has(vars.startTime)" }
+      $startTime
+      { _expr: "has(vars.endTime)" }
+      $endTime
+      { _expr: "has(vars.checkInRadius)" }
+      $checkInRadius
+    ]
+  ) @check(expr: "this != null", message: "WAYPOINT_UPDATE_FAILED")
+}
+
+mutation UpdatePointLeg(
+  $pointLegId: UUID!
+  $transportType: TransportType
+  $expectedTravelTime: Int
+  $distance: Int
+) @auth(level: USER) @transaction {
+  query @redact {
+    target: _selectFirst(
+      sql: """
+      WITH location AS MATERIALIZED (
+        SELECT l.id, l.route_id, r.adventure_id
+        FROM point_legs l JOIN routes r ON r.id = l.route_id
+        WHERE l.id = $1::uuid
+      ), locked_adventure AS MATERIALIZED (
+        SELECT a.id FROM adventures a JOIN location x ON x.adventure_id = a.id
+        WHERE a.owner_id = $2 AND a.lifecycle_status IN ('DRAFT', 'ACTIVE')
+        FOR UPDATE OF a
+      ), locked_leg AS MATERIALIZED (
+        SELECT l.id, a.owner_id AS "ownerId", a.lifecycle_status AS "lifecycleStatus"
+        FROM point_legs l JOIN routes r ON r.id = l.route_id
+        JOIN locked_adventure locked ON locked.id = r.adventure_id
+        JOIN adventures a ON a.id = locked.id
+        JOIN location x ON x.id = l.id AND x.route_id = r.id
+        FOR UPDATE OF l
+      )
+      SELECT * FROM locked_leg
+      """
+      params: [$pointLegId, { _expr: "auth.uid" }]
+    )
+      @check(
+        expr: "this != null && this.ownerId == auth.uid && this.lifecycleStatus != 'ARCHIVED'"
+        message: "POINT_LEG_ACCESS_DENIED"
+      )
+    inputCheck: _selectFirst(
+      sql: """
+      SELECT $1::transport_type IS NOT NULL AS "validTransportType",
+             ($2::int IS NULL OR $2::int > 0) AS "validExpectedTravelTime",
+             ($3::int IS NULL OR $3::int > 0) AS "validDistance"
+      """
+      params: [$transportType, $expectedTravelTime, $distance]
+    )
+      @check(
+        expr: "(has(vars.transportType) || has(vars.expectedTravelTime) || has(vars.distance)) && (!has(vars.transportType) || (this.validTransportType == true && !has(vars.expectedTravelTime) && !has(vars.distance))) && (!has(vars.expectedTravelTime) || this.validExpectedTravelTime == true) && (!has(vars.distance) || this.validDistance == true)"
+        message: "POINT_LEG_INVALID_INPUT"
+      )
+  }
+  pointLeg: _executeReturningFirst(
+    sql: """
+    UPDATE point_legs AS l
+    SET transport_type = CASE WHEN $3::boolean THEN $4::transport_type
+                              ELSE l.transport_type END,
+        expected_travel_time = CASE WHEN $3::boolean THEN NULL
+                                    WHEN $5::boolean THEN $6::int
+                                    ELSE l.expected_travel_time END,
+        distance = CASE WHEN $3::boolean THEN NULL
+                        WHEN $7::boolean THEN $8::int
+                        ELSE l.distance END
+    FROM routes AS r JOIN adventures AS a ON a.id = r.adventure_id
+    WHERE l.id = $1::uuid AND l.route_id = r.id
+      AND a.owner_id = $2 AND a.lifecycle_status IN ('DRAFT', 'ACTIVE')
+    RETURNING l.id, l.route_id AS "routeId",
+              l.starting_route_waypoint_id AS "startingRouteWaypointId",
+              l.ending_route_waypoint_id AS "endingRouteWaypointId",
+              l.transport_type AS "transportType", l.sort_order AS "sortOrder",
+              l.expected_travel_time AS "expectedTravelTime", l.distance
+    """
+    params: [
+      $pointLegId
+      { _expr: "auth.uid" }
+      { _expr: "has(vars.transportType)" }
+      $transportType
+      { _expr: "has(vars.expectedTravelTime)" }
+      $expectedTravelTime
+      { _expr: "has(vars.distance)" }
+      $distance
+    ]
+  ) @check(expr: "this != null", message: "POINT_LEG_UPDATE_FAILED")
+}
+
+mutation CreateClue(
+  $routeWaypointId: UUID!
+  $name: String!
+  $detail: String!
+  $brief: String
+) @auth(level: USER) @transaction {
+  query @redact {
+    prepared: _selectFirst(
+      sql: """
+      WITH target AS MATERIALIZED (
+        SELECT w.id AS waypoint_id, r.adventure_id
+        FROM route_waypoints w
+        JOIN routes r ON r.id = w.route_id
+        WHERE w.id = $1::uuid
+      ), locked_adventure AS MATERIALIZED (
+        SELECT a.id FROM adventures a
+        JOIN target t ON t.adventure_id = a.id
+        WHERE a.owner_id = $4 AND a.lifecycle_status IN ('DRAFT', 'ACTIVE')
+        FOR UPDATE OF a
+      ), locked_waypoint AS MATERIALIZED (
+        SELECT w.id FROM route_waypoints w
+        JOIN routes r ON r.id = w.route_id
+        JOIN locked_adventure a ON a.id = r.adventure_id
+        JOIN target t ON t.waypoint_id = w.id
+        FOR UPDATE OF w
+      )
+      SELECT w.id AS "waypointId",
+             COALESCE((SELECT MAX(sort_order) + 1 FROM clues WHERE route_waypoint_id = w.id), 0) AS "sortOrder",
+             length(regexp_replace($2::text, '^[[:space:]]+|[[:space:]]+$', '', 'g')) > 0 AS "nameValid",
+             length(regexp_replace($3::text, '^[[:space:]]+|[[:space:]]+$', '', 'g')) > 0 AS "detailValid"
+      FROM locked_waypoint w
+      """
+      params: [$routeWaypointId, $name, $detail, { _expr: "auth.uid" }]
+    )
+      @check(expr: "this != null", message: "CLUE_ACCESS_DENIED")
+      @check(
+        expr: "this.nameValid == true && this.detailValid == true"
+        message: "CLUE_INVALID_INPUT"
+      )
+  }
+  clue: _executeReturningFirst(
+    sql: """
+    INSERT INTO clues
+      (id, route_waypoint_id, name, detail, brief, icon, is_completed, sort_order)
+    VALUES (gen_random_uuid(), $1::uuid, $2, $3, $4, 'folder', false, $5::int)
+    RETURNING id, route_waypoint_id AS "routeWaypointId", name, detail, brief,
+              icon, is_completed AS "isCompleted", sort_order AS "sortOrder"
+    """
+    params: [
+      { _expr: "response.query.prepared.waypointId" }
+      $name
+      $detail
+      $brief
+      { _expr: "response.query.prepared.sortOrder" }
+    ]
+  ) @check(expr: "this != null", message: "CLUE_CREATE_FAILED")
+}
+
+mutation CreateLocationCondition(
+  $clueId: UUID!
+  $latitude: Float!
+  $longitude: Float!
+) @auth(level: USER) @transaction {
+  adventureGate: _executeReturningFirst(
+    sql: """
+    UPDATE adventures a SET id = a.id
+    FROM clues c
+    JOIN route_waypoints w ON w.id = c.route_waypoint_id
+    JOIN routes r ON r.id = w.route_id
+    WHERE c.id = $1::uuid AND a.id = r.adventure_id
+      AND a.owner_id = $2 AND a.lifecycle_status IN ('DRAFT', 'ACTIVE')
+    RETURNING a.id AS "adventureId"
+    """
+    params: [$clueId, { _expr: "auth.uid" }]
+  )
+    @redact
+    @check(expr: "this != null", message: "LOCATION_CONDITION_ACCESS_DENIED")
+  waypointGate: _executeReturningFirst(
+    sql: """
+    UPDATE route_waypoints w SET id = w.id
+    FROM clues c, routes r
+    WHERE c.id = $1::uuid AND c.route_waypoint_id = w.id
+      AND r.id = w.route_id AND r.adventure_id = $2::uuid
+    RETURNING w.id AS "waypointId"
+    """
+    params: [$clueId, { _expr: "response.adventureGate.adventureId" }]
+  )
+    @redact
+    @check(expr: "this != null", message: "LOCATION_CONDITION_ACCESS_DENIED")
+  clueGate: _executeReturningFirst(
+    sql: """
+    UPDATE clues c SET id = c.id
+    WHERE c.id = $1::uuid AND c.route_waypoint_id = $2::uuid
+    RETURNING c.id AS "clueId",
+      ($3::float8 BETWEEN -90 AND 90
+       AND $4::float8 BETWEEN -180 AND 180) AS "validCoordinates"
+    """
+    params: [
+      $clueId
+      { _expr: "response.waypointGate.waypointId" }
+      $latitude
+      $longitude
+    ]
+  )
+    @redact
+    @check(expr: "this != null", message: "LOCATION_CONDITION_ACCESS_DENIED")
+    @check(
+      expr: "this.validCoordinates == true"
+      message: "LOCATION_CONDITION_INVALID_COORDINATES"
+    )
+  locationCondition: _executeReturningFirst(
+    sql: """
+    INSERT INTO clue_location_conditions
+      (id, clue_id, latitude, longitude, radius, guide, is_completed)
+    VALUES (gen_random_uuid(), $1::uuid, $2::float8, $3::float8,
+            50, 'Move to the right position', false)
+    ON CONFLICT (clue_id) DO NOTHING
+    RETURNING id, clue_id AS "clueId", latitude, longitude, radius,
+              guide, is_completed AS "isCompleted"
+    """
+    params: [{ _expr: "response.clueGate.clueId" }, $latitude, $longitude]
+  ) @check(expr: "this != null", message: "LOCATION_CONDITION_ALREADY_EXISTS")
+  clueReset: _executeReturningFirst(
+    sql: """
+    UPDATE clues c SET is_completed = false
+    WHERE c.id = $1::uuid
+    RETURNING c.id
+    """
+    params: [{ _expr: "response.locationCondition.clueId" }]
+  )
+    @redact
+    @check(
+      expr: "this != null"
+      message: "LOCATION_CONDITION_COMPLETION_FAILED"
+    )
+}
+
+mutation UpdateLocationCondition(
+  $conditionId: UUID!
+  $latitude: Float
+  $longitude: Float
+  $radius: Float
+  $guide: String
+) @auth(level: USER) @transaction {
+  adventureGate: _executeReturningFirst(
+    sql: """
+    UPDATE adventures a SET id = a.id
+    FROM clue_location_conditions lc
+    JOIN clues c ON c.id = lc.clue_id
+    JOIN route_waypoints w ON w.id = c.route_waypoint_id
+    JOIN routes r ON r.id = w.route_id
+    WHERE lc.id = $1::uuid AND a.id = r.adventure_id
+      AND a.owner_id = $2 AND a.lifecycle_status IN ('DRAFT', 'ACTIVE')
+    RETURNING a.id AS "adventureId"
+    """
+    params: [$conditionId, { _expr: "auth.uid" }]
+  )
+    @redact
+    @check(expr: "this != null", message: "LOCATION_CONDITION_ACCESS_DENIED")
+  waypointGate: _executeReturningFirst(
+    sql: """
+    UPDATE route_waypoints w SET id = w.id
+    FROM clue_location_conditions lc
+    JOIN clues c ON c.id = lc.clue_id, routes r
+    WHERE lc.id = $1::uuid AND c.route_waypoint_id = w.id
+      AND r.id = w.route_id AND r.adventure_id = $2::uuid
+    RETURNING w.id AS "waypointId"
+    """
+    params: [$conditionId, { _expr: "response.adventureGate.adventureId" }]
+  )
+    @redact
+    @check(expr: "this != null", message: "LOCATION_CONDITION_ACCESS_DENIED")
+  clueGate: _executeReturningFirst(
+    sql: """
+    UPDATE clues c SET id = c.id
+    FROM clue_location_conditions lc
+    WHERE lc.id = $1::uuid AND lc.clue_id = c.id
+      AND c.route_waypoint_id = $2::uuid
+    RETURNING c.id AS "clueId"
+    """
+    params: [$conditionId, { _expr: "response.waypointGate.waypointId" }]
+  )
+    @redact
+    @check(expr: "this != null", message: "LOCATION_CONDITION_ACCESS_DENIED")
+  conditionGate: _executeReturningFirst(
+    sql: """
+    UPDATE clue_location_conditions lc SET id = lc.id
+    WHERE lc.id = $1::uuid AND lc.clue_id = $2::uuid
+    RETURNING lc.id,
+      (NOT $3::boolean OR COALESCE($4::float8 BETWEEN -90 AND 90, false)) AS "validLatitude",
+      (NOT $5::boolean OR COALESCE($6::float8 BETWEEN -180 AND 180, false)) AS "validLongitude",
+      (NOT $7::boolean OR COALESCE($8::float8 > 0 AND $8::float8 < 'Infinity'::float8, false)) AS "validRadius",
+      (NOT $9::boolean OR COALESCE($10::text IS NOT NULL AND char_length($10::text) <= 200 AND $10::text ~ '[^[:space:]]', false)) AS "validGuide",
+      lc.latitude AS "oldLatitude", lc.longitude AS "oldLongitude",
+      lc.radius AS "oldRadius",
+      (($3::boolean AND lc.latitude IS DISTINCT FROM $4::float8)
+       OR ($5::boolean AND lc.longitude IS DISTINCT FROM $6::float8)
+       OR ($7::boolean AND lc.radius IS DISTINCT FROM $8::float8)) AS "validationChanged"
+    """
+    params: [
+      $conditionId
+      { _expr: "response.clueGate.clueId" }
+      { _expr: "has(vars.latitude)" }
+      $latitude
+      { _expr: "has(vars.longitude)" }
+      $longitude
+      { _expr: "has(vars.radius)" }
+      $radius
+      { _expr: "has(vars.guide)" }
+      $guide
+    ]
+  )
+    @redact
+    @check(expr: "this != null", message: "LOCATION_CONDITION_ACCESS_DENIED")
+    @check(
+      expr: "this.validLatitude == true"
+      message: "LOCATION_CONDITION_INVALID_LATITUDE"
+    )
+    @check(
+      expr: "this.validLongitude == true"
+      message: "LOCATION_CONDITION_INVALID_LONGITUDE"
+    )
+    @check(
+      expr: "this.validRadius == true"
+      message: "LOCATION_CONDITION_INVALID_RADIUS"
+    )
+    @check(
+      expr: "this.validGuide == true"
+      message: "LOCATION_CONDITION_INVALID_GUIDE"
+    )
+  updated: _execute(
+    sql: """
+    UPDATE clue_location_conditions lc SET
+      latitude = CASE WHEN $3::boolean THEN $4::float8 ELSE lc.latitude END,
+      longitude = CASE WHEN $5::boolean THEN $6::float8 ELSE lc.longitude END,
+      radius = CASE WHEN $7::boolean THEN $8::float8 ELSE lc.radius END,
+      guide = CASE WHEN $9::boolean THEN $10::text ELSE lc.guide END,
+      is_completed = CASE WHEN $11::boolean THEN false ELSE lc.is_completed END
+    WHERE lc.id = $1::uuid AND lc.clue_id = $2::uuid
+      AND ($3::boolean OR $5::boolean OR $7::boolean OR $9::boolean)
+    """
+    params: [
+      $conditionId
+      { _expr: "response.clueGate.clueId" }
+      { _expr: "has(vars.latitude)" }
+      $latitude
+      { _expr: "has(vars.longitude)" }
+      $longitude
+      { _expr: "has(vars.radius)" }
+      $radius
+      { _expr: "has(vars.guide)" }
+      $guide
+      { _expr: "response.conditionGate.validationChanged" }
+    ]
+  )
+    @redact
+    @check(
+      expr: "this == (has(vars.latitude) || has(vars.longitude) || has(vars.radius) || has(vars.guide) ? 1 : 0)"
+      message: "LOCATION_CONDITION_UPDATE_FAILED"
+    )
+  clueReset: _execute(
+    sql: """
+    UPDATE clues SET is_completed = false
+    WHERE id = $1::uuid AND $2::boolean AND is_completed IS DISTINCT FROM false
+    """
+    params: [
+      { _expr: "response.clueGate.clueId" }
+      { _expr: "response.conditionGate.validationChanged" }
+    ]
+  )
+    @redact
+    @check(expr: "this <= 1", message: "LOCATION_CONDITION_COMPLETION_FAILED")
+  query {
+    locationCondition: _selectFirst(
+      sql: "SELECT id, clue_id AS \"clueId\", latitude, longitude, radius, guide, is_completed AS \"isCompleted\" FROM clue_location_conditions WHERE id = $1::uuid AND clue_id = $2::uuid"
+      params: [$conditionId, { _expr: "response.clueGate.clueId" }]
+    ) @check(expr: "this != null", message: "LOCATION_CONDITION_UPDATE_FAILED")
+  }
+}
+
+mutation DeleteLocationCondition($conditionId: UUID!)
+@auth(level: USER)
+@transaction {
+  query @redact {
+    existing: _selectFirst(
+      sql: "SELECT id FROM clue_location_conditions WHERE id = $1::uuid"
+      params: [$conditionId]
+    ) @check(expr: "this != null", message: "CONDITION_NOT_FOUND")
+  }
+  adventureGate: _executeReturningFirst(
+    sql: """
+    UPDATE adventures a SET id = a.id
+    FROM clue_location_conditions lc
+    JOIN clues c ON c.id = lc.clue_id
+    JOIN route_waypoints w ON w.id = c.route_waypoint_id
+    JOIN routes r ON r.id = w.route_id
+    WHERE lc.id = $1::uuid AND a.id = r.adventure_id
+      AND a.owner_id = $2 AND a.lifecycle_status IN ('DRAFT', 'ACTIVE')
+    RETURNING a.id AS "adventureId"
+    """
+    params: [$conditionId, { _expr: "auth.uid" }]
+  )
+    @redact
+    @check(expr: "this != null", message: "LOCATION_CONDITION_ACCESS_DENIED")
+  waypointGate: _executeReturningFirst(
+    sql: """
+    UPDATE route_waypoints w SET id = w.id
+    FROM clue_location_conditions lc
+    JOIN clues c ON c.id = lc.clue_id, routes r
+    WHERE lc.id = $1::uuid AND c.route_waypoint_id = w.id
+      AND r.id = w.route_id AND r.adventure_id = $2::uuid
+    RETURNING w.id AS "waypointId"
+    """
+    params: [$conditionId, { _expr: "response.adventureGate.adventureId" }]
+  )
+    @redact
+    @check(expr: "this != null", message: "LOCATION_CONDITION_ACCESS_DENIED")
+  clueGate: _executeReturningFirst(
+    sql: """
+    UPDATE clues c SET id = c.id
+    FROM clue_location_conditions lc
+    WHERE lc.id = $1::uuid AND lc.clue_id = c.id
+      AND c.route_waypoint_id = $2::uuid
+    RETURNING c.id AS "clueId"
+    """
+    params: [$conditionId, { _expr: "response.waypointGate.waypointId" }]
+  )
+    @redact
+    @check(expr: "this != null", message: "LOCATION_CONDITION_ACCESS_DENIED")
+  conditionGate: _executeReturningFirst(
+    sql: """
+    UPDATE clue_location_conditions lc SET id = lc.id
+    WHERE lc.id = $1::uuid AND lc.clue_id = $2::uuid
+    RETURNING lc.id
+    """
+    params: [$conditionId, { _expr: "response.clueGate.clueId" }]
+  ) @redact @check(expr: "this != null", message: "CONDITION_NOT_FOUND")
+  deleted: _executeReturningFirst(
+    sql: """
+    DELETE FROM clue_location_conditions
+    WHERE id = $1::uuid AND clue_id = $2::uuid
+    RETURNING id AS "deletedConditionId", clue_id AS "clueId"
+    """
+    params: [$conditionId, { _expr: "response.clueGate.clueId" }]
+  ) @redact @check(expr: "this != null", message: "CONDITION_NOT_FOUND")
+  result: _executeReturningFirst(
+    sql: """
+    UPDATE clues c SET is_completed = false
+    WHERE c.id = $1::uuid
+    RETURNING $2::uuid AS "deletedConditionId", c.id AS "clueId",
+      c.is_completed AS "clueIsCompleted"
+    """
+    params: [
+      { _expr: "response.deleted.clueId" }
+      { _expr: "response.deleted.deletedConditionId" }
+    ]
+  )
+    @check(
+      expr: "this != null"
+      message: "LOCATION_CONDITION_COMPLETION_FAILED"
+    )
+}
+
+mutation CompleteLocationCondition($conditionId: UUID!)
+@auth(level: USER)
+@transaction {
+  query @redact {
+    existing: _selectFirst(
+      sql: "SELECT id FROM clue_location_conditions WHERE id = $1::uuid"
+      params: [$conditionId]
+    ) @check(expr: "this != null", message: "CONDITION_NOT_FOUND")
+  }
+  adventureGate: _executeReturningFirst(
+    sql: """
+    UPDATE adventures a SET id = a.id
+    FROM clue_location_conditions lc
+    JOIN clues c ON c.id = lc.clue_id
+    JOIN route_waypoints w ON w.id = c.route_waypoint_id
+    JOIN routes r ON r.id = w.route_id
+    WHERE lc.id = $1::uuid AND a.id = r.adventure_id
+      AND a.owner_id = $2
+    RETURNING a.id AS "adventureId", a.lifecycle_status AS "lifecycleStatus"
+    """
+    params: [$conditionId, { _expr: "auth.uid" }]
+  )
+    @redact
+    @check(expr: "this != null", message: "LOCATION_CONDITION_ACCESS_DENIED")
+    @check(
+      expr: "this.lifecycleStatus == 'ACTIVE'"
+      message: "ADVENTURE_NOT_ACTIVE"
+    )
+  waypointGate: _executeReturningFirst(
+    sql: """
+    UPDATE route_waypoints w SET id = w.id
+    FROM clue_location_conditions lc
+    JOIN clues c ON c.id = lc.clue_id, routes r
+    WHERE lc.id = $1::uuid AND c.route_waypoint_id = w.id
+      AND r.id = w.route_id AND r.adventure_id = $2::uuid
+    RETURNING w.id AS "waypointId"
+    """
+    params: [$conditionId, { _expr: "response.adventureGate.adventureId" }]
+  )
+    @redact
+    @check(expr: "this != null", message: "LOCATION_CONDITION_ACCESS_DENIED")
+  clueGate: _executeReturningFirst(
+    sql: """
+    UPDATE clues c SET id = c.id
+    FROM clue_location_conditions lc
+    WHERE lc.id = $1::uuid AND lc.clue_id = c.id
+      AND c.route_waypoint_id = $2::uuid
+    RETURNING c.id AS "clueId"
+    """
+    params: [$conditionId, { _expr: "response.waypointGate.waypointId" }]
+  )
+    @redact
+    @check(expr: "this != null", message: "LOCATION_CONDITION_ACCESS_DENIED")
+  conditionGate: _executeReturningFirst(
+    sql: """
+    UPDATE clue_location_conditions lc SET id = lc.id
+    WHERE lc.id = $1::uuid AND lc.clue_id = $2::uuid
+    RETURNING lc.id
+    """
+    params: [$conditionId, { _expr: "response.clueGate.clueId" }]
+  ) @redact @check(expr: "this != null", message: "CONDITION_NOT_FOUND")
+  result: _executeReturningFirst(
+    sql: """
+    UPDATE clue_location_conditions lc SET is_completed = true
+    WHERE lc.id = $1::uuid AND lc.clue_id = $2::uuid
+    RETURNING lc.id AS "conditionId", lc.clue_id AS "clueId",
+      lc.is_completed AS "isCompleted",
+      (SELECT c.is_completed FROM clues c WHERE c.id = lc.clue_id) AS "clueIsCompleted"
+    """
+    params: [$conditionId, { _expr: "response.clueGate.clueId" }]
+  ) @check(expr: "this != null", message: "LOCATION_CONDITION_COMPLETE_FAILED")
+}
+
+mutation CompleteClue($clueId: UUID!) @auth(level: USER) @transaction {
+  adventureGate: _executeReturningFirst(
+    sql: """
+    UPDATE adventures a SET id = a.id
+    FROM clues c
+    JOIN route_waypoints w ON w.id = c.route_waypoint_id
+    JOIN routes r ON r.id = w.route_id
+    WHERE c.id = $1::uuid AND a.id = r.adventure_id
+      AND a.owner_id = $2
+    RETURNING a.id AS "adventureId", a.lifecycle_status AS "lifecycleStatus"
+    """
+    params: [$clueId, { _expr: "auth.uid" }]
+  )
+    @redact
+    @check(expr: "this != null", message: "CLUE_ACCESS_DENIED")
+    @check(
+      expr: "this.lifecycleStatus == 'ACTIVE'"
+      message: "ADVENTURE_NOT_ACTIVE"
+    )
+  waypointGate: _executeReturningFirst(
+    sql: """
+    UPDATE route_waypoints w SET id = w.id
+    FROM clues c, routes r
+    WHERE c.id = $1::uuid AND c.route_waypoint_id = w.id
+      AND r.id = w.route_id AND r.adventure_id = $2::uuid
+    RETURNING w.id AS "waypointId"
+    """
+    params: [$clueId, { _expr: "response.adventureGate.adventureId" }]
+  ) @redact @check(expr: "this != null", message: "CLUE_ACCESS_DENIED")
+  clueGate: _executeReturningFirst(
+    sql: """
+    UPDATE clues c SET id = c.id
+    WHERE c.id = $1::uuid AND c.route_waypoint_id = $2::uuid
+    RETURNING c.id AS "clueId",
+      (NOT EXISTS (SELECT 1 FROM clue_location_conditions lc
+                   WHERE lc.clue_id = c.id AND NOT lc.is_completed)
+       AND NOT EXISTS (SELECT 1 FROM clue_photo_conditions pc
+                       WHERE pc.clue_id = c.id AND NOT pc.is_completed)
+       AND NOT EXISTS (SELECT 1 FROM clue_question_conditions qc
+                       WHERE qc.clue_id = c.id AND NOT qc.is_completed)) AS "conditionsComplete"
+    """
+    params: [$clueId, { _expr: "response.waypointGate.waypointId" }]
+  )
+    @redact
+    @check(expr: "this != null", message: "CLUE_ACCESS_DENIED")
+    @check(
+      expr: "this.conditionsComplete == true"
+      message: "CLUE_CONDITIONS_INCOMPLETE"
+    )
+  result: _executeReturningFirst(
+    sql: """
+    UPDATE clues c SET is_completed = true
+    WHERE c.id = $1::uuid AND c.route_waypoint_id = $2::uuid
+      AND NOT EXISTS (SELECT 1 FROM clue_location_conditions lc
+                      WHERE lc.clue_id = c.id AND NOT lc.is_completed)
+      AND NOT EXISTS (SELECT 1 FROM clue_photo_conditions pc
+                      WHERE pc.clue_id = c.id AND NOT pc.is_completed)
+      AND NOT EXISTS (SELECT 1 FROM clue_question_conditions qc
+                      WHERE qc.clue_id = c.id AND NOT qc.is_completed)
+    RETURNING c.id AS "clueId", c.is_completed AS "isCompleted"
+    """
+    params: [
+      { _expr: "response.clueGate.clueId" }
+      { _expr: "response.waypointGate.waypointId" }
+    ]
+  ) @check(expr: "this != null", message: "CLUE_COMPLETE_FAILED")
+}
+
+mutation UpdateClue(
+  $clueId: UUID!
+  $name: String
+  $detail: String
+  $brief: String
+) @auth(level: USER) @transaction {
+  adventureGate: _executeReturningFirst(
+    sql: """
+    UPDATE adventures a SET id = a.id
+    FROM clues c JOIN route_waypoints w ON w.id = c.route_waypoint_id
+    JOIN routes r ON r.id = w.route_id
+    WHERE c.id = $1::uuid AND a.id = r.adventure_id
+      AND a.owner_id = $2 AND a.lifecycle_status IN ('DRAFT', 'ACTIVE')
+    RETURNING a.id AS "adventureId"
+    """
+    params: [$clueId, { _expr: "auth.uid" }]
+  ) @redact @check(expr: "this != null", message: "CLUE_ACCESS_DENIED")
+  waypointGate: _executeReturningFirst(
+    sql: """
+    UPDATE route_waypoints w SET id = w.id
+    FROM clues c, routes r
+    WHERE c.id = $1::uuid AND c.route_waypoint_id = w.id
+      AND r.id = w.route_id AND r.adventure_id = $2::uuid
+    RETURNING w.id AS "waypointId"
+    """
+    params: [$clueId, { _expr: "response.adventureGate.adventureId" }]
+  ) @redact @check(expr: "this != null", message: "CLUE_ACCESS_DENIED")
+  clueGate: _executeReturningFirst(
+    sql: """
+    UPDATE clues c SET id = c.id
+    WHERE c.id = $1::uuid AND c.route_waypoint_id = $2::uuid
+    RETURNING c.id,
+      (NOT $3::boolean OR ($4::text IS NOT NULL AND length(regexp_replace($4::text, '^[[:space:]]+|[[:space:]]+$', '', 'g')) > 0)) AS "nameValid",
+      (NOT $5::boolean OR ($6::text IS NOT NULL AND length(regexp_replace($6::text, '^[[:space:]]+|[[:space:]]+$', '', 'g')) > 0)) AS "detailValid"
+    """
+    params: [
+      $clueId
+      { _expr: "response.waypointGate.waypointId" }
+      { _expr: "has(vars.name)" }
+      $name
+      { _expr: "has(vars.detail)" }
+      $detail
+    ]
+  )
+    @redact
+    @check(expr: "this != null", message: "CLUE_ACCESS_DENIED")
+    @check(
+      expr: "this.nameValid == true && this.detailValid == true"
+      message: "CLUE_INVALID_INPUT"
+    )
+  updated: _execute(
+    sql: """
+    UPDATE clues SET
+      name = CASE WHEN $3::boolean THEN $4::text ELSE name END,
+      detail = CASE WHEN $5::boolean THEN $6::text ELSE detail END,
+      brief = CASE WHEN $7::boolean THEN $8::text ELSE brief END
+    WHERE id = $1::uuid AND route_waypoint_id = $2::uuid
+      AND ($3::boolean OR $5::boolean OR $7::boolean)
+    """
+    params: [
+      $clueId
+      { _expr: "response.waypointGate.waypointId" }
+      { _expr: "has(vars.name)" }
+      $name
+      { _expr: "has(vars.detail)" }
+      $detail
+      { _expr: "has(vars.brief)" }
+      $brief
+    ]
+  )
+    @redact
+    @check(
+      expr: "this == (has(vars.name) || has(vars.detail) || has(vars.brief) ? 1 : 0)"
+      message: "CLUE_UPDATE_FAILED"
+    )
+  query {
+    clue: _selectFirst(
+      sql: "SELECT id, route_waypoint_id AS \"routeWaypointId\", name, detail, brief, icon, is_completed AS \"isCompleted\", sort_order AS \"sortOrder\" FROM clues WHERE id = $1::uuid AND route_waypoint_id = $2::uuid"
+      params: [$clueId, { _expr: "response.waypointGate.waypointId" }]
+    ) @check(expr: "this != null", message: "CLUE_UPDATE_FAILED")
+  }
+}
+
+mutation DeleteClue($clueId: UUID!) @auth(level: USER) @transaction {
+  adventureGate: _executeReturningFirst(
+    sql: """
+    UPDATE adventures a SET id = a.id
+    FROM clues c JOIN route_waypoints w ON w.id = c.route_waypoint_id
+    JOIN routes r ON r.id = w.route_id
+    WHERE c.id = $1::uuid AND a.id = r.adventure_id
+      AND a.owner_id = $2 AND a.lifecycle_status IN ('DRAFT', 'ACTIVE')
+    RETURNING a.id AS "adventureId"
+    """
+    params: [$clueId, { _expr: "auth.uid" }]
+  ) @redact @check(expr: "this != null", message: "CLUE_ACCESS_DENIED")
+  waypointGate: _executeReturningFirst(
+    sql: """
+    UPDATE route_waypoints w SET id = w.id
+    FROM clues c, routes r
+    WHERE c.id = $1::uuid AND c.route_waypoint_id = w.id
+      AND r.id = w.route_id AND r.adventure_id = $2::uuid
+    RETURNING w.id AS "waypointId"
+    """
+    params: [$clueId, { _expr: "response.adventureGate.adventureId" }]
+  ) @redact @check(expr: "this != null", message: "CLUE_ACCESS_DENIED")
+  cluesLocked: _execute(
+    sql: """
+    WITH locked AS MATERIALIZED (
+      SELECT id FROM clues WHERE route_waypoint_id = $1::uuid ORDER BY id FOR UPDATE
+    )
+    UPDATE clues c SET id = c.id FROM locked x WHERE c.id = x.id
+    """
+    params: [{ _expr: "response.waypointGate.waypointId" }]
+  ) @redact
+  targetGate: _executeReturningFirst(
+    sql: "UPDATE clues c SET id = c.id WHERE c.id = $1::uuid AND c.route_waypoint_id = $2::uuid RETURNING c.id"
+    params: [$clueId, { _expr: "response.waypointGate.waypointId" }]
+  ) @redact @check(expr: "this != null", message: "CLUE_ACCESS_DENIED")
+  locationConditionsDeleted: _execute(
+    sql: "DELETE FROM clue_location_conditions WHERE clue_id = $1::uuid"
+    params: [{ _expr: "response.targetGate.id" }]
+  ) @redact
+  photoConditionsDeleted: _execute(
+    sql: "DELETE FROM clue_photo_conditions WHERE clue_id = $1::uuid"
+    params: [{ _expr: "response.targetGate.id" }]
+  ) @redact
+  questionConditionsDeleted: _execute(
+    sql: "DELETE FROM clue_question_conditions WHERE clue_id = $1::uuid"
+    params: [{ _expr: "response.targetGate.id" }]
+  ) @redact
+  deleted: _executeReturningFirst(
+    sql: "DELETE FROM clues WHERE id = $1::uuid AND route_waypoint_id = $2::uuid RETURNING id AS \"deletedClueId\", route_waypoint_id AS \"routeWaypointId\""
+    params: [$clueId, { _expr: "response.waypointGate.waypointId" }]
+  ) @check(expr: "this != null", message: "CLUE_DELETE_FAILED")
+  floorGate: _executeReturningFirst(
+    sql: """
+    UPDATE route_waypoints w SET id = w.id
+    WHERE w.id = $1::uuid
+    RETURNING (SELECT LEAST(COALESCE(MIN(sort_order), 0), 0)::bigint
+                      - COUNT(*)::bigint >= -2147483648
+               FROM clues WHERE route_waypoint_id = w.id) AS valid,
+              (SELECT COUNT(*)::int FROM clues WHERE route_waypoint_id = w.id) AS count
+    """
+    params: [{ _expr: "response.deleted.routeWaypointId" }]
+  ) @redact @check(expr: "this.valid == true", message: "CLUE_ORDER_CONFLICT")
+  temporaryOrder: _execute(
+    sql: """
+    WITH numbered AS (
+      SELECT id, (LEAST(MIN(sort_order) OVER (), 0)::bigint
+                  - row_number() OVER (ORDER BY sort_order, id))::int AS n
+      FROM clues WHERE route_waypoint_id = $1::uuid
+    )
+    UPDATE clues c SET sort_order = x.n FROM numbered x
+    WHERE c.id = x.id AND c.route_waypoint_id = $1::uuid
+    """
+    params: [{ _expr: "response.deleted.routeWaypointId" }]
+  )
+    @redact
+    @check(
+      expr: "this == response.floorGate.count"
+      message: "CLUE_ORDER_CONFLICT"
+    )
+  finalOrder: _execute(
+    sql: """
+    WITH numbered AS (
+      SELECT id, (row_number() OVER (ORDER BY sort_order DESC, id) - 1)::int AS n
+      FROM clues WHERE route_waypoint_id = $1::uuid
+    )
+    UPDATE clues c SET sort_order = x.n FROM numbered x
+    WHERE c.id = x.id AND c.route_waypoint_id = $1::uuid
+    """
+    params: [{ _expr: "response.deleted.routeWaypointId" }]
+  )
+    @redact
+    @check(
+      expr: "this == response.floorGate.count"
+      message: "CLUE_ORDER_CONFLICT"
+    )
+  query {
+    remainingClues: _select(
+      sql: "SELECT id, route_waypoint_id AS \"routeWaypointId\", name, detail, brief, icon, is_completed AS \"isCompleted\", sort_order AS \"sortOrder\" FROM clues WHERE route_waypoint_id = $1::uuid ORDER BY sort_order, id"
+      params: [{ _expr: "response.deleted.routeWaypointId" }]
+    )
+  }
+}
+
+mutation ReorderClues($routeWaypointId: UUID!, $clueIds: [UUID!]!)
+@auth(level: USER)
+@transaction {
+  adventureGate: _executeReturningFirst(
+    sql: """
+    UPDATE adventures a SET id = a.id
+    FROM route_waypoints w JOIN routes r ON r.id = w.route_id
+    WHERE w.id = $1::uuid AND a.id = r.adventure_id
+      AND a.owner_id = $2 AND a.lifecycle_status IN ('DRAFT', 'ACTIVE')
+    RETURNING a.id AS "adventureId"
+    """
+    params: [$routeWaypointId, { _expr: "auth.uid" }]
+  ) @redact @check(expr: "this != null", message: "CLUE_ACCESS_DENIED")
+  waypointGate: _executeReturningFirst(
+    sql: """
+    UPDATE route_waypoints w SET id = w.id
+    FROM routes r
+    WHERE w.id = $1::uuid AND r.id = w.route_id AND r.adventure_id = $2::uuid
+    RETURNING w.id AS "waypointId"
+    """
+    params: [$routeWaypointId, { _expr: "response.adventureGate.adventureId" }]
+  ) @redact @check(expr: "this != null", message: "CLUE_ACCESS_DENIED")
+  cluesLocked: _execute(
+    sql: """
+    WITH locked AS MATERIALIZED (
+      SELECT id FROM clues WHERE route_waypoint_id = $1::uuid ORDER BY id FOR UPDATE
+    )
+    UPDATE clues c SET id = c.id FROM locked x WHERE c.id = x.id
+    """
+    params: [{ _expr: "response.waypointGate.waypointId" }]
+  ) @redact
+  validationGate: _executeReturningFirst(
+    sql: """
+    UPDATE route_waypoints w SET id = w.id
+    FROM (
+      WITH submitted AS (
+        SELECT id, (position - 1)::int AS position
+        FROM unnest($2::uuid[]) WITH ORDINALITY AS x(id, position)
+      ), current_clues AS (
+        SELECT id, sort_order,
+               (row_number() OVER (ORDER BY sort_order, id) - 1)::int AS position
+        FROM clues WHERE route_waypoint_id = $1::uuid
+      )
+      SELECT
+        ((SELECT COUNT(*) FROM submitted) = (SELECT COUNT(*) FROM current_clues)
+         AND (SELECT COUNT(DISTINCT id) FROM submitted) = (SELECT COUNT(*) FROM submitted)
+         AND NOT EXISTS (
+           SELECT 1 FROM submitted s LEFT JOIN current_clues c ON c.id = s.id
+           WHERE c.id IS NULL
+         )) AS "snapshotValid",
+        EXISTS (
+          SELECT 1 FROM submitted s JOIN current_clues c ON c.id = s.id
+          WHERE s.position <> c.position OR s.position <> c.sort_order
+        ) AS changed,
+        (SELECT LEAST(COALESCE(MIN(sort_order), 0), 0)::bigint
+                - COUNT(*)::bigint >= -2147483648 FROM current_clues) AS "tempValid",
+        (SELECT COUNT(*)::int FROM current_clues) AS count
+    ) AS v
+    WHERE w.id = $1::uuid
+    RETURNING v."snapshotValid", v.changed, v."tempValid", v.count
+    """
+    params: [{ _expr: "response.waypointGate.waypointId" }, $clueIds]
+  )
+    @redact
+    @check(expr: "this.snapshotValid == true", message: "CLUE_ORDER_INVALID")
+    @check(expr: "this.tempValid == true", message: "CLUE_ORDER_CONFLICT")
+  temporaryOrder: _execute(
+    sql: """
+    WITH numbered AS (
+      SELECT id, (LEAST(MIN(sort_order) OVER (), 0)::bigint
+                  - row_number() OVER (ORDER BY sort_order, id))::int AS n
+      FROM clues WHERE route_waypoint_id = $1::uuid
+    )
+    UPDATE clues c SET sort_order = x.n FROM numbered x
+    WHERE c.id = x.id AND c.route_waypoint_id = $1::uuid AND $2::boolean
+    """
+    params: [
+      { _expr: "response.waypointGate.waypointId" }
+      { _expr: "response.validationGate.changed" }
+    ]
+  )
+    @redact
+    @check(
+      expr: "this == (response.validationGate.changed ? response.validationGate.count : 0)"
+      message: "CLUE_ORDER_CONFLICT"
+    )
+  finalOrder: _execute(
+    sql: """
+    UPDATE clues c SET sort_order = x.position::int - 1
+    FROM unnest($2::uuid[]) WITH ORDINALITY AS x(id, position)
+    WHERE c.route_waypoint_id = $1::uuid AND c.id = x.id AND $3::boolean
+    """
+    params: [
+      { _expr: "response.waypointGate.waypointId" }
+      $clueIds
+      { _expr: "response.validationGate.changed" }
+    ]
+  )
+    @redact
+    @check(
+      expr: "this == (response.validationGate.changed ? response.validationGate.count : 0)"
+      message: "CLUE_ORDER_CONFLICT"
+    )
+  query {
+    clues: _select(
+      sql: "SELECT id, route_waypoint_id AS \"routeWaypointId\", name, detail, brief, icon, is_completed AS \"isCompleted\", sort_order AS \"sortOrder\" FROM clues WHERE route_waypoint_id = $1::uuid ORDER BY sort_order, id"
+      params: [{ _expr: "response.waypointGate.waypointId" }]
+    )
+  }
+}
+
+mutation CreateNote($adventureId: UUID!, $icon: String!, $body: String!)
+@auth(level: USER)
+@transaction {
+  query @redact {
+    locked: _selectFirst(
+      sql: """
+      SELECT id FROM adventures
+      WHERE id = $1::uuid AND owner_id = $2
+        AND lifecycle_status IN ('DRAFT', 'ACTIVE')
+      FOR UPDATE
+      """
+      params: [$adventureId, { _expr: "auth.uid" }]
+    ) @check(expr: "this != null", message: "NOTE_ACCESS_DENIED")
+
+    inputCheck: _selectFirst(
+      sql: """
+      SELECT length(regexp_replace($1::text, '^[[:space:]]+|[[:space:]]+$', '', 'g')) > 0 AS "iconValid",
+             length(regexp_replace($2::text, '^[[:space:]]+|[[:space:]]+$', '', 'g')) > 0
+               AND length($2::text) <= 200 AS "bodyValid"
+      """
+      params: [$icon, $body]
+    )
+      @check(
+        expr: "this.iconValid == true && this.bodyValid == true"
+        message: "INVALID_NOTE_INPUT"
+      )
+
+    noteCount: _selectFirst(
+      sql: "SELECT COUNT(*)::int AS count FROM notes WHERE adventure_id = $1::uuid"
+      params: [$adventureId]
+    ) @check(expr: "this.count < 10", message: "NOTE_LIMIT_EXCEEDED")
+
+    tail: _selectFirst(
+      sql: "SELECT COALESCE(MAX(sort_order) + 1, 0) AS \"sortOrder\" FROM notes WHERE adventure_id = $1::uuid"
+      params: [$adventureId]
+    )
+  }
+
+  note: _executeReturningFirst(
+    sql: """
+    INSERT INTO notes (id, adventure_id, icon, body, sort_order)
+    VALUES (gen_random_uuid(), $1::uuid, $2, $3, $4::int)
+    RETURNING id, adventure_id AS "adventureId", icon, body,
+              sort_order AS "sortOrder"
+    """
+    params: [
+      $adventureId
+      $icon
+      $body
+      { _expr: "response.query.tail.sortOrder" }
+    ]
+  ) @check(expr: "this != null", message: "NOTE_CREATE_FAILED")
+}
+
+mutation UpdateNote($noteId: UUID!, $icon: String, $body: String)
+@auth(level: USER)
+@transaction {
+  adventureGate: _executeReturningFirst(
+    sql: """
+    UPDATE adventures a SET id = a.id
+    FROM notes n
+    WHERE n.id = $1::uuid AND n.adventure_id = a.id
+      AND a.owner_id = $2 AND a.lifecycle_status IN ('DRAFT', 'ACTIVE')
+    RETURNING a.id AS "adventureId"
+    """
+    params: [$noteId, { _expr: "auth.uid" }]
+  ) @redact @check(expr: "this != null", message: "NOTE_ACCESS_DENIED")
+  noteGate: _executeReturningFirst(
+    sql: """
+    UPDATE notes n SET id = n.id
+    WHERE n.id = $1::uuid AND n.adventure_id = $2::uuid
+    RETURNING n.id,
+      (NOT $3::boolean OR ($4::text IS NOT NULL AND length(regexp_replace($4::text, '^[[:space:]]+|[[:space:]]+$', '', 'g')) > 0)) AS "iconValid",
+      (NOT $5::boolean OR ($6::text IS NOT NULL AND length(regexp_replace($6::text, '^[[:space:]]+|[[:space:]]+$', '', 'g')) > 0)
+        AND length($6::text) <= 200)) AS "bodyValid"
+    """
+    params: [
+      $noteId
+      { _expr: "response.adventureGate.adventureId" }
+      { _expr: "has(vars.icon)" }
+      $icon
+      { _expr: "has(vars.body)" }
+      $body
+    ]
+  )
+    @redact
+    @check(expr: "this != null", message: "NOTE_ACCESS_DENIED")
+    @check(
+      expr: "this.iconValid == true && this.bodyValid == true"
+      message: "INVALID_NOTE_INPUT"
+    )
+  updated: _execute(
+    sql: """
+    UPDATE notes SET
+      icon = CASE WHEN $2::boolean THEN $3::text ELSE icon END,
+      body = CASE WHEN $4::boolean THEN $5::text ELSE body END
+    WHERE id = $1::uuid AND adventure_id = $6::uuid
+      AND ($2::boolean OR $4::boolean)
+    """
+    params: [
+      $noteId
+      { _expr: "has(vars.icon)" }
+      $icon
+      { _expr: "has(vars.body)" }
+      $body
+      { _expr: "response.adventureGate.adventureId" }
+    ]
+  )
+    @redact
+    @check(
+      expr: "this == (has(vars.icon) || has(vars.body) ? 1 : 0)"
+      message: "NOTE_UPDATE_FAILED"
+    )
+  query {
+    note: _selectFirst(
+      sql: "SELECT id, adventure_id AS \"adventureId\", icon, body, sort_order AS \"sortOrder\" FROM notes WHERE id = $1::uuid AND adventure_id = $2::uuid"
+      params: [$noteId, { _expr: "response.adventureGate.adventureId" }]
+    ) @check(expr: "this != null", message: "NOTE_UPDATE_FAILED")
+  }
+}
+
+mutation DeleteNote($noteId: UUID!) @auth(level: USER) @transaction {
+  adventureGate: _executeReturningFirst(
+    sql: """
+    UPDATE adventures a SET id = a.id FROM notes n
+    WHERE n.id = $1::uuid AND n.adventure_id = a.id
+      AND a.owner_id = $2 AND a.lifecycle_status IN ('DRAFT', 'ACTIVE')
+    RETURNING a.id AS "adventureId"
+    """
+    params: [$noteId, { _expr: "auth.uid" }]
+  ) @redact @check(expr: "this != null", message: "NOTE_ACCESS_DENIED")
+  noteGate: _executeReturningFirst(
+    sql: "UPDATE notes n SET id = n.id WHERE n.id = $1::uuid AND n.adventure_id = $2::uuid RETURNING n.id"
+    params: [$noteId, { _expr: "response.adventureGate.adventureId" }]
+  ) @redact @check(expr: "this != null", message: "NOTE_ACCESS_DENIED")
+  deleted: _executeReturningFirst(
+    sql: "DELETE FROM notes WHERE id = $1::uuid AND adventure_id = $2::uuid RETURNING id AS \"noteId\", adventure_id AS \"adventureId\""
+    params: [$noteId, { _expr: "response.adventureGate.adventureId" }]
+  ) @check(expr: "this != null", message: "NOTE_DELETE_FAILED")
+  floorGate: _executeReturningFirst(
+    sql: """
+    UPDATE adventures a SET id = a.id
+    WHERE a.id = $1::uuid
+    RETURNING (SELECT LEAST(COALESCE(MIN(sort_order), 0), 0)::bigint
+                      - COUNT(*)::bigint >= -2147483648
+               FROM notes WHERE adventure_id = a.id) AS valid,
+              (SELECT COUNT(*)::int FROM notes WHERE adventure_id = a.id) AS count
+    """
+    params: [{ _expr: "response.deleted.adventureId" }]
+  ) @redact @check(expr: "this.valid == true", message: "NOTE_ORDER_CONFLICT")
+  temporaryOrder: _execute(
+    sql: """
+    WITH numbered AS (
+      SELECT id, (LEAST(MIN(sort_order) OVER (), 0)::bigint
+                  - row_number() OVER (ORDER BY sort_order, id))::int AS n
+      FROM notes WHERE adventure_id = $1::uuid
+    )
+    UPDATE notes n SET sort_order = x.n FROM numbered x
+    WHERE n.id = x.id AND n.adventure_id = $1::uuid
+    """
+    params: [{ _expr: "response.deleted.adventureId" }]
+  )
+    @redact
+    @check(
+      expr: "this == response.floorGate.count"
+      message: "NOTE_ORDER_CONFLICT"
+    )
+  finalOrder: _execute(
+    sql: """
+    WITH numbered AS (
+      SELECT id, (row_number() OVER (ORDER BY sort_order DESC, id) - 1)::int AS n
+      FROM notes WHERE adventure_id = $1::uuid
+    )
+    UPDATE notes n SET sort_order = x.n FROM numbered x
+    WHERE n.id = x.id AND n.adventure_id = $1::uuid
+    """
+    params: [{ _expr: "response.deleted.adventureId" }]
+  )
+    @redact
+    @check(
+      expr: "this == response.floorGate.count"
+      message: "NOTE_ORDER_CONFLICT"
+    )
+  query {
+    notes: _select(
+      sql: "SELECT id, adventure_id AS \"adventureId\", icon, body, sort_order AS \"sortOrder\" FROM notes WHERE adventure_id = $1::uuid ORDER BY sort_order, id"
+      params: [{ _expr: "response.deleted.adventureId" }]
+    )
+  }
+}
+
+mutation ReorderNotes($adventureId: UUID!, $noteIds: [UUID!]!)
+@auth(level: USER)
+@transaction {
+  adventureGate: _executeReturningFirst(
+    sql: """
+    UPDATE adventures a SET id = a.id
+    WHERE a.id = $1::uuid AND a.owner_id = $2
+      AND a.lifecycle_status IN ('DRAFT', 'ACTIVE')
+    RETURNING a.id AS "adventureId"
+    """
+    params: [$adventureId, { _expr: "auth.uid" }]
+  ) @redact @check(expr: "this != null", message: "NOTE_ACCESS_DENIED")
+  validationGate: _executeReturningFirst(
+    sql: """
+    UPDATE adventures a SET id = a.id
+    FROM (
+      WITH submitted AS (
+        SELECT id, (position - 1)::int AS position
+        FROM unnest($2::uuid[]) WITH ORDINALITY AS x(id, position)
+      ), current_notes AS (
+        SELECT id, sort_order,
+               (row_number() OVER (ORDER BY sort_order, id) - 1)::int AS position
+        FROM notes WHERE adventure_id = $1::uuid
+      )
+      SELECT
+        ((SELECT COUNT(*) FROM submitted) = (SELECT COUNT(*) FROM current_notes)
+         AND (SELECT COUNT(DISTINCT id) FROM submitted) = (SELECT COUNT(*) FROM submitted)
+         AND NOT EXISTS (
+           SELECT 1 FROM submitted s LEFT JOIN current_notes n ON n.id = s.id
+           WHERE n.id IS NULL
+         )) AS "snapshotValid",
+        EXISTS (
+          SELECT 1 FROM submitted s JOIN current_notes n ON n.id = s.id
+          WHERE s.position <> n.position OR s.position <> n.sort_order
+        ) AS changed,
+        (SELECT LEAST(COALESCE(MIN(sort_order), 0), 0)::bigint
+                - COUNT(*)::bigint >= -2147483648 FROM current_notes) AS "tempValid",
+        (SELECT COUNT(*)::int FROM current_notes) AS count
+    ) AS v
+    WHERE a.id = $1::uuid
+    RETURNING v."snapshotValid", v.changed, v."tempValid", v.count
+    """
+    params: [{ _expr: "response.adventureGate.adventureId" }, $noteIds]
+  )
+    @redact
+    @check(expr: "this.snapshotValid == true", message: "NOTE_ORDER_INVALID")
+    @check(expr: "this.tempValid == true", message: "NOTE_ORDER_CONFLICT")
+  temporaryOrder: _execute(
+    sql: """
+    WITH numbered AS (
+      SELECT id, (LEAST(MIN(sort_order) OVER (), 0)::bigint
+                  - row_number() OVER (ORDER BY sort_order, id))::int AS n
+      FROM notes WHERE adventure_id = $1::uuid
+    )
+    UPDATE notes n SET sort_order = x.n FROM numbered x
+    WHERE n.id = x.id AND n.adventure_id = $1::uuid AND $2::boolean
+    """
+    params: [$adventureId, { _expr: "response.validationGate.changed" }]
+  )
+    @redact
+    @check(
+      expr: "this == (response.validationGate.changed ? response.validationGate.count : 0)"
+      message: "NOTE_ORDER_CONFLICT"
+    )
+  finalOrder: _execute(
+    sql: """
+    UPDATE notes n SET sort_order = x.position::int - 1
+    FROM unnest($2::uuid[]) WITH ORDINALITY AS x(id, position)
+    WHERE n.adventure_id = $1::uuid AND n.id = x.id AND $3::boolean
+    """
+    params: [
+      $adventureId
+      $noteIds
+      { _expr: "response.validationGate.changed" }
+    ]
+  )
+    @redact
+    @check(
+      expr: "this == (response.validationGate.changed ? response.validationGate.count : 0)"
+      message: "NOTE_ORDER_CONFLICT"
+    )
+  query {
+    notes: _select(
+      sql: "SELECT id, adventure_id AS \"adventureId\", icon, body, sort_order AS \"sortOrder\" FROM notes WHERE adventure_id = $1::uuid ORDER BY sort_order, id"
+      params: [$adventureId]
+    )
+  }
+}
+
+mutation CreateRoute(
+  $adventureId: UUID!
+  $name: String!
+  $brief: String
+  $intro: String
+  $day: Int!
+  $defaultTransportType: TransportType
+) @auth(level: USER) @transaction {
+  query @redact {
+    # 1. 锁定 Adventure，并验证所有权
+    locked: _selectFirst(
+      sql: """
+      SELECT
+        a.id,
+        a.owner_id AS "ownerId",
+        a.day_count AS "dayCount"
+      FROM adventures a
+      WHERE a.id = $1::uuid
+      FOR UPDATE OF a
+      """
+      params: [$adventureId]
+    )
+      @check(
+        expr: "this != null && this.ownerId == auth.uid"
+        message: "ADVENTURE_ACCESS_DENIED"
+      )
+
+    # 2. 查询当前 Adventure 的 Route 数量
+    routeCount: _selectFirst(
+      sql: """
+      SELECT COUNT(*)::int AS count
+      FROM routes
+      WHERE adventure_id = $1::uuid
+      """
+      params: [$adventureId]
+    ) @check(expr: "this.count < 10", message: "ROUTE_LIMIT_EXCEEDED")
+
+    # 3. 处理名称并检查名称合法性
+    prepared: _selectFirst(
+      sql: """
+      SELECT
+        regexp_replace($1, '^[[:space:]]+|[[:space:]]+$', '', 'g') AS name,
+        length(regexp_replace($1, '^[[:space:]]+|[[:space:]]+$', '', 'g')) BETWEEN 1 AND 50 AS valid
+      """
+      params: [$name]
+    ) @check(expr: "this.valid == true", message: "INVALID_ROUTE_NAME")
+
+    # 4. 检查 brief 长度
+    briefCheck: _selectFirst(
+      sql: """
+      SELECT
+        ($1::text IS NULL OR length($1::text) <= 200) AS valid
+      """
+      params: [$brief]
+    ) @check(expr: "this.valid == true", message: "INVALID_ROUTE_BRIEF")
+
+    # 5. 检查 intro 长度
+    introCheck: _selectFirst(
+      sql: """
+      SELECT
+        ($1::text IS NULL OR length($1::text) <= 2000) AS valid
+      """
+      params: [$intro]
+    ) @check(expr: "this.valid == true", message: "INVALID_ROUTE_INTRO")
+
+    # 6. 检查所属 Day
+    dayCheck: _selectFirst(
+      sql: """
+      SELECT
+        ($1::int BETWEEN 1 AND a.day_count) AS valid
+      FROM adventures a
+      WHERE a.id = $2::uuid
+      """
+      params: [$day, $adventureId]
+    ) @check(expr: "this.valid == true", message: "INVALID_ROUTE_DAY")
+  }
+
+  # 7. 创建 Route
+  route: _executeReturningFirst(
+    sql: """
+    INSERT INTO routes (
+      id,
+      adventure_id,
+      name,
+      brief,
+      intro,
+      day,
+      sort_order,
+      default_transport_type
+    )
+    VALUES (
+      gen_random_uuid(),
+      $1::uuid,
+      $2,
+      $3,
+      $4,
+      $5::int,
+      COALESCE(
+        (
+          SELECT MAX(sort_order) + 1
+          FROM routes
+          WHERE adventure_id = $1::uuid
+            AND day = $5::int
+        ),
+        0
+      ),
+      COALESCE(
+        $6::transport_type,
+        'WALKING'::transport_type
+      )
+    )
+    RETURNING
+      id,
+      adventure_id AS "adventureId",
+      name,
+      brief,
+      intro,
+      day,
+      sort_order AS "sortOrder",
+      default_transport_type AS "defaultTransportType"
+    """
+    params: [
+      $adventureId
+      { _expr: "response.query.prepared.name" }
+      $brief
+      $intro
+      $day
+      $defaultTransportType
+    ]
+  ) @check(expr: "this != null", message: "ROUTE_CREATE_FAILED")
+}
+
+# 修改 Route
+# 服务端负责权限验证、字段存在性判断、输入校验及数据更新。
+# 不允许通过本接口修改 Day 和 sortOrder。
+# Day 和排序统一由 ReorderRoutes 管理。
+
+mutation UpdateRoute(
+  $adventureId: UUID!
+  $id: UUID!
+  $name: String
+  $brief: String
+  $intro: String
+  $defaultTransportType: TransportType
+) @auth(level: USER) @transaction {
+  query @redact {
+    # 1. 锁定 Adventure，并验证所有权
+    locked: _selectFirst(
+      sql: """
+      SELECT
+        a.id,
+        a.owner_id AS "ownerId"
+      FROM adventures a
+      WHERE a.id = $1::uuid
+      FOR UPDATE OF a
+      """
+      params: [$adventureId]
+    )
+      @check(
+        expr: "this != null && this.ownerId == auth.uid"
+        message: "ADVENTURE_ACCESS_DENIED"
+      )
+
+    # 2. 查询 Route，并验证其属于指定 Adventure
+    target: _selectFirst(
+      sql: """
+      SELECT
+        r.id,
+        r.adventure_id AS "adventureId"
+      FROM routes r
+      WHERE r.id = $1::uuid
+        AND r.adventure_id = $2::uuid
+      """
+      params: [$id, $adventureId]
+    ) @check(expr: "this != null", message: "ROUTE_NOT_FOUND")
+
+    # 3. 检查是否至少提供一个修改字段
+    updateCheck: _selectFirst(
+      sql: """
+      SELECT
+        (
+          $1::boolean
+          OR $2::boolean
+          OR $3::boolean
+          OR $4::boolean
+        ) AS has_update
+      """
+      params: [
+        { _expr: "has(vars.name)" }
+        { _expr: "has(vars.brief)" }
+        { _expr: "has(vars.intro)" }
+        { _expr: "has(vars.defaultTransportType)" }
+      ]
+    )
+      @check(
+        expr: "this.has_update == true"
+        message: "EMPTY_UPDATE_NOT_ALLOWED"
+      )
+
+    # 4. 检查名称
+    # 缺省时不检查；显式 NULL、空白或超长时拒绝
+    nameCheck: _selectFirst(
+      sql: """
+      SELECT
+        (
+          NOT $1::boolean
+          OR (
+            $2::text IS NOT NULL
+            AND length(regexp_replace($2::text, '^[[:space:]]+|[[:space:]]+$', '', 'g')) BETWEEN 1 AND 50
+          )
+        ) AS valid
+      """
+      params: [{ _expr: "has(vars.name)" }, $name]
+    ) @check(expr: "this.valid == true", message: "INVALID_ROUTE_NAME")
+
+    # 5. 检查简介长度
+    # 显式 NULL 允许清空
+    briefCheck: _selectFirst(
+      sql: """
+      SELECT
+        (
+          NOT $1::boolean
+          OR $2::text IS NULL
+          OR length($2::text) <= 200
+        ) AS valid
+      """
+      params: [{ _expr: "has(vars.brief)" }, $brief]
+    ) @check(expr: "this.valid == true", message: "INVALID_ROUTE_BRIEF")
+
+    # 6. 检查介绍长度
+    # 显式 NULL 允许清空
+    introCheck: _selectFirst(
+      sql: """
+      SELECT
+        (
+          NOT $1::boolean
+          OR $2::text IS NULL
+          OR length($2::text) <= 2000
+        ) AS valid
+      """
+      params: [{ _expr: "has(vars.intro)" }, $intro]
+    ) @check(expr: "this.valid == true", message: "INVALID_ROUTE_INTRO")
+
+    # 7. 检查默认交通方式
+    # 缺省时保留原值；显式 NULL 时拒绝
+    transportCheck: _selectFirst(
+      sql: """
+      SELECT
+        (
+          NOT $1::boolean
+          OR $2::transport_type IS NOT NULL
+        ) AS valid
+      """
+      params: [
+        { _expr: "has(vars.defaultTransportType)" }
+        $defaultTransportType
+      ]
+    ) @check(expr: "this.valid == true", message: "INVALID_TRANSPORT_TYPE")
+  }
+
+  # 8. 更新 Route
+  route: _executeReturningFirst(
+    sql: """
+    UPDATE routes
+    SET
+      name = CASE
+        WHEN $1::boolean AND $2::text IS NOT NULL
+          AND length(regexp_replace($2::text, '^[[:space:]]+|[[:space:]]+$', '', 'g')) BETWEEN 1 AND 50
+        THEN regexp_replace($2::text, '^[[:space:]]+|[[:space:]]+$', '', 'g')
+        ELSE name
+      END,
+
+      brief = CASE
+        WHEN $3::boolean AND ($4::text IS NULL OR length($4::text) <= 200)
+        THEN $4::text
+        ELSE brief
+      END,
+
+      intro = CASE
+        WHEN $5::boolean AND ($6::text IS NULL OR length($6::text) <= 2000)
+        THEN $6::text
+        ELSE intro
+      END,
+
+      default_transport_type = CASE
+        WHEN $7::boolean AND $8::transport_type IS NOT NULL
+        THEN $8::transport_type
+        ELSE default_transport_type
+      END
+
+    WHERE id = $9::uuid
+      AND adventure_id = $10::uuid
+
+    RETURNING
+      id,
+      adventure_id AS "adventureId",
+      name,
+      brief,
+      intro,
+      day,
+      sort_order AS "sortOrder",
+      default_transport_type AS "defaultTransportType"
+    """
+    params: [
+      { _expr: "has(vars.name)" }
+      $name
+      { _expr: "has(vars.brief)" }
+      $brief
+      { _expr: "has(vars.intro)" }
+      $intro
+      { _expr: "has(vars.defaultTransportType)" }
+      $defaultTransportType
+      $id
+      $adventureId
+    ]
+  ) @check(expr: "this != null", message: "ROUTE_UPDATE_FAILED")
+}
+
+# Delete a Route and its content tree, then compact the original day's order.
+mutation DeleteRoute($adventureId: UUID!, $id: UUID!)
+@auth(level: USER)
+@transaction {
+  query @redact {
+    locked: _selectFirst(
+      sql: """
+      SELECT
+        a.id,
+        a.owner_id AS "ownerId",
+        t.day,
+        COALESCE(o.valid, true) AS "orderValid"
+      FROM adventures a
+      LEFT JOIN routes t ON t.id = $2::uuid AND t.adventure_id = a.id
+      LEFT JOIN LATERAL (
+        SELECT (LEAST(COALESCE(MIN(s.sort_order), 0), 0)::bigint
+                - COUNT(s.id)::bigint >= -2147483648) AS valid
+        FROM routes s
+        WHERE s.adventure_id = a.id AND s.day = t.day AND s.id <> t.id
+      ) o ON true
+      WHERE a.id = $1::uuid
+      FOR UPDATE OF a
+      """
+      params: [$adventureId, $id]
+    )
+      @check(
+        expr: "this != null && this.ownerId == auth.uid"
+        message: "ADVENTURE_ACCESS_DENIED"
+      )
+      @check(
+        expr: "this == null || this.ownerId != auth.uid || this.day != null"
+        message: "ROUTE_NOT_FOUND"
+      )
+      @check(
+        expr: "this == null || this.ownerId != auth.uid || this.day == null || this.orderValid == true"
+        message: "ROUTE_ORDER_CONFLICT"
+      )
+  }
+
+  locationConditionsDeleted: _execute(
+    sql: "DELETE FROM clue_location_conditions WHERE clue_id IN (SELECT c.id FROM clues c JOIN route_waypoints w ON w.id = c.route_waypoint_id JOIN routes r ON r.id = w.route_id WHERE r.id = $1::uuid AND r.adventure_id = $2::uuid)"
+    params: [$id, $adventureId]
+  ) @redact
+  photoConditionsDeleted: _execute(
+    sql: "DELETE FROM clue_photo_conditions WHERE clue_id IN (SELECT c.id FROM clues c JOIN route_waypoints w ON w.id = c.route_waypoint_id JOIN routes r ON r.id = w.route_id WHERE r.id = $1::uuid AND r.adventure_id = $2::uuid)"
+    params: [$id, $adventureId]
+  ) @redact
+  questionConditionsDeleted: _execute(
+    sql: "DELETE FROM clue_question_conditions WHERE clue_id IN (SELECT c.id FROM clues c JOIN route_waypoints w ON w.id = c.route_waypoint_id JOIN routes r ON r.id = w.route_id WHERE r.id = $1::uuid AND r.adventure_id = $2::uuid)"
+    params: [$id, $adventureId]
+  ) @redact
+  cluesDeleted: _execute(
+    sql: "DELETE FROM clues WHERE route_waypoint_id IN (SELECT w.id FROM route_waypoints w JOIN routes r ON r.id = w.route_id WHERE r.id = $1::uuid AND r.adventure_id = $2::uuid)"
+    params: [$id, $adventureId]
+  ) @redact
+  pointLegsDeleted: _execute(
+    sql: "DELETE FROM point_legs WHERE route_id = $1::uuid AND EXISTS (SELECT 1 FROM routes WHERE id = $1::uuid AND adventure_id = $2::uuid)"
+    params: [$id, $adventureId]
+  ) @redact
+  waypointsDeleted: _execute(
+    sql: "DELETE FROM route_waypoints WHERE route_id = $1::uuid AND EXISTS (SELECT 1 FROM routes WHERE id = $1::uuid AND adventure_id = $2::uuid)"
+    params: [$id, $adventureId]
+  ) @redact
+  route: _executeReturningFirst(
+    sql: "DELETE FROM routes WHERE id = $1::uuid AND adventure_id = $2::uuid RETURNING id, adventure_id AS \"adventureId\", day AS \"deletedDay\""
+    params: [$id, $adventureId]
+  ) @check(expr: "this != null", message: "ROUTE_DELETE_FAILED")
+
+  # Move every remaining route below the existing range before assigning final values.
+  temporaryOrder: _execute(
+    sql: """
+    WITH numbered AS (
+      SELECT id,
+        (LEAST(MIN(sort_order) OVER (), 0)::bigint
+         - ROW_NUMBER() OVER (ORDER BY sort_order, id))::int AS temporary_order
+      FROM routes WHERE adventure_id = $1::uuid AND day = $2::int
+    )
+    UPDATE routes r SET sort_order = n.temporary_order
+    FROM numbered n WHERE r.id = n.id
+    """
+    params: [$adventureId, { _expr: "response.query.locked.day" }]
+  ) @redact
+  finalOrder: _execute(
+    sql: """
+    WITH numbered AS (
+      SELECT id, (ROW_NUMBER() OVER (ORDER BY sort_order DESC, id) - 1)::int AS final_order
+      FROM routes WHERE adventure_id = $1::uuid AND day = $2::int
+    )
+    UPDATE routes r SET sort_order = n.final_order
+    FROM numbered n WHERE r.id = n.id
+    """
+    params: [$adventureId, { _expr: "response.query.locked.day" }]
+  ) @redact
+}
+
+# Reorder the complete Route snapshot in one transaction.
+mutation ReorderRoutes($adventureId: UUID!, $routes: Any!)
+@auth(level: USER)
+@transaction {
+  query @redact {
+    validation: _selectFirst(
+      sql: """
+      WITH payload AS (
+        SELECT $2::jsonb AS value
+      ), elements AS (
+        SELECT e.value
+        FROM payload p,
+          LATERAL jsonb_array_elements(
+            CASE WHEN jsonb_typeof(p.value) = 'array'
+              THEN p.value ELSE '[]'::jsonb END
+          ) e
+      ), shape AS (
+        SELECT
+          p.value,
+          (
+            COALESCE(jsonb_typeof(p.value) = 'array', false)
+            AND (SELECT COUNT(*) FROM elements) <= 10
+            AND (SELECT COALESCE(bool_and(
+              CASE WHEN jsonb_typeof(e.value) = 'object' THEN
+                COALESCE(
+                  e.value ?& ARRAY['id', 'day', 'sortOrder']
+                  AND e.value - 'id' - 'day' - 'sortOrder' = '{}'::jsonb
+                  AND jsonb_typeof(e.value->'id') = 'string'
+                  AND (e.value->>'id') ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+                  AND jsonb_typeof(e.value->'day') = 'number'
+                  AND jsonb_typeof(e.value->'sortOrder') = 'number'
+                  AND CASE WHEN (e.value->>'day') ~ '^-?(0|[1-9][0-9]*)$'
+                                AND length(e.value->>'day') <= 11
+                    THEN (e.value->>'day')::numeric BETWEEN -2147483648 AND 2147483647
+                    ELSE false END
+                  AND CASE WHEN (e.value->>'sortOrder') ~ '^-?(0|[1-9][0-9]*)$'
+                                AND length(e.value->>'sortOrder') <= 11
+                    THEN (e.value->>'sortOrder')::numeric BETWEEN -2147483648 AND 2147483647
+                    ELSE false END,
+                  false
+                )
+              ELSE false END
+            ), true) FROM elements e)
+          ) AS valid
+        FROM payload p
+      ), submitted AS (
+        SELECT x.id, x.day, x."sortOrder"
+        FROM shape s,
+          LATERAL jsonb_to_recordset(
+            CASE WHEN s.valid THEN s.value ELSE '[]'::jsonb END
+          ) AS x(id uuid, day int, "sortOrder" int)
+      )
+      SELECT
+        a.id,
+        a.owner_id AS "ownerId",
+        s.valid AS "jsonValid",
+        (SELECT COUNT(*)::int FROM routes r WHERE r.adventure_id = a.id) AS "routeCount",
+        (
+          s.valid
+          AND (SELECT COUNT(*) FROM submitted) =
+              (SELECT COUNT(*) FROM routes r WHERE r.adventure_id = a.id)
+          AND (SELECT COUNT(DISTINCT id) FROM submitted) =
+              (SELECT COUNT(*) FROM submitted)
+          AND NOT EXISTS (
+            SELECT 1 FROM routes r WHERE r.adventure_id = a.id
+              AND NOT EXISTS (SELECT 1 FROM submitted x WHERE x.id = r.id)
+          )
+        ) AS "snapshotValid",
+        NOT EXISTS (
+          SELECT 1 FROM submitted x WHERE x.day < 1 OR x.day > a.day_count
+        ) AS "dayValid",
+        NOT EXISTS (
+          SELECT 1 FROM submitted x GROUP BY x.day
+          HAVING MIN(x."sortOrder") <> 0
+            OR MAX(x."sortOrder") <> COUNT(*) - 1
+            OR COUNT(DISTINCT x."sortOrder") <> COUNT(*)
+        ) AS "sortValid",
+        NOT EXISTS (
+          SELECT 1 FROM routes r WHERE r.adventure_id = a.id GROUP BY r.day
+          HAVING LEAST(MIN(r.sort_order), 0)::bigint - COUNT(*) < -2147483648
+        ) AS "tempValid",
+        EXISTS (
+          SELECT 1 FROM routes r JOIN submitted x ON x.id = r.id
+          WHERE r.adventure_id = a.id
+            AND (r.day <> x.day OR r.sort_order <> x."sortOrder")
+        ) AS changed
+      FROM adventures a CROSS JOIN shape s
+      WHERE a.id = $1::uuid
+      FOR UPDATE OF a
+      """
+      params: [$adventureId, $routes]
+    )
+      @check(
+        expr: "this != null && this.ownerId == auth.uid"
+        message: "ADVENTURE_ACCESS_DENIED"
+      )
+      @check(
+        expr: "this == null || this.ownerId != auth.uid || this.jsonValid == true"
+        message: "ROUTE_ORDER_INVALID"
+      )
+      @check(
+        expr: "this == null || this.ownerId != auth.uid || this.jsonValid != true || this.snapshotValid == true"
+        message: "ROUTE_ORDER_INVALID"
+      )
+      @check(
+        expr: "this == null || this.ownerId != auth.uid || this.jsonValid != true || this.dayValid == true"
+        message: "ROUTE_ORDER_INVALID"
+      )
+      @check(
+        expr: "this == null || this.ownerId != auth.uid || this.jsonValid != true || this.sortValid == true"
+        message: "ROUTE_ORDER_INVALID"
+      )
+      @check(
+        expr: "this == null || this.ownerId != auth.uid || this.tempValid == true"
+        message: "ROUTE_ORDER_CONFLICT"
+      )
+  }
+
+  temporaryOrder: _execute(
+    sql: """
+    WITH numbered AS (
+      SELECT id,
+        (LEAST(MIN(sort_order) OVER (PARTITION BY day), 0)::bigint
+          - ROW_NUMBER() OVER (PARTITION BY day ORDER BY sort_order, id))::int AS temp_order
+      FROM routes WHERE adventure_id = $1::uuid
+    )
+    UPDATE routes r SET sort_order = n.temp_order
+    FROM numbered n
+    WHERE r.id = n.id AND r.adventure_id = $1::uuid AND $2::boolean
+    """
+    params: [$adventureId, { _expr: "response.query.validation.changed" }]
+  )
+    @redact
+    @check(
+      expr: "this == (response.query.validation.changed ? response.query.validation.routeCount : 0)"
+      message: "ROUTE_ORDER_CONFLICT"
+    )
+
+  finalOrder: _execute(
+    sql: """
+    UPDATE routes r SET day = x.day, sort_order = x."sortOrder"
+    FROM jsonb_to_recordset($2::jsonb) AS x(id uuid, day int, "sortOrder" int)
+    WHERE r.id = x.id AND r.adventure_id = $1::uuid AND $3::boolean
+    """
+    params: [
+      $adventureId
+      $routes
+      { _expr: "response.query.validation.changed" }
+    ]
+  )
+    @redact
+    @check(
+      expr: "this == (response.query.validation.changed ? response.query.validation.routeCount : 0)"
+      message: "ROUTE_WRITE_FAILED"
+    )
+
+  result: _executeReturningFirst(
+    sql: """
+    UPDATE adventures a SET id = a.id
+    WHERE a.id = $1::uuid
+      AND (SELECT COUNT(*) FROM routes r WHERE r.adventure_id = a.id) =
+          jsonb_array_length($2::jsonb)
+      AND NOT EXISTS (
+        SELECT 1 FROM routes r
+        LEFT JOIN jsonb_to_recordset($2::jsonb)
+          AS x(id uuid, day int, "sortOrder" int) ON x.id = r.id
+        WHERE r.adventure_id = a.id
+          AND (x.id IS NULL OR r.day <> x.day OR r.sort_order <> x."sortOrder")
+      )
+    RETURNING
+      a.id AS "adventureId",
+      (SELECT COALESCE(jsonb_agg(
+        jsonb_build_object('id', r.id, 'day', r.day, 'sortOrder', r.sort_order)
+        ORDER BY r.day, r.sort_order
+      ), '[]'::jsonb) FROM routes r WHERE r.adventure_id = a.id) AS routes
+    """
+    params: [$adventureId, $routes]
+  ) @check(expr: "this != null", message: "ROUTE_WRITE_FAILED")
+}
+
+mutation CreatePhotoCondition(
+  $clueId: UUID!
+  $name: String!
+  $referenceImagePath: String!
+  $threshold: Float
+) @auth(level: USER) @transaction {
+  query @redact {
+    prepared: _selectFirst(
+      sql: """
+      WITH target AS MATERIALIZED (
+        SELECT c.id AS clue_id,
+               w.id AS waypoint_id,
+               r.adventure_id
+        FROM clues c
+        JOIN route_waypoints w ON w.id = c.route_waypoint_id
+        JOIN routes r ON r.id = w.route_id
+        WHERE c.id = $1::uuid
+      ),
+      locked_adventure AS MATERIALIZED (
+        SELECT a.id
+        FROM adventures a
+        JOIN target t ON t.adventure_id = a.id
+        WHERE a.owner_id = $5
+          AND a.lifecycle_status IN ('DRAFT', 'ACTIVE')
+        FOR UPDATE OF a
+      ),
+      locked_waypoint AS MATERIALIZED (
+        SELECT w.id
+        FROM route_waypoints w
+        JOIN target t ON t.waypoint_id = w.id
+        JOIN locked_adventure a ON a.id = t.adventure_id
+        FOR UPDATE OF w
+      ),
+      locked_clue AS MATERIALIZED (
+        SELECT c.id
+        FROM clues c
+        JOIN locked_waypoint w ON w.id = c.route_waypoint_id
+        WHERE c.id = $1::uuid
+        FOR UPDATE OF c
+      )
+      SELECT c.id AS "clueId",
+        (
+          char_length(btrim($2::text)) > 0
+          AND char_length($2::text) <= 200
+        ) AS "validName",
+        (
+          char_length(btrim($3::text)) > 0
+          AND char_length($3::text) <= 1024
+          AND $3::text LIKE
+            ('photo-references/' || $5::text || '/%')
+        ) AS "validImagePath",
+        (
+          COALESCE($4::float8, 0.5) > 0
+          AND COALESCE($4::float8, 0.5) < 'Infinity'::float8
+        ) AS "validThreshold"
+      FROM locked_clue c
+      """
+      params: [
+        $clueId
+        $name
+        $referenceImagePath
+        $threshold
+        { _expr: "auth.uid" }
+      ]
+    )
+      @check(expr: "this != null", message: "PHOTO_CONDITION_ACCESS_DENIED")
+      @check(
+        expr: "this.validName == true"
+        message: "PHOTO_CONDITION_INVALID_NAME"
+      )
+      @check(
+        expr: "this.validImagePath == true"
+        message: "PHOTO_CONDITION_INVALID_IMAGE_PATH"
+      )
+      @check(
+        expr: "this.validThreshold == true"
+        message: "PHOTO_CONDITION_INVALID_THRESHOLD"
+      )
+  }
+
+  photoCondition: _executeReturningFirst(
+    sql: """
+    INSERT INTO clue_photo_conditions
+      (id, clue_id, name, reference_image_path, threshold, is_completed)
+    VALUES (
+      gen_random_uuid(),
+      $1::uuid,
+      $2,
+      $3,
+      COALESCE($4::float8, 0.5),
+      false
+    )
+    ON CONFLICT (clue_id) DO NOTHING
+    RETURNING id, clue_id AS "clueId",
+      name, reference_image_path AS "referenceImagePath",
+      threshold, is_completed AS "isCompleted"
+    """
+    params: [
+      { _expr: "response.query.prepared.clueId" }
+      $name
+      $referenceImagePath
+      $threshold
+    ]
+  ) @check(expr: "this != null", message: "PHOTO_CONDITION_ALREADY_EXISTS")
+
+  clueReset: _execute(
+    sql: """
+    UPDATE clues
+    SET is_completed = false
+    WHERE id = $1::uuid
+      AND is_completed IS DISTINCT FROM false
+    """
+    params: [{ _expr: "response.photoCondition.clueId" }]
+  )
+    @redact
+    @check(expr: "this <= 1", message: "PHOTO_CONDITION_COMPLETION_FAILED")
+}
+
+mutation UpdatePhotoCondition(
+  $photoConditionId: UUID!
+  $name: String
+  $referenceImagePath: String
+  $threshold: Float
+) @auth(level: USER) @transaction {
+  query @redact {
+    prepared: _selectFirst(
+      sql: """
+      WITH target AS MATERIALIZED (
+        SELECT pc.id AS photo_id,
+               pc.clue_id,
+               c.route_waypoint_id,
+               r.adventure_id
+        FROM clue_photo_conditions pc
+        JOIN clues c ON c.id = pc.clue_id
+        JOIN route_waypoints w ON w.id = c.route_waypoint_id
+        JOIN routes r ON r.id = w.route_id
+        WHERE pc.id = $1::uuid
+      ),
+      locked_adventure AS MATERIALIZED (
+        SELECT a.id
+        FROM adventures a
+        JOIN target t ON t.adventure_id = a.id
+        WHERE a.owner_id = $2
+          AND a.lifecycle_status IN ('DRAFT', 'ACTIVE')
+        FOR UPDATE OF a
+      ),
+      locked_waypoint AS MATERIALIZED (
+        SELECT w.id
+        FROM route_waypoints w
+        JOIN target t ON t.route_waypoint_id = w.id
+        JOIN locked_adventure a ON a.id = t.adventure_id
+        FOR UPDATE OF w
+      ),
+      locked_clue AS MATERIALIZED (
+        SELECT c.id
+        FROM clues c
+        JOIN target t ON t.clue_id = c.id
+        JOIN locked_waypoint w ON w.id = c.route_waypoint_id
+        FOR UPDATE OF c
+      ),
+      locked_photo AS MATERIALIZED (
+        SELECT pc.id, pc.clue_id, pc.name,
+               pc.reference_image_path, pc.threshold
+        FROM clue_photo_conditions pc
+        JOIN locked_clue c ON c.id = pc.clue_id
+        WHERE pc.id = $1::uuid
+        FOR UPDATE OF pc
+      )
+      SELECT p.id, p.clue_id AS "clueId",
+        (
+          NOT $3::boolean OR
+          ($4::text IS NOT NULL
+           AND char_length(btrim($4::text)) > 0
+           AND char_length($4::text) <= 200)
+        ) AS "validName",
+        (
+          NOT $5::boolean OR
+          ($6::text IS NOT NULL
+           AND char_length(btrim($6::text)) > 0
+           AND char_length($6::text) <= 1024
+           AND $6::text LIKE
+             ('photo-references/' || $2::text || '/%'))
+        ) AS "validImagePath",
+        (
+          NOT $7::boolean OR
+          ($8::float8 > 0
+           AND $8::float8 < 'Infinity'::float8)
+        ) AS "validThreshold",
+        (p.reference_image_path IS DISTINCT FROM
+           CASE WHEN $5::boolean THEN $6::text
+                ELSE p.reference_image_path END
+         OR p.threshold IS DISTINCT FROM
+           CASE WHEN $7::boolean THEN $8::float8
+                ELSE p.threshold END) AS "validationChanged",
+        p.name AS "oldName"
+      FROM locked_photo p
+      """
+      params: [
+        $photoConditionId
+        { _expr: "auth.uid" }
+        { _expr: "has(vars.name)" }
+        $name
+        { _expr: "has(vars.referenceImagePath)" }
+        $referenceImagePath
+        { _expr: "has(vars.threshold)" }
+        $threshold
+      ]
+    )
+      @check(expr: "this != null", message: "PHOTO_CONDITION_ACCESS_DENIED")
+      @check(
+        expr: "this.validName == true"
+        message: "PHOTO_CONDITION_INVALID_NAME"
+      )
+      @check(
+        expr: "this.validImagePath == true"
+        message: "PHOTO_CONDITION_INVALID_IMAGE_PATH"
+      )
+      @check(
+        expr: "this.validThreshold == true"
+        message: "PHOTO_CONDITION_INVALID_THRESHOLD"
+      )
+  }
+
+  updated: _executeReturningFirst(
+    sql: """
+    UPDATE clue_photo_conditions
+    SET name = CASE WHEN $2::boolean THEN $3::text ELSE name END,
+        reference_image_path = CASE
+          WHEN $4::boolean THEN $5::text ELSE reference_image_path END,
+        threshold = CASE WHEN $6::boolean THEN $7::float8 ELSE threshold END,
+        is_completed = CASE WHEN $8::boolean THEN false ELSE is_completed END
+    WHERE id = $1::uuid
+      AND (
+        $2::boolean OR $4::boolean OR $6::boolean
+      )
+    RETURNING id, clue_id AS "clueId", name,
+      reference_image_path AS "referenceImagePath",
+      threshold, is_completed AS "isCompleted"
+    """
+    params: [
+      $photoConditionId
+      { _expr: "has(vars.name)" }
+      $name
+      { _expr: "has(vars.referenceImagePath)" }
+      $referenceImagePath
+      { _expr: "has(vars.threshold)" }
+      $threshold
+      { _expr: "response.query.prepared.validationChanged" }
+    ]
+  ) @check(expr: "this != null", message: "PHOTO_CONDITION_UPDATE_FAILED")
+
+  clueReset: _execute(
+    sql: """
+    UPDATE clues
+    SET is_completed = false
+    WHERE id = $1::uuid AND $2::boolean
+      AND is_completed IS DISTINCT FROM false
+    """
+    params: [
+      { _expr: "response.query.prepared.clueId" }
+      { _expr: "response.query.prepared.validationChanged" }
+    ]
+  )
+    @redact
+    @check(expr: "this <= 1", message: "PHOTO_CONDITION_COMPLETION_FAILED")
+}
+
+mutation DeletePhotoCondition($photoConditionId: UUID!)
+@auth(level: USER)
+@transaction {
+  query @redact {
+    prepared: _selectFirst(
+      sql: """
+      WITH target AS MATERIALIZED (
+        SELECT pc.id AS photo_id, pc.clue_id,
+               c.route_waypoint_id, r.adventure_id
+        FROM clue_photo_conditions pc
+        JOIN clues c ON c.id = pc.clue_id
+        JOIN route_waypoints w ON w.id = c.route_waypoint_id
+        JOIN routes r ON r.id = w.route_id
+        WHERE pc.id = $1::uuid
+      ),
+      locked_adventure AS MATERIALIZED (
+        SELECT a.id
+        FROM adventures a
+        JOIN target t ON t.adventure_id = a.id
+        WHERE a.owner_id = $2
+          AND a.lifecycle_status IN ('DRAFT', 'ACTIVE')
+        FOR UPDATE OF a
+      ),
+      locked_waypoint AS MATERIALIZED (
+        SELECT w.id
+        FROM route_waypoints w
+        JOIN target t ON t.route_waypoint_id = w.id
+        JOIN locked_adventure a ON a.id = t.adventure_id
+        FOR UPDATE OF w
+      ),
+      locked_clue AS MATERIALIZED (
+        SELECT c.id
+        FROM clues c
+        JOIN target t ON t.clue_id = c.id
+        JOIN locked_waypoint w ON w.id = c.route_waypoint_id
+        FOR UPDATE OF c
+      ),
+      locked_photo AS MATERIALIZED (
+        SELECT pc.id, pc.clue_id, pc.reference_image_path
+        FROM clue_photo_conditions pc
+        JOIN locked_clue c ON c.id = pc.clue_id
+        WHERE pc.id = $1::uuid
+        FOR UPDATE OF pc
+      )
+      SELECT p.id, p.clue_id AS "clueId",
+             p.reference_image_path AS "referenceImagePath"
+      FROM locked_photo p
+      """
+      params: [$photoConditionId, { _expr: "auth.uid" }]
+    ) @check(expr: "this != null", message: "PHOTO_CONDITION_ACCESS_DENIED")
+  }
+
+  deleted: _executeReturningFirst(
+    sql: """
+    DELETE FROM clue_photo_conditions
+    WHERE id = $1::uuid
+      AND clue_id = $2::uuid
+    RETURNING id AS "deletedId", clue_id AS "clueId",
+              reference_image_path AS "referenceImagePath"
+    """
+    params: [$photoConditionId, { _expr: "response.query.prepared.clueId" }]
+  ) @check(expr: "this != null", message: "PHOTO_CONDITION_DELETE_FAILED")
+
+  clueReset: _execute(
+    sql: """
+    UPDATE clues
+    SET is_completed = false
+    WHERE id = $1::uuid
+      AND is_completed IS DISTINCT FROM false
+    """
+    params: [{ _expr: "response.deleted.clueId" }]
+  )
+    @redact
+    @check(expr: "this <= 1", message: "PHOTO_CONDITION_COMPLETION_FAILED")
+}
+
+mutation CompletePhotoCondition($photoConditionId: UUID!)
+@auth(level: USER)
+@transaction {
+  query @redact {
+    prepared: _selectFirst(
+      sql: """
+      WITH target AS MATERIALIZED (
+        SELECT pc.id AS photo_id, pc.clue_id,
+               c.route_waypoint_id, r.adventure_id
+        FROM clue_photo_conditions pc
+        JOIN clues c ON c.id = pc.clue_id
+        JOIN route_waypoints w ON w.id = c.route_waypoint_id
+        JOIN routes r ON r.id = w.route_id
+        WHERE pc.id = $1::uuid
+      ),
+      locked_adventure AS MATERIALIZED (
+        SELECT a.id, a.lifecycle_status
+        FROM adventures a
+        JOIN target t ON t.adventure_id = a.id
+        WHERE a.owner_id = $2
+          AND a.lifecycle_status = 'ACTIVE'
+        FOR UPDATE OF a
+      ),
+      locked_waypoint AS MATERIALIZED (
+        SELECT w.id
+        FROM route_waypoints w
+        JOIN target t ON t.route_waypoint_id = w.id
+        JOIN locked_adventure a ON a.id = t.adventure_id
+        FOR UPDATE OF w
+      ),
+      locked_clue AS MATERIALIZED (
+        SELECT c.id
+        FROM clues c
+        JOIN target t ON t.clue_id = c.id
+        JOIN locked_waypoint w ON w.id = c.route_waypoint_id
+        FOR UPDATE OF c
+      ),
+      locked_photo AS MATERIALIZED (
+        SELECT pc.id, pc.clue_id
+        FROM clue_photo_conditions pc
+        JOIN locked_clue c ON c.id = pc.clue_id
+        WHERE pc.id = $1::uuid
+        FOR UPDATE OF pc
+      )
+      SELECT p.id, p.clue_id AS "clueId"
+      FROM locked_photo p
+      """
+      params: [$photoConditionId, { _expr: "auth.uid" }]
+    ) @check(expr: "this != null", message: "PHOTO_CONDITION_ACCESS_DENIED")
+  }
+
+  result: _executeReturningFirst(
+    sql: """
+    UPDATE clue_photo_conditions
+    SET is_completed = true
+    WHERE id = $1::uuid
+      AND clue_id = $2::uuid
+    RETURNING id AS "conditionId",
+      clue_id AS "clueId",
+      is_completed AS "isCompleted"
+    """
+    params: [$photoConditionId, { _expr: "response.query.prepared.clueId" }]
+  ) @check(expr: "this != null", message: "PHOTO_CONDITION_COMPLETE_FAILED")
+}
+
+mutation CreateQuestionCondition(
+  $clueId: UUID!
+  $question: String!
+  $answer: String!
+  $hint: String
+) @auth(level: USER) @transaction {
+  query @redact {
+    target: _selectFirst(
+      sql: """
+      SELECT r.adventure_id AS "adventureId"
+      FROM clues c JOIN route_waypoints w ON w.id = c.route_waypoint_id
+      JOIN routes r ON r.id = w.route_id WHERE c.id = $1::uuid
+      """
+      params: [$clueId]
+    ) @check(expr: "this != null", message: "QUESTION_CONDITION_ACCESS_DENIED")
+    adventure: _selectFirst(
+      sql: "SELECT id FROM adventures WHERE id = $1::uuid FOR UPDATE"
+      params: [{ _expr: "response.query.target.adventureId" }]
+    ) @check(expr: "this != null", message: "QUESTION_CONDITION_ACCESS_DENIED")
+    access: _selectFirst(
+      sql: "SELECT owner_id AS \"ownerId\", lifecycle_status AS \"lifecycleStatus\" FROM adventures WHERE id = $1::uuid"
+      params: [{ _expr: "response.query.adventure.id" }]
+    )
+      @check(expr: "this.ownerId == auth.uid", message: "QUESTION_CONDITION_ACCESS_DENIED")
+      @check(expr: "this.lifecycleStatus == 'DRAFT' || this.lifecycleStatus == 'ACTIVE'", message: "QUESTION_CONDITION_INVALID_LIFECYCLE")
+    waypoint: _selectFirst(
+      sql: """
+      SELECT w.id FROM route_waypoints w JOIN routes r ON r.id = w.route_id
+      WHERE w.id = (SELECT route_waypoint_id FROM clues WHERE id = $1::uuid)
+        AND r.adventure_id = $2::uuid FOR UPDATE OF w
+      """
+      params: [$clueId, { _expr: "response.query.adventure.id" }]
+    ) @check(expr: "this != null", message: "QUESTION_CONDITION_ACCESS_DENIED")
+    clue: _selectFirst(
+      sql: "SELECT id FROM clues WHERE id = $1::uuid AND route_waypoint_id = $2::uuid FOR UPDATE"
+      params: [$clueId, { _expr: "response.query.waypoint.id" }]
+    ) @check(expr: "this != null", message: "QUESTION_CONDITION_ACCESS_DENIED")
+    validation: _selectFirst(
+      sql: "SELECT char_length(btrim($1::text)) > 0 AS \"validQuestion\", char_length(btrim($2::text)) > 0 AS \"validAnswer\""
+      params: [$question, $answer]
+    )
+      @check(expr: "this.validQuestion == true", message: "QUESTION_CONDITION_INVALID_QUESTION")
+      @check(expr: "this.validAnswer == true", message: "QUESTION_CONDITION_INVALID_ANSWER")
+  }
+  questionCondition: _executeReturningFirst(
+    sql: """
+    INSERT INTO clue_question_conditions
+      (id, clue_id, question, answer, response, hint, is_completed)
+    VALUES (gen_random_uuid(), $1::uuid, $2, $3, NULL, COALESCE($4::text, ''), false)
+    ON CONFLICT (clue_id) DO NOTHING
+    RETURNING id, clue_id AS "clueId", question, answer, response, hint,
+      is_completed AS "isCompleted"
+    """
+    params: [{ _expr: "response.query.clue.id" }, $question, $answer, $hint]
+  ) @check(expr: "this != null", message: "QUESTION_CONDITION_ALREADY_EXISTS")
+  clueReset: _execute(
+    sql: "UPDATE clues SET is_completed = false WHERE id = $1::uuid AND is_completed IS DISTINCT FROM false"
+    params: [{ _expr: "response.questionCondition.clueId" }]
+  ) @redact @check(expr: "this <= 1", message: "QUESTION_CONDITION_COMPLETION_FAILED")
+}
+
+mutation UpdateQuestionCondition(
+  $questionConditionId: UUID!
+  $question: String
+  $answer: String
+  $hint: String
+) @auth(level: USER) @transaction {
+  query @redact {
+    target: _selectFirst(
+      sql: """
+      SELECT r.adventure_id AS "adventureId"
+      FROM clue_question_conditions qc JOIN clues c ON c.id = qc.clue_id
+      JOIN route_waypoints w ON w.id = c.route_waypoint_id
+      JOIN routes r ON r.id = w.route_id WHERE qc.id = $1::uuid
+      """
+      params: [$questionConditionId]
+    ) @check(expr: "this != null", message: "QUESTION_CONDITION_ACCESS_DENIED")
+    adventure: _selectFirst(
+      sql: "SELECT id FROM adventures WHERE id = $1::uuid FOR UPDATE"
+      params: [{ _expr: "response.query.target.adventureId" }]
+    ) @check(expr: "this != null", message: "QUESTION_CONDITION_ACCESS_DENIED")
+    access: _selectFirst(
+      sql: "SELECT owner_id AS \"ownerId\", lifecycle_status AS \"lifecycleStatus\" FROM adventures WHERE id = $1::uuid"
+      params: [{ _expr: "response.query.adventure.id" }]
+    )
+      @check(expr: "this.ownerId == auth.uid", message: "QUESTION_CONDITION_ACCESS_DENIED")
+      @check(expr: "this.lifecycleStatus == 'DRAFT' || this.lifecycleStatus == 'ACTIVE'", message: "QUESTION_CONDITION_INVALID_LIFECYCLE")
+    waypoint: _selectFirst(
+      sql: """
+      SELECT w.id FROM route_waypoints w JOIN routes r ON r.id = w.route_id
+      WHERE w.id = (SELECT c.route_waypoint_id FROM clues c
+        JOIN clue_question_conditions qc ON qc.clue_id = c.id WHERE qc.id = $1::uuid)
+        AND r.adventure_id = $2::uuid FOR UPDATE OF w
+      """
+      params: [$questionConditionId, { _expr: "response.query.adventure.id" }]
+    ) @check(expr: "this != null", message: "QUESTION_CONDITION_ACCESS_DENIED")
+    clue: _selectFirst(
+      sql: "SELECT c.id FROM clues c WHERE c.id = (SELECT clue_id FROM clue_question_conditions WHERE id = $1::uuid) AND c.route_waypoint_id = $2::uuid FOR UPDATE OF c"
+      params: [$questionConditionId, { _expr: "response.query.waypoint.id" }]
+    ) @check(expr: "this != null", message: "QUESTION_CONDITION_ACCESS_DENIED")
+    condition: _selectFirst(
+      sql: "SELECT id, question, answer FROM clue_question_conditions WHERE id = $1::uuid AND clue_id = $2::uuid FOR UPDATE"
+      params: [$questionConditionId, { _expr: "response.query.clue.id" }]
+    ) @check(expr: "this != null", message: "QUESTION_CONDITION_ACCESS_DENIED")
+    validation: _selectFirst(
+      sql: """
+      SELECT (NOT $1::boolean OR ($2::text IS NOT NULL AND char_length(btrim($2::text)) > 0)) AS "validQuestion",
+             (NOT $3::boolean OR ($4::text IS NOT NULL AND char_length(btrim($4::text)) > 0)) AS "validAnswer",
+             (NOT $5::boolean OR $6::text IS NOT NULL) AS "validHint",
+             (($1::boolean AND $2::text IS DISTINCT FROM $7::text)
+               OR ($3::boolean AND $4::text IS DISTINCT FROM $8::text)) AS "contentChanged"
+      """
+      params: [{ _expr: "has(vars.question)" }, $question,
+        { _expr: "has(vars.answer)" }, $answer,
+        { _expr: "has(vars.hint)" }, $hint,
+        { _expr: "response.query.condition.question" },
+        { _expr: "response.query.condition.answer" }]
+    )
+      @check(expr: "has(vars.question) || has(vars.answer) || has(vars.hint)", message: "QUESTION_CONDITION_NO_FIELDS")
+      @check(expr: "this.validQuestion == true", message: "QUESTION_CONDITION_INVALID_QUESTION")
+      @check(expr: "this.validAnswer == true", message: "QUESTION_CONDITION_INVALID_ANSWER")
+      @check(expr: "this.validHint == true", message: "QUESTION_CONDITION_INVALID_HINT")
+  }
+  updated: _executeReturningFirst(
+    sql: """
+    UPDATE clue_question_conditions
+    SET question = CASE WHEN $3::boolean THEN $4::text ELSE question END,
+        answer = CASE WHEN $5::boolean THEN $6::text ELSE answer END,
+        hint = CASE WHEN $7::boolean THEN $8::text ELSE hint END,
+        response = CASE WHEN $9::boolean THEN NULL ELSE response END,
+        is_completed = CASE WHEN $9::boolean THEN false ELSE is_completed END
+    WHERE id = $1::uuid AND clue_id = $2::uuid
+    RETURNING id, clue_id AS "clueId", question, answer, response, hint,
+      is_completed AS "isCompleted"
+    """
+    params: [{ _expr: "response.query.condition.id" },
+      { _expr: "response.query.clue.id" },
+      { _expr: "has(vars.question)" }, $question,
+      { _expr: "has(vars.answer)" }, $answer,
+      { _expr: "has(vars.hint)" }, $hint,
+      { _expr: "response.query.validation.contentChanged" }]
+  ) @check(expr: "this != null", message: "QUESTION_CONDITION_UPDATE_FAILED")
+  clueReset: _execute(
+    sql: "UPDATE clues SET is_completed = false WHERE id = $1::uuid AND $2::boolean AND is_completed IS DISTINCT FROM false"
+    params: [{ _expr: "response.updated.clueId" },
+      { _expr: "response.query.validation.contentChanged" }]
+  ) @redact @check(expr: "this <= 1", message: "QUESTION_CONDITION_COMPLETION_FAILED")
+}
+
+mutation DeleteQuestionCondition($questionConditionId: UUID!)
+@auth(level: USER) @transaction {
+  query @redact {
+    target: _selectFirst(
+      sql: """
+      SELECT r.adventure_id AS "adventureId"
+      FROM clue_question_conditions qc JOIN clues c ON c.id = qc.clue_id
+      JOIN route_waypoints w ON w.id = c.route_waypoint_id
+      JOIN routes r ON r.id = w.route_id WHERE qc.id = $1::uuid
+      """
+      params: [$questionConditionId]
+    ) @check(expr: "this != null", message: "QUESTION_CONDITION_ACCESS_DENIED")
+    adventure: _selectFirst(
+      sql: "SELECT id FROM adventures WHERE id = $1::uuid FOR UPDATE"
+      params: [{ _expr: "response.query.target.adventureId" }]
+    ) @check(expr: "this != null", message: "QUESTION_CONDITION_ACCESS_DENIED")
+    access: _selectFirst(
+      sql: "SELECT owner_id AS \"ownerId\", lifecycle_status AS \"lifecycleStatus\" FROM adventures WHERE id = $1::uuid"
+      params: [{ _expr: "response.query.adventure.id" }]
+    )
+      @check(expr: "this.ownerId == auth.uid", message: "QUESTION_CONDITION_ACCESS_DENIED")
+      @check(expr: "this.lifecycleStatus == 'DRAFT' || this.lifecycleStatus == 'ACTIVE'", message: "QUESTION_CONDITION_INVALID_LIFECYCLE")
+    waypoint: _selectFirst(
+      sql: """
+      SELECT w.id FROM route_waypoints w JOIN routes r ON r.id = w.route_id
+      WHERE w.id = (SELECT c.route_waypoint_id FROM clues c
+        JOIN clue_question_conditions qc ON qc.clue_id = c.id WHERE qc.id = $1::uuid)
+        AND r.adventure_id = $2::uuid FOR UPDATE OF w
+      """
+      params: [$questionConditionId, { _expr: "response.query.adventure.id" }]
+    ) @check(expr: "this != null", message: "QUESTION_CONDITION_ACCESS_DENIED")
+    clue: _selectFirst(
+      sql: "SELECT c.id FROM clues c WHERE c.id = (SELECT clue_id FROM clue_question_conditions WHERE id = $1::uuid) AND c.route_waypoint_id = $2::uuid FOR UPDATE OF c"
+      params: [$questionConditionId, { _expr: "response.query.waypoint.id" }]
+    ) @check(expr: "this != null", message: "QUESTION_CONDITION_ACCESS_DENIED")
+    condition: _selectFirst(
+      sql: "SELECT id FROM clue_question_conditions WHERE id = $1::uuid AND clue_id = $2::uuid FOR UPDATE"
+      params: [$questionConditionId, { _expr: "response.query.clue.id" }]
+    ) @check(expr: "this != null", message: "QUESTION_CONDITION_ACCESS_DENIED")
+  }
+  deleted: _executeReturningFirst(
+    sql: "DELETE FROM clue_question_conditions WHERE id = $1::uuid AND clue_id = $2::uuid RETURNING id AS \"deletedId\", clue_id AS \"clueId\""
+    params: [{ _expr: "response.query.condition.id" },
+      { _expr: "response.query.clue.id" }]
+  ) @check(expr: "this != null", message: "QUESTION_CONDITION_DELETE_FAILED")
+  clueReset: _execute(
+    sql: "UPDATE clues SET is_completed = false WHERE id = $1::uuid AND is_completed IS DISTINCT FROM false"
+    params: [{ _expr: "response.deleted.clueId" }]
+  ) @redact @check(expr: "this <= 1", message: "QUESTION_CONDITION_COMPLETION_FAILED")
+}
+
+mutation CompleteQuestionCondition(
+  $questionConditionId: UUID!
+  $response: String!
+) @auth(level: USER) @transaction {
+  query @redact {
+    target: _selectFirst(
+      sql: """
+      SELECT r.adventure_id AS "adventureId"
+      FROM clue_question_conditions qc JOIN clues c ON c.id = qc.clue_id
+      JOIN route_waypoints w ON w.id = c.route_waypoint_id
+      JOIN routes r ON r.id = w.route_id WHERE qc.id = $1::uuid
+      """
+      params: [$questionConditionId]
+    ) @check(expr: "this != null", message: "QUESTION_CONDITION_ACCESS_DENIED")
+    adventure: _selectFirst(
+      sql: "SELECT id FROM adventures WHERE id = $1::uuid FOR UPDATE"
+      params: [{ _expr: "response.query.target.adventureId" }]
+    ) @check(expr: "this != null", message: "QUESTION_CONDITION_ACCESS_DENIED")
+    access: _selectFirst(
+      sql: "SELECT owner_id AS \"ownerId\", lifecycle_status AS \"lifecycleStatus\" FROM adventures WHERE id = $1::uuid"
+      params: [{ _expr: "response.query.adventure.id" }]
+    )
+      @check(expr: "this.ownerId == auth.uid", message: "QUESTION_CONDITION_ACCESS_DENIED")
+      @check(expr: "this.lifecycleStatus == 'ACTIVE'", message: "QUESTION_CONDITION_INVALID_LIFECYCLE")
+    waypoint: _selectFirst(
+      sql: """
+      SELECT w.id FROM route_waypoints w JOIN routes r ON r.id = w.route_id
+      WHERE w.id = (SELECT c.route_waypoint_id FROM clues c
+        JOIN clue_question_conditions qc ON qc.clue_id = c.id WHERE qc.id = $1::uuid)
+        AND r.adventure_id = $2::uuid FOR UPDATE OF w
+      """
+      params: [$questionConditionId, { _expr: "response.query.adventure.id" }]
+    ) @check(expr: "this != null", message: "QUESTION_CONDITION_ACCESS_DENIED")
+    clue: _selectFirst(
+      sql: "SELECT c.id FROM clues c WHERE c.id = (SELECT clue_id FROM clue_question_conditions WHERE id = $1::uuid) AND c.route_waypoint_id = $2::uuid FOR UPDATE OF c"
+      params: [$questionConditionId, { _expr: "response.query.waypoint.id" }]
+    ) @check(expr: "this != null", message: "QUESTION_CONDITION_ACCESS_DENIED")
+    condition: _selectFirst(
+      sql: "SELECT id FROM clue_question_conditions WHERE id = $1::uuid AND clue_id = $2::uuid FOR UPDATE"
+      params: [$questionConditionId, { _expr: "response.query.clue.id" }]
+    ) @check(expr: "this != null", message: "QUESTION_CONDITION_ACCESS_DENIED")
+    validation: _selectFirst(
+      sql: "SELECT char_length(btrim($1::text)) > 0 AS \"validResponse\""
+      params: [$response]
+    ) @check(expr: "this.validResponse == true", message: "QUESTION_CONDITION_INVALID_RESPONSE")
+  }
+  result: _executeReturningFirst(
+    sql: """
+    UPDATE clue_question_conditions
+    SET response = CASE WHEN is_completed THEN response ELSE $3::text END,
+        is_completed = true
+    WHERE id = $1::uuid AND clue_id = $2::uuid
+    RETURNING id AS "conditionId", clue_id AS "clueId", response,
+      is_completed AS "isCompleted"
+    """
+    params: [{ _expr: "response.query.condition.id" },
+      { _expr: "response.query.clue.id" }, $response]
+  ) @check(expr: "this != null", message: "QUESTION_CONDITION_COMPLETE_FAILED")
+}
+
+# Clone a published active Adventure and its content in one transaction.
+mutation CloneAdventure($sourceAdventureId: UUID!)
+@auth(level: USER)
+@transaction {
+  query @redact {
+    source: _selectFirst(
+      sql: """
+      SELECT a.id, a.owner_id AS "ownerId",
+        (SELECT COUNT(*)::int FROM routes r WHERE r.adventure_id = a.id) AS "routeCount",
+        (SELECT COUNT(*)::int FROM notes n WHERE n.adventure_id = a.id) AS "noteCount",
+        (SELECT COUNT(*)::int FROM route_waypoints w JOIN routes r ON r.id = w.route_id WHERE r.adventure_id = a.id) AS "waypointCount",
+        (SELECT COUNT(*)::int FROM point_legs p JOIN routes r ON r.id = p.route_id JOIN route_waypoints sw ON sw.id = p.starting_route_waypoint_id AND sw.route_id = r.id JOIN route_waypoints ew ON ew.id = p.ending_route_waypoint_id AND ew.route_id = r.id WHERE r.adventure_id = a.id) AS "pointLegCount",
+        (SELECT COUNT(*)::int FROM clues c JOIN route_waypoints w ON w.id = c.route_waypoint_id JOIN routes r ON r.id = w.route_id WHERE r.adventure_id = a.id) AS "clueCount",
+        (SELECT COUNT(*)::int FROM clue_location_conditions lc JOIN clues c ON c.id = lc.clue_id JOIN route_waypoints w ON w.id = c.route_waypoint_id JOIN routes r ON r.id = w.route_id WHERE r.adventure_id = a.id) AS "locationCount",
+        (SELECT COUNT(*)::int FROM clue_photo_conditions pc JOIN clues c ON c.id = pc.clue_id JOIN route_waypoints w ON w.id = c.route_waypoint_id JOIN routes r ON r.id = w.route_id WHERE r.adventure_id = a.id) AS "photoCount",
+        (SELECT COUNT(*)::int FROM clue_question_conditions qc JOIN clues c ON c.id = qc.clue_id JOIN route_waypoints w ON w.id = c.route_waypoint_id JOIN routes r ON r.id = w.route_id WHERE r.adventure_id = a.id) AS "questionCount",
+        NOT EXISTS (
+          SELECT 1 FROM point_legs p
+          JOIN routes r ON r.id = p.route_id
+          LEFT JOIN route_waypoints sw ON sw.id = p.starting_route_waypoint_id
+          LEFT JOIN route_waypoints ew ON ew.id = p.ending_route_waypoint_id
+          WHERE r.adventure_id = a.id
+            AND (sw.route_id IS DISTINCT FROM r.id
+              OR ew.route_id IS DISTINCT FROM r.id)
+        ) AS "validPointLegs"
+      FROM adventures a
+      WHERE a.id = $1::uuid AND a.visibility = 'PUBLIC'
+        AND a.lifecycle_status = 'ACTIVE'
+      FOR UPDATE OF a
+      """
+      params: [$sourceAdventureId]
+    ) @check(expr: "this != null", message: "CLONE_SOURCE_UNAVAILABLE")
+      @check(expr: "this.validPointLegs == true", message: "CLONE_SOURCE_INVALID")
+    profile: _selectFirst(
+      sql: "SELECT id FROM users WHERE id = $1"
+      params: [{ _expr: "auth.uid" }]
+    ) @check(expr: "this != null", message: "CLONE_USER_PROFILE_REQUIRED")
+  }
+
+  adventure: _executeReturningFirst(
+    sql: """
+    INSERT INTO adventures
+      (id, name, brief, intro, types, image, day_count, visibility,
+       owner_id, creator_id, source_adventure_id, progress_status,
+       lifecycle_status, created_at, updated_at)
+    SELECT gen_random_uuid(), a.name, a.brief, a.intro, a.types, NULL,
+      a.day_count, 'PRIVATE', $2, a.creator_id, a.id,
+      'NOT_STARTED', 'DRAFT', NOW(), NOW()
+    FROM adventures a
+    WHERE a.id = $1::uuid AND a.visibility = 'PUBLIC'
+      AND a.lifecycle_status = 'ACTIVE'
+    RETURNING id AS "adventureId", source_adventure_id AS "sourceAdventureId",
+      owner_id AS "ownerId", visibility,
+      lifecycle_status AS "lifecycleStatus",
+      progress_status AS "progressStatus"
+    """
+    params: [$sourceAdventureId, { _expr: "auth.uid" }]
+  ) @check(expr: "this != null", message: "CLONE_WRITE_FAILED")
+
+  routeCopies: _execute(
+    sql: """
+    INSERT INTO routes (id, adventure_id, name, brief, intro, day, sort_order, default_transport_type)
+    SELECT md5($2::uuid::text || ':route:' || r.id::text)::uuid, $2::uuid, r.name, r.brief, r.intro, r.day, r.sort_order, r.default_transport_type
+    FROM routes r
+    WHERE r.adventure_id = $1::uuid
+    """
+    params: [$sourceAdventureId, { _expr: "response.adventure.adventureId" }]
+  ) @redact @check(expr: "this == response.query.source.routeCount", message: "CLONE_VALIDATION_FAILED")
+
+  noteCopies: _execute(
+    sql: """
+    INSERT INTO notes (id, adventure_id, sort_order, icon, body)
+    SELECT md5($2::uuid::text || ':note:' || n.id::text)::uuid, $2::uuid, n.sort_order, n.icon, n.body
+    FROM notes n
+    WHERE n.adventure_id = $1::uuid
+    """
+    params: [$sourceAdventureId, { _expr: "response.adventure.adventureId" }]
+  ) @redact @check(expr: "this == response.query.source.noteCount", message: "CLONE_VALIDATION_FAILED")
+
+  waypointCopies: _execute(
+    sql: """
+    INSERT INTO route_waypoints (id, route_id, apple_place_id, display_name, icon, intro, start_time, end_time, check_in_radius, sort_order, is_checked, checked_at, check_in_operation_id)
+    SELECT md5($2::uuid::text || ':waypoint:' || w.id::text)::uuid, md5($2::uuid::text || ':route:' || r.id::text)::uuid, w.apple_place_id, w.display_name, w.icon, w.intro, w.start_time, w.end_time, w.check_in_radius, w.sort_order, FALSE, NULL, NULL
+    FROM route_waypoints w JOIN routes r ON r.id = w.route_id
+    WHERE r.adventure_id = $1::uuid
+    """
+    params: [$sourceAdventureId, { _expr: "response.adventure.adventureId" }]
+  ) @redact @check(expr: "this == response.query.source.waypointCount", message: "CLONE_VALIDATION_FAILED")
+
+  pointLegCopies: _execute(
+    sql: """
+    INSERT INTO point_legs (id, route_id, starting_route_waypoint_id, ending_route_waypoint_id, transport_type, sort_order, expected_travel_time, distance)
+    SELECT md5($2::uuid::text || ':point_leg:' || p.id::text)::uuid, md5($2::uuid::text || ':route:' || r.id::text)::uuid, md5($2::uuid::text || ':waypoint:' || sw.id::text)::uuid, md5($2::uuid::text || ':waypoint:' || ew.id::text)::uuid, p.transport_type, p.sort_order, p.expected_travel_time, p.distance
+    FROM point_legs p JOIN routes r ON r.id = p.route_id JOIN route_waypoints sw ON sw.id = p.starting_route_waypoint_id AND sw.route_id = r.id JOIN route_waypoints ew ON ew.id = p.ending_route_waypoint_id AND ew.route_id = r.id
+    WHERE r.adventure_id = $1::uuid
+    """
+    params: [$sourceAdventureId, { _expr: "response.adventure.adventureId" }]
+  ) @redact @check(expr: "this == response.query.source.pointLegCount", message: "CLONE_VALIDATION_FAILED")
+
+  clueCopies: _execute(
+    sql: """
+    INSERT INTO clues (id, route_waypoint_id, name, brief, detail, icon, is_completed, sort_order)
+    SELECT md5($2::uuid::text || ':clue:' || c.id::text)::uuid, md5($2::uuid::text || ':waypoint:' || w.id::text)::uuid, c.name, c.brief, c.detail, c.icon, FALSE, c.sort_order
+    FROM clues c JOIN route_waypoints w ON w.id = c.route_waypoint_id JOIN routes r ON r.id = w.route_id
+    WHERE r.adventure_id = $1::uuid
+    """
+    params: [$sourceAdventureId, { _expr: "response.adventure.adventureId" }]
+  ) @redact @check(expr: "this == response.query.source.clueCount", message: "CLONE_VALIDATION_FAILED")
+
+  locationConditionCopies: _execute(
+    sql: """
+    INSERT INTO clue_location_conditions (id, clue_id, latitude, longitude, radius, guide, is_completed)
+    SELECT md5($2::uuid::text || ':location_condition:' || lc.id::text)::uuid, md5($2::uuid::text || ':clue:' || c.id::text)::uuid, lc.latitude, lc.longitude, lc.radius, lc.guide, FALSE
+    FROM clue_location_conditions lc JOIN clues c ON c.id = lc.clue_id JOIN route_waypoints w ON w.id = c.route_waypoint_id JOIN routes r ON r.id = w.route_id
+    WHERE r.adventure_id = $1::uuid
+    """
+    params: [$sourceAdventureId, { _expr: "response.adventure.adventureId" }]
+  ) @redact @check(expr: "this == response.query.source.locationCount", message: "CLONE_VALIDATION_FAILED")
+
+  photoConditionCopies: _execute(
+    sql: """
+    INSERT INTO clue_photo_conditions (id, clue_id, name, is_completed, reference_image_path, threshold)
+    SELECT md5($2::uuid::text || ':photo_condition:' || pc.id::text)::uuid, md5($2::uuid::text || ':clue:' || c.id::text)::uuid, pc.name, FALSE, pc.reference_image_path, pc.threshold
+    FROM clue_photo_conditions pc JOIN clues c ON c.id = pc.clue_id JOIN route_waypoints w ON w.id = c.route_waypoint_id JOIN routes r ON r.id = w.route_id
+    WHERE r.adventure_id = $1::uuid
+    """
+    params: [$sourceAdventureId, { _expr: "response.adventure.adventureId" }]
+  ) @redact @check(expr: "this == response.query.source.photoCount", message: "CLONE_VALIDATION_FAILED")
+
+  questionConditionCopies: _execute(
+    sql: """
+    INSERT INTO clue_question_conditions (id, clue_id, question, answer, response, hint, is_completed)
+    SELECT md5($2::uuid::text || ':question_condition:' || qc.id::text)::uuid, md5($2::uuid::text || ':clue:' || c.id::text)::uuid, qc.question, qc.answer, NULL, qc.hint, FALSE
+    FROM clue_question_conditions qc JOIN clues c ON c.id = qc.clue_id JOIN route_waypoints w ON w.id = c.route_waypoint_id JOIN routes r ON r.id = w.route_id
+    WHERE r.adventure_id = $1::uuid
+    """
+    params: [$sourceAdventureId, { _expr: "response.adventure.adventureId" }]
+  ) @redact @check(expr: "this == response.query.source.questionCount", message: "CLONE_VALIDATION_FAILED")
 }

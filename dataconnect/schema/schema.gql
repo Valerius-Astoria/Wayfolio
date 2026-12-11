@@ -1,52 +1,275 @@
-# Example schema for simple movie review app
+# Wayfolio schema. Physical table and column names follow the DrawSQL design.
 
-# User table is keyed by Firebase Auth UID.
-type User @table {
-  # `@default(expr: "auth.uid")` sets it to Firebase Auth UID during insert and upsert.
-  id: String! @default(expr: "auth.uid")
-  username: String! @col(dataType: "varchar(50)")
-  # The `user: User!` field in the Review table generates the following one-to-many query field.
-  #  reviews_on_user: [Review!]!
-  # The `Review` join table the following many-to-many query field.
-  #  movies_via_Review: [Movie!]!
+enum AdventureType {
+  HIKING
+  CITY_WALK
+  FESTIVAL
+  PILGRIMAGE
 }
 
-# Movie is keyed by a randomly generated UUID.
-type Movie @table {
-  # If you do not pass a 'key' to `@table`, Data Connect automatically adds the following 'id' column.
-  # Feel free to uncomment and customize it.
-  #  id: UUID! @default(expr: "uuidV4()")
-  title: String!
-  imageUrl: String!
-  genre: String
+enum AdventureVisibility {
+  PRIVATE
+  PUBLIC
 }
 
-# MovieMetadata is a metadata attached to a Movie.
-# Movie <-> MovieMetadata is a one-to-one relationship
-type MovieMetadata @table {
-  # @unique ensures each Movie can only one MovieMetadata.
-  movie: Movie! @unique
-  # The movie field adds the following foreign key field. Feel free to uncomment and customize it.
-  #  movieId: UUID!
-  rating: Float
-  releaseYear: Int
-  description: String
+enum ProgressStatus {
+  NOT_STARTED
+  IN_PROGRESS
+  COMPLETED
 }
 
-# Reviews is a join table between User and Movie.
-# It has a composite primary keys `userUid` and `movieId`.
-# A user can leave reviews for many movies. A movie can have reviews from many users.
-# User  <-> Review is a one-to-many relationship
-# Movie <-> Review is a one-to-many relationship
-# Movie <-> User is a many-to-many relationship
-type Review @table(name: "Reviews", key: ["movie", "user"]) {
-  user: User!
-  # The user field adds the following foreign key field. Feel free to uncomment and customize it.
-  #  userUid: String!
-  movie: Movie!
-  # The movie field adds the following foreign key field. Feel free to uncomment and customize it.
-  #  movieId: UUID!
-  rating: Int
-  reviewText: String
-  reviewDate: Date! @default(expr: "request.time")
+enum AdventureLifecycleStatus {
+  DRAFT
+  ACTIVE
+  ARCHIVED
+}
+
+enum TransportType {
+  WALKING
+  CYCLING
+  AUTOMOBILE
+  TRANSIT
+}
+
+# Account cancellation must delete the user's owned adventures, anonymize this
+# row while retaining its UID, then delete the Firebase Auth account. Never
+# hard-delete a User referenced by Adventure.creatorId: that required relation
+# would also cascade to other users' cloned adventures.
+type User @table(name: "users", key: "id") {
+  id: String! @col(dataType: "varchar(128)")
+  username: String!
+    @col(dataType: "varchar(50)")
+    @unique(indexName: "users_username_unique")
+  nickname: String! @col(dataType: "varchar(50)")
+  avatarUrl: String @col(name: "avatar_url")
+  motto: String
+  intro: String
+  createdAt: Timestamp! @col(name: "created_at") @default(sql: "now()")
+}
+
+type Adventure @table(name: "adventures", key: "id") {
+  id: UUID! @default(expr: "uuidV4()")
+  name: String! @col(dataType: "varchar(50)")
+  brief: String @col(dataType: "varchar(200)")
+  intro: String @col(dataType: "varchar(2000)")
+  types: [AdventureType!]!
+  image: String
+  dayCount: Int! @col(name: "day_count")
+  visibility: AdventureVisibility! @default(value: PRIVATE)
+  owner: User!
+    @ref(fields: "ownerId", constraintName: "adventures_owner_id_foreign")
+  ownerId: String!
+    @col(name: "owner_id", dataType: "varchar(128)")
+    @index(name: "adventures_owner_id_index")
+  # Optional self-reference: deleting an original leaves clones in place.
+  sourceAdventure: Adventure
+    @ref(
+      fields: "sourceAdventureId"
+      constraintName: "adventures_source_adventure_id_foreign"
+    )
+  sourceAdventureId: UUID
+    @col(name: "source_adventure_id")
+    @index(name: "adventures_source_adventure_id_index")
+  createdAt: Timestamp! @col(name: "created_at") @default(sql: "now()")
+  # The SQL default applies only on insert; mutations must refresh this value.
+  updatedAt: Timestamp! @col(name: "updated_at") @default(sql: "now()")
+  creator: User!
+    @ref(fields: "creatorId", constraintName: "adventures_creator_id_foreign")
+  creatorId: String! @col(name: "creator_id", dataType: "varchar(128)")
+  progressStatus: ProgressStatus! @col(name: "progress_status")
+  lifecycleStatus: AdventureLifecycleStatus!
+    @col(name: "lifecycle_status")
+    @default(value: DRAFT)
+}
+
+type Route
+  @table(name: "routes", key: "id")
+  @unique(
+    fields: ["adventureId", "day", "sortOrder"]
+    indexName: "routes_adventure_id_day_sort_order_unique"
+  ) {
+  id: UUID! @default(expr: "uuidV4()")
+  name: String! @col(dataType: "varchar(50)")
+  brief: String @col(dataType: "varchar(200)")
+  intro: String @col(dataType: "varchar(2000)")
+  day: Int!
+  sortOrder: Int! @col(name: "sort_order")
+  defaultTransportType: TransportType! @col(name: "default_transport_type")
+  adventure: Adventure!
+    @ref(fields: "adventureId", constraintName: "routes_adventure_id_foreign")
+  adventureId: UUID!
+    @col(name: "adventure_id")
+    @index(name: "routes_adventure_id_index")
+}
+
+type Note
+  @table(name: "notes", key: "id")
+  @unique(
+    fields: ["adventureId", "sortOrder"]
+    indexName: "notes_adventure_id_sort_order_unique"
+  ) {
+  id: UUID!
+  adventure: Adventure!
+    @ref(fields: "adventureId", constraintName: "notes_adventure_id_foreign")
+  adventureId: UUID!
+    @col(name: "adventure_id")
+    @index(name: "notes_adventure_id_index")
+  sortOrder: Int! @col(name: "sort_order")
+  icon: String!
+  body: String! @col(dataType: "varchar(200)")
+}
+
+type RouteWaypoint
+  @table(name: "route_waypoints", key: "id")
+  @unique(
+    fields: ["routeId", "applePlaceId"]
+    indexName: "route_waypoints_route_id_apple_place_id_unique"
+  )
+  @unique(
+    fields: ["routeId", "sortOrder"]
+    indexName: "route_waypoints_route_id_sort_order_unique"
+  )
+  @unique(
+    fields: ["checkInOperationId"]
+    indexName: "route_waypoints_check_in_operation_id_unique"
+  ) {
+  id: UUID!
+
+  route: Route!
+    @ref(fields: "routeId", constraintName: "route_waypoints_route_id_foreign")
+  routeId: UUID! @col(name: "route_id")
+
+  applePlaceId: String! @col(name: "apple_place_id")
+  displayName: String @col(name: "display_name")
+  icon: String!
+  intro: String
+
+  # Data Connect has no TIME scalar. Connector operations must validate HH:mm.
+  startTime: String @col(name: "start_time", dataType: "varchar(5)")
+  endTime: String @col(name: "end_time", dataType: "varchar(5)")
+
+  # 默认签到半径 100 米，允许用户单独调整
+  checkInRadius: Float!
+    @default(value: 100.0)
+    @col(name: "check_in_radius", dataType: "float8")
+
+  sortOrder: Int! @col(name: "sort_order")
+
+  # 签到状态
+  isChecked: Boolean! @col(name: "is_checked")
+
+  # 签到成功时间，未签到时为 NULL
+  checkedAt: Timestamp @col(name: "checked_at")
+
+  # 成功签到使用的 Operation ID
+  checkInOperationId: UUID @col(name: "check_in_operation_id")
+}
+
+type PointLeg
+  @table(name: "point_legs", key: "id")
+  @unique(
+    fields: ["routeId", "sortOrder"]
+    indexName: "point_legs_route_id_sort_order_unique"
+  ) {
+  id: UUID!
+  route: Route!
+    @ref(fields: "routeId", constraintName: "point_legs_route_id_foreign")
+  routeId: UUID!
+    @col(name: "route_id")
+    @index(name: "point_legs_route_id_index")
+  startingRouteWaypoint: RouteWaypoint!
+    @ref(
+      fields: "startingRouteWaypointId"
+      constraintName: "point_legs_starting_route_waypoint_id_foreign"
+    )
+    @unique(indexName: "point_legs_starting_route_waypoint_id_unique")
+  startingRouteWaypointId: UUID!
+    @col(name: "starting_route_waypoint_id")
+    @index(name: "point_legs_starting_route_waypoint_id_index")
+  endingRouteWaypoint: RouteWaypoint!
+    @ref(
+      fields: "endingRouteWaypointId"
+      constraintName: "point_legs_ending_route_waypoint_id_foreign"
+    )
+    @unique(indexName: "point_legs_ending_route_waypoint_id_unique")
+  endingRouteWaypointId: UUID!
+    @col(name: "ending_route_waypoint_id")
+    @index(name: "point_legs_ending_route_waypoint_id_index")
+  transportType: TransportType! @col(name: "transport_type")
+  sortOrder: Int! @col(name: "sort_order")
+  expectedTravelTime: Int @col(name: "expected_travel_time")
+  distance: Int
+}
+
+type Clue
+  @table(name: "clues", key: "id")
+  @unique(
+    fields: ["routeWaypointId", "sortOrder"]
+    indexName: "clues_route_waypoint_id_sort_order_unique"
+  ) {
+  id: UUID!
+  name: String!
+  brief: String
+  detail: String!
+  icon: String!
+  isCompleted: Boolean! @col(name: "is_completed")
+  sortOrder: Int! @col(name: "sort_order")
+  routeWaypoint: RouteWaypoint!
+    @ref(
+      fields: "routeWaypointId"
+      constraintName: "clues_route_waypoint_id_foreign"
+    )
+  routeWaypointId: UUID!
+    @col(name: "route_waypoint_id")
+    @index(name: "clues_route_waypoint_id_index")
+}
+
+type ClueLocationCondition @table(name: "clue_location_conditions", key: "id") {
+  clue: Clue!
+    @ref(
+      fields: "clueId"
+      constraintName: "clue_location_conditions_clue_id_foreign"
+    )
+  clueId: UUID!
+    @col(name: "clue_id")
+    @unique(indexName: "clue_location_conditions_clue_id_unique")
+  latitude: Float! @col(dataType: "float8")
+  longitude: Float! @col(dataType: "float8")
+  radius: Float! @col(dataType: "float8")
+  guide: String! @default(value: "Move to the right position")
+  isCompleted: Boolean! @col(name: "is_completed")
+  id: UUID!
+}
+
+type ClueQuestionCondition @table(name: "clue_question_conditions", key: "id") {
+  clue: Clue!
+    @ref(
+      fields: "clueId"
+      constraintName: "clue_question_conditions_clue_id_foreign"
+    )
+  clueId: UUID!
+    @col(name: "clue_id")
+    @unique(indexName: "clue_question_conditions_clue_id_unique")
+  question: String!
+  answer: String!
+  response: String
+  hint: String!
+  isCompleted: Boolean! @col(name: "is_completed")
+  id: UUID!
+}
+
+type CluePhotoCondition @table(name: "clue_photo_conditions", key: "id") {
+  clue: Clue!
+    @ref(
+      fields: "clueId"
+      constraintName: "clue_photo_conditions_clue_id_foreign"
+    )
+  clueId: UUID!
+    @col(name: "clue_id")
+    @unique(indexName: "clue_photo_conditions_clue_id_unique")
+  name: String!
+  isCompleted: Boolean! @col(name: "is_completed")
+  referenceImagePath: String! @col(name: "reference_image_path")
+  threshold: Float! @default(value: 0.5) @col(dataType: "float8")
+  id: UUID!
 }

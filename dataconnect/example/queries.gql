@@ -1,78 +1,724 @@
-# Example queries for a simple movie app.
-
-# @auth() directives control who can call each operation.
-# Anyone should be able to list all movies, so the auth level is set to PUBLIC
-query ListMovies @auth(level: PUBLIC, insecureReason: "Anyone can list all movies.") {
-  movies {
-    id
-    title
-    imageUrl
-    genre
-  }
-}
-
-# List all users, only admins should be able to list all users, so we use NO_ACCESS
-query ListUsers @auth(level: NO_ACCESS) {
-  users {
-    id
-    username
-  }
-}
-
-# Logged in users can list all their reviews and movie titles associated with the review
-# Since the query uses the uid of the current authenticated user, we set auth level to USER
-query ListUserReviews @auth(level: USER) {
+# 查询当前登录用户的完整个人资料
+query GetMyProfile @auth(level: USER) {
   user(key: { id_expr: "auth.uid" }) {
     id
     username
-    # <field>_on_<foreign_key_field> makes it easy to grab info from another table
-    # Here, we use it to grab all the reviews written by the user.
-    reviews: reviews_on_user {
-      rating
-      reviewDate
-      reviewText
-      movie {
-        id
-        title
-      }
-    }
+    nickname
+    avatarUrl
+    motto
+    intro
+    createdAt
   }
 }
 
-# Get movie by id
-query GetMovieById($id: UUID!) @auth(level: PUBLIC, insecureReason: "Anyone can get a movie by id.") {
-  movie(id: $id) {
-    id
-    title
-    imageUrl
-    genre
-    metadata: movieMetadata_on_movie {
-      rating
-      releaseYear
-      description
-    }
-    reviews: reviews_on_movie {
-      reviewText
-      reviewDate
-      rating
-      user {
-        id
-        username
-      }
-    }
+# 查询指定用户的公开个人资料
+query GetPublicUserProfile($userId: String!) @auth(level: PUBLIC) {
+  user(key: { id: $userId }) {
+    username
+    nickname
+    avatarUrl
+    motto
+    intro
   }
 }
 
-# Search for movies, actors, and reviews
-query SearchMovie($titleInput: String, $genre: String) @auth(level: PUBLIC, insecureReason: "Anyone can search for movies.") {
-  movies(
-    where: {
-      _and: [{ genre: { eq: $genre } }, { title: { contains: $titleInput } }]
-    }
+# 当前用户的 Adventure 卡片列表和未分页总数。
+query GetMyAdventures($limit: Int = 20, $offset: Int = 0) @auth(level: USER) {
+  validation: _selectFirst(
+    sql: "SELECT $1::int BETWEEN 1 AND 50 AND $2::int >= 0 AS valid"
+    params: [$limit, $offset]
+  ) @redact @check(expr: "this.valid == true", message: "invalid pagination")
+
+  adventures(
+    where: { ownerId: { eq_expr: "auth.uid" } }
+    orderBy: [{ createdAt: DESC }, { id: DESC }]
+    limit: $limit
+    offset: $offset
   ) {
     id
-    title
-    genre
-    imageUrl
+    name
+    brief
+    types
+    image
+    dayCount
+    visibility
+    progressStatus
+    lifecycleStatus
+    createdAt
+    updatedAt
+  }
+
+  total: adventures(where: { ownerId: { eq_expr: "auth.uid" } }) {
+    _count
+  }
+}
+
+# 匿名可浏览的公开 Adventure 卡片和未分页总数。
+query BrowsePublicAdventures($limit: Int = 20, $offset: Int = 0)
+@auth(
+  level: PUBLIC
+  insecureReason: "Only PUBLIC Adventure card fields are returned"
+) {
+  validation: _selectFirst(
+    sql: "SELECT $1::int BETWEEN 1 AND 50 AND $2::int >= 0 AS valid"
+    params: [$limit, $offset]
+  ) @redact @check(expr: "this.valid == true", message: "invalid pagination")
+
+  adventures(
+    where: { visibility: { eq: PUBLIC } }
+    orderBy: [{ createdAt: DESC }, { id: DESC }]
+    limit: $limit
+    offset: $offset
+  ) {
+    id
+    name
+    brief
+    types
+    image
+    dayCount
+    createdAt
+  }
+
+  total: adventures(where: { visibility: { eq: PUBLIC } }) {
+    _count
+  }
+}
+
+# 查询当前用户拥有的 Adventure 总览。
+# 包含 Adventure 基本信息、Route 卡片、Notes 和 Route 统计。
+query GetMyAdventureOverview($id: UUID!) @auth(level: USER) {
+  # 1. Adventure 基本信息及关联数据
+  adventure: adventure(
+    first: { where: { id: { eq: $id }, ownerId: { eq_expr: "auth.uid" } } }
+  ) @check(expr: "this != null", message: "ADVENTURE_ACCESS_DENIED") {
+    id
+    name
+    brief
+    intro
+    types
+    image
+    dayCount
+    visibility
+    ownerId
+    creatorId
+    sourceAdventureId
+    createdAt
+    updatedAt
+    progressStatus
+    lifecycleStatus
+
+    # Route 卡片基本信息
+    routes: routes_on_adventure(
+      orderBy: [{ day: ASC }, { sortOrder: ASC }, { id: ASC }]
+      limit: 10
+    ) {
+      id
+      name
+      brief
+      intro
+      day
+      sortOrder
+      defaultTransportType
+    }
+
+    # Notes
+    notes: notes_on_adventure(
+      orderBy: [{ sortOrder: ASC }, { id: ASC }]
+      limit: 10
+    ) {
+      id
+      adventureId
+      sortOrder
+      icon
+      body
+    }
+  }
+
+  # 2. 一次性查询当前 Adventure 下所有 Route 的统计数据
+  routeStats: _select(
+    sql: """
+    WITH route_scope AS (
+      SELECT r.id
+      FROM routes r
+      JOIN adventures a
+        ON a.id = r.adventure_id
+      WHERE r.adventure_id = $1::uuid
+        AND a.owner_id = $2
+    ),
+
+    waypoint_stats AS (
+      SELECT
+        w.route_id,
+        COUNT(*) AS waypoint_count,
+        COUNT(*) FILTER (
+          WHERE w.is_checked = TRUE
+        ) AS checked_waypoint_count
+      FROM route_waypoints w
+      JOIN route_scope rs
+        ON rs.id = w.route_id
+      GROUP BY w.route_id
+    ),
+
+    ranked_waypoints AS (
+      SELECT
+        w.route_id,
+        w.start_time,
+        w.end_time,
+
+        ROW_NUMBER() OVER (
+          PARTITION BY w.route_id
+          ORDER BY w.sort_order ASC, w.id ASC
+        ) AS first_rank,
+
+        ROW_NUMBER() OVER (
+          PARTITION BY w.route_id
+          ORDER BY w.sort_order DESC, w.id DESC
+        ) AS last_rank
+
+      FROM route_waypoints w
+      JOIN route_scope rs
+        ON rs.id = w.route_id
+    )
+
+    SELECT
+      r.id AS "routeId",
+
+      COALESCE(
+        ws.waypoint_count, 0
+      ) AS "waypointCount",
+
+      COALESCE(
+        ws.checked_waypoint_count, 0
+      ) AS "checkedWaypointCount",
+
+      MAX(rw.start_time) FILTER (
+        WHERE rw.first_rank = 1
+      ) AS "startTime",
+
+      MAX(rw.end_time) FILTER (
+        WHERE rw.last_rank = 1
+      ) AS "endTime"
+
+    FROM route_scope rs
+
+    JOIN routes r
+      ON r.id = rs.id
+
+    LEFT JOIN waypoint_stats ws
+      ON ws.route_id = r.id
+
+    LEFT JOIN ranked_waypoints rw
+      ON rw.route_id = r.id
+
+    GROUP BY
+      r.id,
+      ws.waypoint_count,
+      ws.checked_waypoint_count
+
+    ORDER BY r.day ASC, r.sort_order ASC
+    """
+    params: [$id, { _expr: "auth.uid" }]
+  )
+}
+
+# 查询当前用户拥有的 Route 详情
+query GetMyRouteDetail($routeId: UUID!) @auth(level: USER) {
+  # 1. Route 基本信息
+  route: route(first: { where: { id: { eq: $routeId } } })
+    @check(
+      expr: "this != null && this.adventure.ownerId == auth.uid"
+      message: "ROUTE_ACCESS_DENIED"
+    ) {
+    id
+    name
+    brief
+    intro
+    day
+    sortOrder
+    defaultTransportType
+
+    # 2. 所属 Adventure
+    adventure {
+      id
+      name
+      ownerId
+    }
+
+    # 3. Route 下的所有 Waypoints
+    waypoints: routeWaypoints_on_route(
+      orderBy: [{ sortOrder: ASC }, { id: ASC }]
+      limit: 20
+    ) {
+      id
+      routeId
+      applePlaceId
+      displayName
+      icon
+      intro
+      startTime
+      endTime
+      checkInRadius
+      sortOrder
+      isChecked
+      checkedAt
+      checkInOperationId
+    }
+
+    # 4. 地点之间的交通路段
+    pointLegs: pointLegs_on_route(
+      orderBy: [{ sortOrder: ASC }, { id: ASC }]
+      limit: 19
+    ) {
+      id
+      routeId
+      startingRouteWaypointId
+      endingRouteWaypointId
+      transportType
+      sortOrder
+      expectedTravelTime
+      distance
+    }
+  }
+
+  # 5. Route 统计数据
+  routeStats: _select(
+    sql: """
+    SELECT
+      r.id AS "routeId",
+
+      COUNT(w.id) AS "waypointCount",
+
+      COUNT(w.id) FILTER (
+        WHERE w.is_checked = TRUE
+      ) AS "checkedWaypointCount"
+
+    FROM routes r
+
+    JOIN adventures a
+      ON a.id = r.adventure_id
+
+    LEFT JOIN route_waypoints w
+      ON w.route_id = r.id
+
+    WHERE r.id = $1::uuid
+      AND a.owner_id = $2
+
+    GROUP BY r.id
+    """
+    params: [$routeId, { _expr: "auth.uid" }]
+  )
+  waypointClueStats: _select(
+    sql: """
+    SELECT w.id AS "waypointId",
+      COUNT(c.id) AS "totalClueCount",
+      COUNT(c.id) FILTER (
+        WHERE lc.clue_id IS NOT NULL OR pc.clue_id IS NOT NULL OR qc.clue_id IS NOT NULL
+      ) AS "trackableClueCount",
+      COUNT(c.id) FILTER (
+        WHERE c.is_completed = TRUE
+          AND (lc.clue_id IS NOT NULL OR pc.clue_id IS NOT NULL OR qc.clue_id IS NOT NULL)
+      ) AS "completedClueCount"
+    FROM routes r
+    JOIN adventures a ON a.id = r.adventure_id
+    JOIN route_waypoints w ON w.route_id = r.id
+    LEFT JOIN clues c ON c.route_waypoint_id = w.id
+    LEFT JOIN clue_location_conditions lc ON lc.clue_id = c.id
+    LEFT JOIN clue_photo_conditions pc ON pc.clue_id = c.id
+    LEFT JOIN clue_question_conditions qc ON qc.clue_id = c.id
+    WHERE r.id = $1::uuid AND a.owner_id = $2
+    GROUP BY w.id, w.sort_order
+    ORDER BY w.sort_order, w.id
+    """
+    params: [$routeId, { _expr: "auth.uid" }]
+  )
+}
+
+# 查询当前用户拥有的 Waypoint 详情
+
+# 查询当前用户拥有的 Waypoint 详情
+query GetMyWaypointDetail($waypointId: UUID!) @auth(level: USER) {
+  # 1. Waypoint 基本信息
+  waypoint: routeWaypoint(first: { where: { id: { eq: $waypointId } } })
+    @check(
+      expr: "this != null && this.route.adventure.ownerId == auth.uid"
+      message: "WAYPOINT_ACCESS_DENIED"
+    ) {
+    id
+    routeId
+    applePlaceId
+    displayName
+    icon
+    intro
+
+    # 2. 时间安排
+    startTime
+    endTime
+
+    # 3. 签到配置
+    checkInRadius
+    sortOrder
+
+    # 4. 签到状态
+    isChecked
+    checkedAt
+    checkInOperationId
+
+    # 5. 所属 Route 和 Adventure
+    route {
+      id
+      name
+      day
+
+      adventure {
+        id
+        name
+        ownerId
+      }
+    }
+
+    # 6. 当前地点下的 Clue 卡片
+    clues: clues_on_routeWaypoint(
+      orderBy: [{ sortOrder: ASC }, { id: ASC }]
+      limit: 5
+    ) {
+      id
+      name
+      brief
+      icon
+      sortOrder
+      isCompleted
+    }
+  }
+}
+
+# 查询当前用户拥有的 Clue 详情
+
+# 查询当前用户拥有的 Clue 详情
+query GetMyClueDetail($clueId: UUID!) @auth(level: USER) {
+  # 1. Clue 基本信息
+  clue: clue(first: { where: { id: { eq: $clueId } } })
+    @check(
+      expr: "this != null && this.routeWaypoint.route.adventure.ownerId == auth.uid"
+      message: "CLUE_ACCESS_DENIED"
+    ) {
+    id
+    name
+    brief
+    detail
+    icon
+    sortOrder
+    isCompleted
+
+    # 2. 所属 Waypoint
+    routeWaypoint {
+      id
+      displayName
+      applePlaceId
+
+      # 所属 Route
+      route {
+        id
+        name
+        day
+
+        # 所属 Adventure
+        adventure {
+          id
+          name
+          ownerId
+        }
+      }
+    }
+
+    # 3. LocationCondition
+    locationConditions: clueLocationCondition_on_clue {
+      id
+      clueId
+      latitude
+      longitude
+      radius
+      guide
+      isCompleted
+    }
+
+    # 4. PhotoCondition
+    photoConditions: cluePhotoCondition_on_clue {
+      id
+      clueId
+      name
+      referenceImagePath
+      threshold
+      isCompleted
+    }
+
+    # 5. QuestionCondition
+    questionConditions: clueQuestionCondition_on_clue {
+      id
+      clueId
+      question
+      answer
+      response
+      hint
+      isCompleted
+    }
+  }
+}
+
+# Public overview: the visibility check is applied before returning any data.
+query GetPublicAdventureOverview($id: UUID!)
+@auth(
+  level: PUBLIC
+  insecureReason: "Only published Adventure content is returned"
+) {
+  adventure: adventure(
+    first: { where: { id: { eq: $id }, visibility: { eq: PUBLIC } } }
+  ) @check(expr: "this != null", message: "PUBLIC_ADVENTURE_NOT_FOUND") {
+    id
+    ownerId
+    creatorId
+    name
+    brief
+    intro
+    types
+    image
+    dayCount
+    createdAt
+    creator {
+      username
+      nickname
+      avatarUrl
+      motto
+      intro
+    }
+    publicRoutes: routes_on_adventure(
+      orderBy: [{ day: ASC }, { sortOrder: ASC }, { id: ASC }]
+      limit: 10
+    ) {
+      id
+      name
+      brief
+      intro
+      day
+      sortOrder
+      defaultTransportType
+    }
+    publicNotes: notes_on_adventure(
+      orderBy: [{ sortOrder: ASC }, { id: ASC }]
+      limit: 10
+    ) {
+      id
+      adventureId
+      sortOrder
+      icon
+      body
+    }
+  }
+  routeStats: _select(
+    sql: """
+    WITH ranked AS (
+      SELECT w.route_id, w.start_time, w.end_time,
+        ROW_NUMBER() OVER (PARTITION BY w.route_id ORDER BY w.sort_order, w.id) AS first_rank,
+        ROW_NUMBER() OVER (PARTITION BY w.route_id ORDER BY w.sort_order DESC, w.id DESC) AS last_rank
+      FROM route_waypoints w
+      JOIN routes r ON r.id = w.route_id
+      JOIN adventures a ON a.id = r.adventure_id
+      WHERE a.id = $1::uuid AND a.visibility = 'PUBLIC'
+    )
+    SELECT r.id AS "routeId", COUNT(w.route_id) AS "waypointCount",
+      MAX(w.start_time) FILTER (WHERE w.first_rank = 1) AS "startTime",
+      MAX(w.end_time) FILTER (WHERE w.last_rank = 1) AS "endTime"
+    FROM routes r JOIN adventures a ON a.id = r.adventure_id
+    LEFT JOIN ranked w ON w.route_id = r.id
+    WHERE a.id = $1::uuid AND a.visibility = 'PUBLIC'
+    GROUP BY r.id, r.day, r.sort_order
+    ORDER BY r.day, r.sort_order, r.id
+    """
+    params: [$id]
+  )
+}
+
+query GetPublicRouteDetail($routeId: UUID!)
+@auth(
+  level: PUBLIC
+  insecureReason: "Route is returned only under a published Adventure"
+) {
+  publicAccess: _selectFirst(
+    sql: "SELECT r.id FROM routes r JOIN adventures a ON a.id = r.adventure_id WHERE r.id = $1::uuid AND a.visibility = 'PUBLIC'"
+    params: [$routeId]
+  ) @redact @check(expr: "this != null", message: "PUBLIC_ROUTE_NOT_FOUND")
+  route: route(first: { where: { id: { eq: $routeId } } })
+    @check(expr: "this != null && this.adventure.visibility == 'PUBLIC'", message: "PUBLIC_ROUTE_NOT_FOUND") {
+    id
+    name
+    brief
+    intro
+    day
+    sortOrder
+    defaultTransportType
+    adventure {
+      id
+      name
+      visibility
+    }
+    publicWaypoints: routeWaypoints_on_route(
+      orderBy: [{ sortOrder: ASC }, { id: ASC }]
+      limit: 20
+    ) {
+      id
+      routeId
+      applePlaceId
+      displayName
+      icon
+      intro
+      startTime
+      endTime
+      checkInRadius
+      sortOrder
+    }
+    publicPointLegs: pointLegs_on_route(
+      orderBy: [{ sortOrder: ASC }, { id: ASC }]
+      limit: 19
+    ) {
+      id
+      routeId
+      startingRouteWaypointId
+      endingRouteWaypointId
+      transportType
+      sortOrder
+      expectedTravelTime
+      distance
+    }
+  }
+  waypointClueStats: _select(
+    sql: """
+    SELECT w.id AS "waypointId", COUNT(c.id) AS "totalClueCount",
+      COUNT(c.id) FILTER (WHERE lc.clue_id IS NOT NULL OR pc.clue_id IS NOT NULL OR qc.clue_id IS NOT NULL) AS "trackableClueCount"
+    FROM routes r JOIN adventures a ON a.id = r.adventure_id
+    JOIN route_waypoints w ON w.route_id = r.id
+    LEFT JOIN clues c ON c.route_waypoint_id = w.id
+    LEFT JOIN clue_location_conditions lc ON lc.clue_id = c.id
+    LEFT JOIN clue_photo_conditions pc ON pc.clue_id = c.id
+    LEFT JOIN clue_question_conditions qc ON qc.clue_id = c.id
+    WHERE r.id = $1::uuid AND a.visibility = 'PUBLIC'
+    GROUP BY w.id, w.sort_order
+    ORDER BY w.sort_order, w.id
+    """
+    params: [$routeId]
+  )
+}
+
+query GetPublicWaypointDetail($waypointId: UUID!)
+@auth(
+  level: PUBLIC
+  insecureReason: "Waypoint is returned only under a published Adventure"
+) {
+  publicAccess: _selectFirst(
+    sql: "SELECT w.id FROM route_waypoints w JOIN routes r ON r.id = w.route_id JOIN adventures a ON a.id = r.adventure_id WHERE w.id = $1::uuid AND a.visibility = 'PUBLIC'"
+    params: [$waypointId]
+  ) @redact @check(expr: "this != null", message: "PUBLIC_WAYPOINT_NOT_FOUND")
+  waypoint: routeWaypoint(first: { where: { id: { eq: $waypointId } } })
+    @check(expr: "this != null && this.route.adventure.visibility == 'PUBLIC'", message: "PUBLIC_WAYPOINT_NOT_FOUND") {
+    id
+    routeId
+    applePlaceId
+    displayName
+    icon
+    intro
+    startTime
+    endTime
+    checkInRadius
+    sortOrder
+    route {
+      id
+      name
+      day
+      adventure {
+        id
+        name
+        visibility
+      }
+    }
+    publicClues: clues_on_routeWaypoint(
+      orderBy: [{ sortOrder: ASC }, { id: ASC }]
+      limit: 5
+    ) {
+      id
+      name
+      brief
+      icon
+      sortOrder
+    }
+  }
+  neighbors: _selectFirst(
+    sql: """
+    WITH ordered AS (
+      SELECT w.id, w.route_id, w.sort_order,
+        LAG(w.id) OVER (PARTITION BY w.route_id ORDER BY w.sort_order, w.id) AS previous_id,
+        LEAD(w.id) OVER (PARTITION BY w.route_id ORDER BY w.sort_order, w.id) AS next_id
+      FROM route_waypoints w
+      JOIN routes r ON r.id = w.route_id
+      JOIN adventures a ON a.id = r.adventure_id
+      WHERE a.visibility = 'PUBLIC'
+    )
+    SELECT previous_id AS "previousWaypointId", next_id AS "nextWaypointId"
+    FROM ordered WHERE id = $1::uuid
+    """
+    params: [$waypointId]
+  )
+}
+
+query GetPublicClueDetail($clueId: UUID!)
+@auth(
+  level: PUBLIC
+  insecureReason: "Clue is returned only under a published Adventure"
+) {
+  publicAccess: _selectFirst(
+    sql: "SELECT c.id FROM clues c JOIN route_waypoints w ON w.id = c.route_waypoint_id JOIN routes r ON r.id = w.route_id JOIN adventures a ON a.id = r.adventure_id WHERE c.id = $1::uuid AND a.visibility = 'PUBLIC'"
+    params: [$clueId]
+  ) @redact @check(expr: "this != null", message: "PUBLIC_CLUE_NOT_FOUND")
+  clue: clue(first: { where: { id: { eq: $clueId } } })
+    @check(expr: "this != null && this.routeWaypoint.route.adventure.visibility == 'PUBLIC'", message: "PUBLIC_CLUE_NOT_FOUND") {
+    id
+    name
+    brief
+    detail
+    icon
+    sortOrder
+    routeWaypoint {
+      id
+      displayName
+      applePlaceId
+      route {
+        id
+        name
+        day
+        adventure {
+          id
+          name
+          visibility
+        }
+      }
+    }
+    locationCondition: clueLocationCondition_on_clue {
+      id
+      clueId
+      latitude
+      longitude
+      radius
+      guide
+    }
+    photoCondition: cluePhotoCondition_on_clue {
+      id
+      clueId
+      name
+      referenceImagePath
+      threshold
+    }
+    questionCondition: clueQuestionCondition_on_clue {
+      id
+      clueId
+      question
+      hint
+    }
   }
 }
