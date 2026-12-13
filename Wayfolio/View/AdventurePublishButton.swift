@@ -3,7 +3,6 @@ import SwiftUI
 /// Publishes or unpublishes after a confirmation prompt.
 struct AdventurePublishButton: View {
     @Bindable var adventure: Adventure
-    @Binding var failureMessage: String?
     @Binding var isConfirming: Bool
 
     private var isPublished: Bool { adventure.isPublished }
@@ -14,13 +13,7 @@ struct AdventurePublishButton: View {
 
     var body: some View {
         Button(title, systemImage: systemImage) {
-            failureMessage = nil
             isConfirming = true
-        }
-        .task(id: failureMessage) {
-            guard failureMessage != nil else { return }
-            try? await Task.sleep(for: .seconds(4))
-            failureMessage = nil
         }
     }
 }
@@ -28,7 +21,8 @@ struct AdventurePublishButton: View {
 /// Confirmation for publishing or hiding an adventure. Presented by `AdventureDetail`, not the toolbar button.
 struct AdventurePublishConfirmation: View {
     @Bindable var adventure: Adventure
-    @Binding var failureMessage: String?
+    /// Set when publishing is refused, so the detail page can show the alert after this sheet closes.
+    @Binding var publishWasBlocked: Bool
     @Binding var isConfirming: Bool
 
     private var isPublished: Bool { adventure.isPublished }
@@ -42,8 +36,8 @@ struct AdventurePublishConfirmation: View {
 
             Text(
                 isPublished
-                    ? "“\(adventure.name)” will be removed from Search. People who already added a copy can keep it."
-                    : "“\(adventure.name)” will appear in Search. Others can view it and add their own copy. They cannot edit your original."
+                    ? "“\(adventure.title)” will be removed from Search. People who already added a copy can keep it."
+                    : "“\(adventure.title)” will appear in Search. Others can view it and add their own copy. They cannot edit your original."
             )
             .font(.subheadline)
             .foregroundStyle(.secondary)
@@ -73,14 +67,8 @@ struct AdventurePublishConfirmation: View {
 
         if isPublished {
             adventure.unpublish()
-            failureMessage = nil
             return
         }
-        let blockers = adventure.publishBlockers()
-        guard blockers.isEmpty else {
-            failureMessage = blockers.map(\.message).joined(separator: "\n")
-            return
-        }
-        _ = adventure.publish()
+        publishWasBlocked = !adventure.publish()
     }
 }

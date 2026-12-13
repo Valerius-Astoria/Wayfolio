@@ -81,7 +81,7 @@ struct AuthorAdventuresView: View {
                     } else if !adventure.owner.isSignedInUser {
                         Button {
                             User.signedIn(in: modelContext)?.add(adventure)
-                            addedAdventureName = adventure.name
+                            addedAdventureName = adventure.title
                         } label: {
                             Label("Add", systemImage: "plus")
                         }
@@ -133,7 +133,7 @@ struct AuthorAdventuresView: View {
             set: { if !$0 { adventurePendingRemoval = nil } }
         )) {
             AdventureRemovedPrompt(
-                message: String(localized: "“\(adventurePendingRemoval?.name ?? String(localized: "This adventure"))” will be removed from My Adventures. The published original stays available."),
+                message: String(localized: "“\(adventurePendingRemoval?.title ?? String(localized: "This adventure"))” will be removed from My Adventures. The published original stays available."),
                 buttonTitle: String(localized: "Remove"),
                 onConfirm: {
                     if let adventure = adventurePendingRemoval {

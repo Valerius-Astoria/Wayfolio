@@ -63,18 +63,19 @@ extension Adventure {
     /// that don't need SwiftData queries.
     static func createSampleAdventure(owner: User = .sample) -> Adventure {
         let sample = Adventure(
-            name: "The Da Vinci Code",
-            brief: "An adventure we all like, an adventure we all admire.",
+            title: "The Da Vinci Code",
+            subtitle: "An adventure we all like, an adventure we all admire.",
             intro: "This is a really cool adventure that brings you back to the late century. During this adventure, you'll visit the village that only exists in your imagination, rivers as clear as crystal, and statues so vivid that you doubt if they are real.",
             types: [.pilgrimage, .cityWalk],
-            image: UIImage(imageLiteralResourceName: "davinci_code").jpegData(compressionQuality: 0.8),
+            cover: UIImage(imageLiteralResourceName: "davinci_code").jpegData(compressionQuality: 0.8),
             dayCount: 2,
             owner: owner,
-            privacy: .isPublished
+            creator: owner
         )
-        sample.notes = [
-            Note(order: 0, icon: "bus", body: "Remember to take buses as you can, taxies are expensive"),
-            Note(order: 1, icon: "umbrella", body: "Always bring an umbrella with you, it rains a lot")
+        sample.isPublished = true
+        sample.advisories = [
+            Advisory(order: 0, icon: "bus", body: "Remember to take buses as you can, taxies are expensive"),
+            Advisory(order: 1, icon: "umbrella", body: "Always bring an umbrella with you, it rains a lot")
         ]
         let route1 = Route(name: "Yu Garden Walk", brief: "A morning stroll through Yu Garden.", intro: "Start at the heart of the lake and wander north through the garden's pavilions. There will be lakes, rocks, noise that truly attract you, making you want to write a poem for it.", on: 1, in: sample)
         let route2 = Route(name: "Hall of Heralding Spring", brief: "A quiet visit to the Hall of Heralding Spring.", intro: "Return to the garden on the second day to explore the hall at your own pace, then follow the trail south to the City God Temple and the old street.", on: 2, in: sample)
@@ -163,10 +164,11 @@ extension Adventure {
     /// An adventure with no routes, waypoints, or cover, owned by someone other than the local user.
     static func createEmptyAdventure(owner: User = .otherSample) -> Adventure {
         Adventure(
-            name: "Empty Adventure",
-            brief: nil,
+            title: "Empty Adventure",
+            subtitle: nil,
             intro: "",
-            owner: owner
+            owner: owner,
+            creator: owner
         )
     }
 
@@ -178,15 +180,16 @@ extension Adventure {
     /// A published walk owned by the guest, so Search can show an adventure the local user did not publish.
     static func createGuestAdventure(owner: User = .otherSample) -> Adventure {
         let adventure = Adventure(
-            name: "Bund at Dusk",
-            brief: "A short waterfront walk published by someone else.",
+            title: "Bund at Dusk",
+            subtitle: "A short waterfront walk published by someone else.",
             intro: "Follow the Huangpu from the customs house to the signal tower. Add a copy before you change this adventure.",
             types: [.cityWalk],
-            image: otherUserCoverData(),
+            cover: otherUserCoverData(),
             dayCount: 1,
             owner: owner,
-            privacy: .isPublished
+            creator: owner
         )
+        adventure.isPublished = true
         let route = Route(
             name: "The Bund",
             brief: "Two stops along the river.",

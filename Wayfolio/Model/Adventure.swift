@@ -11,75 +11,55 @@ import SwiftUI
 
 /// A multi-day trip, split into routes that each hold the waypoints to visit and the legs between them.
 @Model class Adventure {
-    var name: String
-    var brief: String?
+    // MARK: Content related data
+    var title: String
+    var subtitle: String?
     var intro: String
     var status: Status
-    var privacy: Privacy
+    var dayCount: Int = 1
+    var isPublished: Bool = false
     
-    var notes: [Note] = []
-    /// The categories the adventure belongs to, shown as icons. See `AdventureType.label`.
+    var advisories: [Advisory] = []
     var types: [AdventureType] = []
-
-    /// The cover image, as JPEG data. Stored outside the database because it can be large.
+    
+    // MARK: Swift Data related data
     @Attribute(.externalStorage)
-    var image: Data?
-    /// The routes that make up the adventure, usually one per day. Deleting the adventure deletes them too.
+    var cover: Data?
     @Relationship(deleteRule: .cascade, inverse: \Route.adventure)
     var routes: [Route] = []
-    /// The person who created and publishes this adventure. Copies keep the original creator.
+    /// Creator created or published the adventure.
     var creator: User
-    /// The person who holds this adventure. A copy's owner is the user who added it.
+    /// Owner created or added the adventure.
     var owner: User
-    /// How many days the adventure spans. Between 1 and `maxDays`.
-    var dayCount: Int = 1
-    /// Kept at the top of search results. Filters still hide it when it does not match.
-    var isPinned: Bool = false
-    /// When the adventure was created. Existing rows sort as the oldest.
-    var addedAt: Date = Date.distantPast
-    /// When the adventure was last changed. Existing rows sort as the oldest.
-    var modifiedAt: Date = Date.distantPast
-    /// Stable identity copied adventures point at through `sourceAdventureId`.
+    
+    // MARK: Database related data
     var id: UUID = UUID()
-    /// The adventure this copy was made from. Empty for an adventure the user created.
+    /// If the adventure is copied from a public adventure, the original's id will be recordeed.
     var sourceAdventureId: UUID?
+    /// The date of the creation or addition of the adventure, depending on the source of the adventure.
+    var addedAt: Date = Date.distantPast
+    var modifiedAt: Date = Date.distantPast
 
-    /// The longest an adventure can last.
-    static let maxDays = 7
-
-    /// Records a change made outside this type, such as editing the title.
-    func noteModification() {
-        modifiedAt = .now
-    }
-
-    private func save() {
-        modifiedAt = .now
-        try? modelContext?.save()
-    }
-
-    init(name: String,
-         brief: String?,
+    init(title: String,
+         subtitle: String?,
          intro: String,
          types: [AdventureType] = [],
-         status: Status = .notStarted,
-         image: Data? = nil,
+         cover: Data? = nil,
          dayCount: Int = 1,
          owner: User,
-         creator: User? = nil,
-         privacy: Privacy = .isPrivate) {
-        self.name = name
-        self.brief = brief
+         creator: User,) {
+        self.title = title
+        self.subtitle = subtitle
         self.intro = intro
-        self.status = status
         self.types = types
-        self.image = image
-        self.dayCount = min(Self.maxDays, max(1, dayCount)) // Ensures dayCount ranges from 1 to maxDays.
+        self.cover = cover
+        self.dayCount = min(Self.maxDays, max(1, dayCount)) // Ensures dayCount ranges between 1 and `maxDays`.
         self.owner = owner
-        self.creator = creator ?? owner
-        self.privacy = privacy
-        let now = Date.now
-        self.addedAt = now
-        self.modifiedAt = now
+        self.creator = creator
+        self.status = .notStarted
+        self.isPublished = false
+        self.addedAt = Date.now
+        self.modifiedAt = Date.now
     }
     
     /// Every waypoint's location across all routes, for framing the map.
@@ -105,37 +85,54 @@ import SwiftUI
         routes.reduce(0) { $0 + $1.waypoints.count }
     }
 
-    /// Whether this adventure is visible in Search.
-    var isPublished: Bool { privacy == .isPublished }
-
     /// A copy added from someone else's adventure. Copies cannot be edited or published.
     var isCopy: Bool { sourceAdventureId != nil }
 
-    /// The creator can edit and publish the original. A copy is play-only.
-    var canEdit: Bool {
-        !isCopy && creator.isSignedInUser
+    /// The creator can edit the original.
+    var canEdit: Bool { !isCopy }
+    
+    /// Whether the adventure has enough content to publish, and it is not a copy.
+    var canPublish: Bool {
+        guard !isCopy else { return false }
+        if title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return false }
+        if intro.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return false }
+        if cover == nil || cover?.isEmpty == true { return false }
+        if types.isEmpty { return false }
+        if routes.isEmpty { return false }
+        if orderedRoutes.contains(where: { $0.waypoints.count < 2 }) { return false }
+        return true
     }
 
     /// Whether the user has begun this adventure and has not finished or stopped it.
     var isStarted: Bool { status == .stared }
 
-    /// True when there is at least one stop and every stop has been checked in.
+    /// Only when all waypoints are checked, the adventure can be marked as completed by user.
     var areAllWaypointsChecked: Bool {
         let waypoints = orderedWaypoints
         return !waypoints.isEmpty && waypoints.allSatisfy(\.isChecked)
     }
+    
+    /// The first stop that has not been checked, in day, route, and visit order.
+    var nextUncheckedWaypoint: Waypoint? {
+        orderedWaypoints.first { !$0.isChecked }
+    }
 
-    /// A completed adventure goes back to started when a new unchecked stop appears.
-    /// Checking the last stop does not complete the adventure; the user confirms that separately.
+    /// Restarts a completed adventure if new waypoints are added to it.
     func demoteIfIncomplete() {
         guard status == .completed, !areAllWaypointsChecked else { return }
         status = .stared
         save()
     }
+    
+    /// Call this function when the modification happens outside of the class.
+    func noteModification() {
+        modifiedAt = .now
+    }
 
-    /// The first stop that has not been checked, in day, route, and visit order.
-    var nextUncheckedWaypoint: Waypoint? {
-        orderedWaypoints.first { !$0.isChecked }
+    /// Changes the modification time and saves the adventure in model context.
+    private func save() {
+        modifiedAt = .now
+        try? modelContext?.save()
     }
 
     /// Clears every stop and clue so the adventure can be played again.
@@ -167,70 +164,41 @@ import SwiftUI
         save()
     }
 
-    // MARK: - Publishing
-
-    /// Why this adventure cannot be published. Empty means it is ready.
-    func publishBlockers() -> [PublishBlocker] {
-        var blockers: [PublishBlocker] = []
-        if name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            blockers.append(.missingName)
-        }
-        if intro.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            blockers.append(.missingIntro)
-        }
-        if image == nil || image?.isEmpty == true {
-            blockers.append(.missingCover)
-        }
-        if types.isEmpty {
-            blockers.append(.missingTypes)
-        }
-        if routes.isEmpty {
-            blockers.append(.missingRoutes)
-        } else if orderedRoutes.contains(where: { $0.waypoints.count < 2 }) {
-            blockers.append(.emptyRoute)
-        }
-        return blockers
-    }
-
-    /// Whether `publish()` would succeed.
-    var canPublish: Bool { !isCopy && publishBlockers().isEmpty }
-
-    /// Sets privacy to published if the adventure is complete and it is not a copy.
+    /// Publishes the adventure when `canPublish` is true.
     ///
-    /// - Returns: `nil` on success, or the blockers that prevented publishing.
+    /// - Returns: `true` when the adventure was published.
     @discardableResult
-    func publish() -> [PublishBlocker]? {
-        let blockers = publishBlockers()
-        guard !isCopy else { return blockers }
-        guard blockers.isEmpty else { return blockers }
-        privacy = .isPublished
+    func publish() -> Bool {
+        guard canPublish else { return false }
+        isPublished = true
         save()
-        return nil
+        return true
     }
 
     /// Hides the adventure from Search. Always allowed.
     func unpublish() {
-        privacy = .isPrivate
+        isPublished = false
         save()
     }
 
-    func deleteNotes(at offsets: IndexSet) {
-        notes.remove(atOffsets: offsets)
+    /// Enables swipe-to-delete on
+    func deleteAdvisories(at offsets: IndexSet) {
+        advisories.remove(atOffsets: offsets)
         renumberNotes()
         save()
     }
 
     /// Reorders notes and rewrites each note's `order` (0-based).
     func moveNotes(from source: IndexSet, to destination: Int) {
-        notes.move(fromOffsets: source, toOffset: destination)
+        advisories.move(fromOffsets: source, toOffset: destination)
         renumberNotes()
         save()
     }
 
     /// Sets each note's `order` to its current index in `notes`.
     private func renumberNotes() {
-        for index in notes.indices {
-            notes[index].order = index
+        for index in advisories.indices {
+            advisories[index].order = index
         }
     }
 
@@ -255,6 +223,7 @@ import SwiftUI
     func setDayCount(_ count: Int) {
         let newCount = min(Self.maxDays, max(1, count))
         guard newCount != dayCount else { return }
+        // Adventurs in days after `newCount` will bed appended to the list of routes in  day `newCount`. 所在天数的路线列表的最后。
         if newCount < dayCount {
             var nextOrder = (routes(on: newCount).map(\.order).max() ?? -1) + 1
             for route in orderedRoutes where route.day > newCount {
@@ -330,7 +299,7 @@ import SwiftUI
           return matches
               .sorted { lhs, rhs in
                   if lhs.rank != rhs.rank { return lhs.rank < rhs.rank }
-                  return lhs.adventure.name.localizedStandardCompare(rhs.adventure.name) == .orderedAscending
+                  return lhs.adventure.title.localizedStandardCompare(rhs.adventure.title) == .orderedAscending
               }
               .map(\.adventure)
       }
@@ -339,8 +308,8 @@ import SwiftUI
     /// - Returns: `0` for a name match, `1` for a brief match, `2` for an intro match,
     ///   or `nil` if nothing matches. Lower is better.
     private func searchRank(for query: String) -> Int? {
-        if name.localizedStandardContains(query) { return 0 }
-        if brief?.localizedStandardContains(query) == true { return 1 }
+        if title.localizedStandardContains(query) { return 0 }
+        if subtitle?.localizedStandardContains(query) == true { return 1 }
         if intro.localizedStandardContains(query) { return 2 }
         return nil
     }
@@ -351,19 +320,17 @@ import SwiftUI
     /// Checked progress is reset so the copy starts unplayed.
     func copied(for owner: User) -> Adventure {
         let copy = Adventure(
-            name: name,
-            brief: brief,
+            title: title,
+            subtitle: subtitle,
             intro: intro,
             types: types,
-            status: .notStarted,
-            image: image,
+            cover: cover,
             dayCount: dayCount,
             owner: owner,
-            creator: creator,
-            privacy: .isPrivate
+            creator: creator
         )
         copy.sourceAdventureId = id
-        copy.notes = notes.map { Note(order: $0.order, icon: $0.icon, body: $0.body) }
+        copy.advisories = advisories.map { Advisory(order: $0.order, icon: $0.icon, body: $0.body) }
 
         var copiedRoutes: [Route] = []
         for route in orderedRoutes {
@@ -451,7 +418,7 @@ import SwiftUI
 }
 
 /// A short tip attached to an adventure.
-struct Note: Codable, Identifiable {
+struct Advisory: Codable, Identifiable {
     var id: UUID = UUID()
     /// Position in the adventure's notes list. Starts at 0.
     var order: Int = 0
@@ -495,38 +462,6 @@ enum Status: String, Codable, CaseIterable {
         case .stared: "In Progress"
         case .ended: "Ended"
         case .completed: "Completed"
-        }
-    }
-}
-
-enum Privacy: String, Codable {
-    case isPrivate, isPublished
-
-    var title: LocalizedStringKey {
-        switch self {
-        case .isPublished: "Published"
-        case .isPrivate: "Private"
-        }
-    }
-}
-
-/// A missing piece that blocks publishing an adventure.
-enum PublishBlocker: Equatable {
-    case missingName
-    case missingIntro
-    case missingCover
-    case missingTypes
-    case missingRoutes
-    case emptyRoute
-
-    var message: String {
-        switch self {
-        case .missingName: String(localized: "Add a title before you publish.")
-        case .missingIntro: String(localized: "Write an introduction before you publish.")
-        case .missingCover: String(localized: "Add a cover image before you publish.")
-        case .missingTypes: String(localized: "Choose at least one type before you publish.")
-        case .missingRoutes: String(localized: "Add at least one route before you publish.")
-        case .emptyRoute: String(localized: "Each route needs at least two places before you publish.")
         }
     }
 }

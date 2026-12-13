@@ -58,7 +58,7 @@ private extension WayfolioApp {
     static func seedDaVinciSampleIfNeeded(owner: User, in context: ModelContext) {
         let seededKey = "wayfolio.seededDaVinciSample"
         let title = "The Da Vinci Code"
-        var descriptor = FetchDescriptor<Adventure>(predicate: #Predicate { $0.name == title })
+        var descriptor = FetchDescriptor<Adventure>(predicate: #Predicate { $0.title == title })
         descriptor.fetchLimit = 1
         if (try? context.fetch(descriptor).first) != nil {
             UserDefaults.standard.set(true, forKey: seededKey)
@@ -91,8 +91,8 @@ private extension WayfolioApp {
         if !UserDefaults.standard.bool(forKey: coverKey), let cover = Adventure.otherUserCoverData() {
             let guestID = User.guestUID
             let adventures = (try? context.fetch(FetchDescriptor<Adventure>())) ?? []
-            for adventure in adventures where adventure.creator.uid == guestID && adventure.image != nil {
-                adventure.image = cover
+            for adventure in adventures where adventure.creator.uid == guestID && adventure.cover != nil {
+                adventure.cover = cover
             }
             UserDefaults.standard.set(true, forKey: coverKey)
         }

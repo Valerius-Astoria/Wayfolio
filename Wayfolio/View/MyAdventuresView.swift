@@ -25,6 +25,27 @@ enum AdventureOrder: String, CaseIterable, Identifiable {
     }
 }
 
+/// Published or private, used only to filter My Adventures.
+private enum PublicationFilter: Hashable, CaseIterable, Identifiable {
+    case published, unpublished
+
+    var id: Self { self }
+
+    var title: LocalizedStringKey {
+        switch self {
+        case .published: "Published"
+        case .unpublished: "Private"
+        }
+    }
+
+    func matches(_ isPublished: Bool) -> Bool {
+        switch self {
+        case .published: isPublished
+        case .unpublished: !isPublished
+        }
+    }
+}
+
 /// One selected sort. Earlier choices win; later choices break ties.
 private struct OrderChoice: Equatable {
     var key: AdventureOrder
@@ -41,19 +62,18 @@ struct MyAdventuresView: View {
     @State private var query = ""
     /// Sort keys in the order they were chosen. The first key is the primary order.
     @State private var orders: [OrderChoice] = []
-    @State private var selectedPrivacy: Set<Privacy> = []
+    @State private var selectedPublication: Set<PublicationFilter> = []
     @State private var selectedStatuses: Set<Status> = []
     @State private var pendingDeletion: [Adventure] = []
 
     private var adventures: [Adventure] {
         let matches = Adventure.search(query: query, in: user.myAdventures)
-            .filter { matchesPrivacy($0) && matchesStatus($0) }
-        let sorted = sorted(matches)
-        return sorted.filter(\.isPinned) + sorted.filter { !$0.isPinned }
+            .filter { matchesPublication($0) && matchesStatus($0) }
+        return sorted(matches)
     }
 
     private var hasActiveFilters: Bool {
-        !selectedPrivacy.isEmpty || !selectedStatuses.isEmpty
+        !selectedPublication.isEmpty || !selectedStatuses.isEmpty
     }
 
     var body: some View {
@@ -66,24 +86,10 @@ struct MyAdventuresView: View {
                         isInDetailView: false,
                         onSelect: { open(adventure) }
                     )
-                    if adventure.isPinned {
-                        Image(systemName: "pin.fill")
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                    }
                     Image(systemName: "chevron.right")
                         .font(.footnote.weight(.semibold))
                         .foregroundStyle(.tertiary)
                         .onTapGesture { open(adventure) }
-                }
-                .swipeActions(edge: .leading, allowsFullSwipe: true) {
-                    Button {
-                        adventure.isPinned.toggle()
-                        try? adventure.modelContext?.save()
-                    } label: {
-                        Label(adventure.isPinned ? String(localized: "Unpin") : String(localized: "Pin"), systemImage: adventure.isPinned ? "pin.slash" : "pin")
-                    }
-                    .tint(adventure.isPinned ? .gray : .orange)
                 }
             }
             .onDelete(perform: delete)
@@ -125,7 +131,7 @@ struct MyAdventuresView: View {
         )) {
             AdventureRemovedPrompt(
                 message: pendingDeletion.count == 1
-                    ? String(localized: "“\(pendingDeletion.first?.name ?? String(localized: "This adventure"))” and its routes, places, and clues will be permanently deleted. This cannot be undone.")
+                    ? String(localized: "“\(pendingDeletion.first?.title ?? String(localized: "This adventure"))” and its routes, places, and clues will be permanently deleted. This cannot be undone.")
                     : String(localized: "These adventures, including their routes, places, and clues, will be permanently deleted. This cannot be undone."),
                 buttonTitle: String(localized: "Delete"),
                 onConfirm: {
@@ -158,14 +164,14 @@ struct MyAdventuresView: View {
                 }
 
                 Menu {
-                    ForEach([Privacy.isPublished, .isPrivate], id: \.self) { privacy in
-                        Toggle(isOn: privacyBinding(privacy)) {
-                            Text(privacy.title)
+                    ForEach(PublicationFilter.allCases) { filter in
+                        Toggle(isOn: publicationBinding(filter)) {
+                            Text(filter.title)
                         }
                         .menuActionDismissBehavior(.disabled)
                     }
                 } label: {
-                    FilterMenuLabel(title: "Privacy", isActive: !selectedPrivacy.isEmpty)
+                    FilterMenuLabel(title: "Privacy", isActive: !selectedPublication.isEmpty)
                 }
 
                 Menu {
@@ -184,8 +190,8 @@ struct MyAdventuresView: View {
         }
     }
 
-    private func matchesPrivacy(_ adventure: Adventure) -> Bool {
-        selectedPrivacy.isEmpty || selectedPrivacy.contains(adventure.privacy)
+    private func matchesPublication(_ adventure: Adventure) -> Bool {
+        selectedPublication.isEmpty || selectedPublication.contains { $0.matches(adventure.isPublished) }
     }
 
     private func matchesStatus(_ adventure: Adventure) -> Bool {
@@ -228,7 +234,7 @@ struct MyAdventuresView: View {
     private func compare(_ lhs: Adventure, _ rhs: Adventure, by order: AdventureOrder) -> ComparisonResult {
         switch order {
         case .alphabetical:
-            lhs.name.localizedStandardCompare(rhs.name)
+            lhs.title.localizedStandardCompare(rhs.title)
         case .added:
             lhs.addedAt.compare(rhs.addedAt)
         case .modified:
@@ -236,11 +242,11 @@ struct MyAdventuresView: View {
         }
     }
 
-    private func privacyBinding(_ privacy: Privacy) -> Binding<Bool> {
+    private func publicationBinding(_ filter: PublicationFilter) -> Binding<Bool> {
         Binding(
-            get: { selectedPrivacy.contains(privacy) },
+            get: { selectedPublication.contains(filter) },
             set: { isOn in
-                if isOn { selectedPrivacy.insert(privacy) } else { selectedPrivacy.remove(privacy) }
+                if isOn { selectedPublication.insert(filter) } else { selectedPublication.remove(filter) }
             }
         )
     }
@@ -262,10 +268,11 @@ struct MyAdventuresView: View {
 
     private func createAdventure() {
         let adventure = Adventure(
-            name: String(localized: "New Adventure"),
-            brief: nil,
+            title: String(localized: "New Adventure"),
+            subtitle: nil,
             intro: "",
-            owner: user
+            owner: user,
+            creator: user
         )
         modelContext.insert(adventure)
         try? modelContext.save()

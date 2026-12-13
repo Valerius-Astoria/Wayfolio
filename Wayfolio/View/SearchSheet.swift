@@ -52,12 +52,14 @@ struct SearchSheet: View {
         }
     }
 
-    @Query(sort: \Adventure.name) private var adventures: [Adventure]
+    @Query(sort: \Adventure.title) private var adventures: [Adventure]
     
     @State private var query = ""
     @State private var selectedTypes: Set<AdventureType> = []
     @State private var selectedDays: Set<DayFilter> = []
     @State private var scope: Scope = .publicAdventures
+    /// Pinned adventures, newest pin first. Filters still hide a pin that does not match.
+    @State private var pinnedAdventures: [Adventure] = []
     @State private var adventurePendingRemoval: Adventure?
     /// True when Remove deletes an adventure this user published, rather than a copy they added.
     @State private var removalDeletesPublishedAdventure = false
@@ -80,7 +82,7 @@ struct SearchSheet: View {
                             isInDetailView: false,
                             onSelect: { open(adventure) }
                         )
-                        if adventure.isPinned {
+                        if isPinned(adventure) {
                             Image(systemName: "pin.fill")
                                 .font(.footnote)
                                 .foregroundStyle(.secondary)
@@ -94,9 +96,9 @@ struct SearchSheet: View {
                         Button {
                             togglePin(adventure)
                         } label: {
-                            Label(adventure.isPinned ? String(localized: "Unpin") : String(localized: "Pin"), systemImage: adventure.isPinned ? "pin.slash" : "pin")
+                            Label(isPinned(adventure) ? String(localized: "Unpin") : String(localized: "Pin"), systemImage: isPinned(adventure) ? "pin.slash" : "pin")
                         }
-                        .tint(adventure.isPinned ? .gray : .orange)
+                        .tint(isPinned(adventure) ? .gray : .orange)
                     }
                     .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                         if ownsPublished(adventure) {
@@ -118,7 +120,7 @@ struct SearchSheet: View {
                         } else {
                             Button {
                                 addCopy(of: adventure)
-                                addedAdventureName = adventure.name
+                                addedAdventureName = adventure.title
                             } label: {
                                 Label("Add", systemImage: "plus")
                             }
@@ -163,10 +165,11 @@ struct SearchSheet: View {
                     Button {
                         guard let owner = User.signedIn(in: modelContext) else { return }
                         let adventure = Adventure(
-                            name: String(localized: "New Adventure"),
-                            brief: nil,
+                            title: String(localized: "New Adventure"),
+                            subtitle: nil,
                             intro: "",
-                            owner: owner
+                            owner: owner,
+                            creator: owner
                         )
                         modelContext.insert(adventure)
                         try? modelContext.save()
@@ -183,6 +186,12 @@ struct SearchSheet: View {
         }
         .environment(\.sheetPath, $mapModel.navigationPath)
         .environment(\.sheetStack, .map)
+        .onChange(of: adventures.map(\.id)) { _, ids in
+            let live = Set(ids)
+            pinnedAdventures.removeAll { adventure in
+                adventure.modelContext == nil || !live.contains(adventure.id)
+            }
+        }
         .sheet(isPresented: Binding(
             get: { adventurePendingRemoval != nil },
             set: { if !$0 { adventurePendingRemoval = nil } }
@@ -213,7 +222,7 @@ struct SearchSheet: View {
     }
 
     private var removalMessage: String {
-        let name = adventurePendingRemoval?.name ?? String(localized: "this adventure")
+        let name = adventurePendingRemoval?.title ?? String(localized: "this adventure")
         if removalDeletesPublishedAdventure {
             return String(localized: "You published “\(name)”. Removing it permanently deletes the original, including its routes, places, and clues. This cannot be undone.")
         }
@@ -271,14 +280,22 @@ struct SearchSheet: View {
     }
 
     /// Mine shows copies the user added. Public shows every published adventure.
-    /// Pinned matches stay on top.
+    /// Pinned matches stay on top, in pin order. A pin that fails the current filters stays hidden.
     private var visibleAdventures: [Adventure] {
         let pool = scope == .mine
             ? adventures.filter { $0.isCopy && $0.owner.isSignedInUser }
             : adventures.filter(\.isPublished)
         let matches = Adventure.search(query: query, in: pool)
             .filter { matchesType($0) && matchesDays($0) }
-        return matches.filter(\.isPinned) + matches.filter { !$0.isPinned }
+        let pinned = pinnedAdventures.compactMap { pin in
+            matches.first { $0.id == pin.id }
+        }
+        let pinnedIDs = Set(pinned.map(\.id))
+        return pinned + matches.filter { !pinnedIDs.contains($0.id) }
+    }
+
+    private func isPinned(_ adventure: Adventure) -> Bool {
+        pinnedAdventures.contains { $0.id == adventure.id }
     }
 
     private func matchesType(_ adventure: Adventure) -> Bool {
@@ -339,19 +356,28 @@ struct SearchSheet: View {
     }
 
     private func deletePublished(_ adventure: Adventure) {
+        unpin(adventure)
         modelContext.delete(adventure)
         try? modelContext.save()
     }
 
     private func removeAddedCopy(of adventure: Adventure) {
         guard let copy = addedCopy(of: adventure) else { return }
+        unpin(copy)
         modelContext.delete(copy)
         try? modelContext.save()
     }
 
     private func togglePin(_ adventure: Adventure) {
-        adventure.isPinned.toggle()
-        try? adventure.modelContext?.save()
+        if isPinned(adventure) {
+            unpin(adventure)
+        } else {
+            pinnedAdventures.insert(adventure, at: 0)
+        }
+    }
+
+    private func unpin(_ adventure: Adventure) {
+        pinnedAdventures.removeAll { $0.id == adventure.id }
     }
 }
 
@@ -523,10 +549,10 @@ struct AdventureRow: View {
 
     private var titleBlock: some View {
         VStack(alignment: .leading) {
-            Text(adventure.name)
+            Text(adventure.title)
                 .font(.headline)
                 .foregroundStyle(.primary)
-            if let brief = adventure.brief {
+            if let brief = adventure.subtitle {
                 Text(brief).font(.subheadline).foregroundStyle(.secondary)
             } else {
                 Spacer()
@@ -552,7 +578,7 @@ struct AdventureRow: View {
     private var cover: some View {
         PhotosPicker(selection: $selectedPhoto, matching: .images) {
             ZStack {
-                if let data = adventure.image, let uiImage = UIImage(data: data) {
+                if let data = adventure.cover, let uiImage = UIImage(data: data) {
                     Image(uiImage: uiImage)
                         .thumbnailStyle(width: imageWidth, height: imageHeight)
                 } else {
@@ -584,7 +610,7 @@ struct AdventureRow: View {
                 kind: .cover,
                 onCancel: { framingImage = nil },
                 onChoose: { data in
-                    adventure.image = data
+                    adventure.cover = data
                     adventure.noteModification()
                     try? adventure.modelContext?.save()
                     framingImage = nil

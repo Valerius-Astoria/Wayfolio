@@ -36,7 +36,9 @@ struct AdventureDetail: View {
     }
     
     @FocusState private var isTextFieldFocused: Bool
-    @State private var publishFailureMessage: String?
+    @State private var showsPublishRestriction = false
+    /// Set by the confirmation sheet, then shown once that sheet has closed.
+    @State private var publishWasBlocked = false
     @State private var isConfirmingPublish = false
     /// Path length while this page is visible, so a push doesn't look like Back.
     @State private var stackDepthAtAppear = 0
@@ -63,27 +65,18 @@ struct AdventureDetail: View {
             AdventureRow(adventure: adventure, imageWidth: 84, imageHeight: 112, font: .footnote, isEditing: isEditing, isInDetailView: true)
                 .padding(.horizontal)
 
-            if let publishFailureMessage {
-                Text(publishFailureMessage)
-                    .font(.footnote)
-                    .foregroundStyle(.red)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal)
-                    .transition(.opacity.combined(with: .move(edge: .top)))
-            }
-            
             List() {
                 if isEditing {
                     Section() {
                         HStack {
                             Text("Title").padding(.trailing, 5)
-                            TextField("", text: $adventure.name)
+                            TextField("", text: $adventure.title)
                                 .foregroundStyle(.secondary)
                                 .focused($isTextFieldFocused)
                         }
                         HStack {
                             Text("Subtitle").padding(.trailing, 5)
-                            TextField("Subtitle", text: $adventure.brief.orEmpty, axis: .vertical)
+                            TextField("Subtitle", text: $adventure.subtitle.orEmpty, axis: .vertical)
                                 .foregroundStyle(.secondary)
                                 .focused($isTextFieldFocused)
                         }
@@ -134,9 +127,9 @@ struct AdventureDetail: View {
                 }
                 
                 Section("Notes") {
-                    ForEach($adventure.notes) { $note in
+                    ForEach($adventure.advisories) { $note in
                         HStack {
-                            IconMenu(selection: $note.icon, choices: Note.Symbol.allCases)
+                            IconMenu(selection: $note.icon, choices: Advisory.Symbol.allCases)
                                 .padding(.trailing, 5)
                                 .foregroundStyle(.blue)
                                 .disabled(!isEditing)
@@ -150,16 +143,16 @@ struct AdventureDetail: View {
                         }
                         .listRowBackground(Color.clear)
                     }
-                    .onDelete(perform: adventure.deleteNotes(at:))
+                    .onDelete(perform: adventure.deleteAdvisories(at:))
                     .onMove { source, destination in
                         guard isEditing else { return }
                         adventure.moveNotes(from: source, to: destination)
                     }
                     if isEditing {
                         Button {
-                            let order = (adventure.notes.map(\.order).max() ?? -1) + 1
-                            adventure.notes.append(
-                                Note(order: order, icon: Note.Symbol.others.rawValue, body: String(localized: "New note"))
+                            let order = (adventure.advisories.map(\.order).max() ?? -1) + 1
+                            adventure.advisories.append(
+                                Advisory(order: order, icon: Advisory.Symbol.others.rawValue, body: String(localized: "New note"))
                             )
                             try? adventure.modelContext?.save()
                         } label: {
@@ -198,7 +191,6 @@ struct AdventureDetail: View {
                     ToolbarItem(placement: .topBarTrailing) {
                         AdventurePublishButton(
                             adventure: adventure,
-                            failureMessage: $publishFailureMessage,
                             isConfirming: $isConfirmingPublish
                         )
                         .disabled(isEditing)
@@ -206,7 +198,7 @@ struct AdventureDetail: View {
                 } else if addedCopy != nil {
                     ToolbarItem(placement: .topBarTrailing) {
                         Button(role: .destructive) {
-                            removalName = addedCopy?.name ?? adventure.name
+                            removalName = addedCopy?.title ?? adventure.title
                             isConfirmingRemoval = true
                         } label: {
                             Image(systemName: "minus")
@@ -227,12 +219,19 @@ struct AdventureDetail: View {
         }
         .environment(\.editMode, $mapModel.adventureEditMode)
     
-        .sheet(isPresented: $isConfirmingPublish) {
+        .sheet(isPresented: $isConfirmingPublish, onDismiss: {
+            guard publishWasBlocked else { return }
+            publishWasBlocked = false
+            showsPublishRestriction = true
+        }) {
             AdventurePublishConfirmation(
                 adventure: adventure,
-                failureMessage: $publishFailureMessage,
+                publishWasBlocked: $publishWasBlocked,
                 isConfirming: $isConfirmingPublish
             )
+        }
+        .alert("在发布之前，请再丰富一下你的冒险内容吧！", isPresented: $showsPublishRestriction) {
+            Button("OK", role: .cancel) {}
         }
         .sheet(isPresented: $showsAddedPrompt, onDismiss: { pendingAddedCopy = nil }) {
             AdventureAddedPrompt {
@@ -273,9 +272,9 @@ struct AdventureDetail: View {
             adventure.ensureDayCountCoversRoutes()
             stackDepthAtAppear = sheetPath.wrappedValue.count
         }
-        .onChange(of: adventure.name) { _, _ in adventure.noteModification() }
+        .onChange(of: adventure.title) { _, _ in adventure.noteModification() }
         .onChange(of: adventure.intro) { _, _ in adventure.noteModification() }
-        .onChange(of: adventure.brief) { _, _ in adventure.noteModification() }
+        .onChange(of: adventure.subtitle) { _, _ in adventure.noteModification() }
         .onDisappear {
             let depth = stackDepthAtAppear
             let removalID = pendingRemovalID
@@ -304,7 +303,6 @@ struct AdventureDetail: View {
                 self.day = nil
             }
         }
-        .animation(.easeInOut(duration: 0.25), value: publishFailureMessage)
         .animation(.easeInOut(duration: 0.2), value: adventure.status)
         
     }
