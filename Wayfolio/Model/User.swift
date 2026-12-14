@@ -17,6 +17,9 @@ import SwiftUI
     var intro: String?
     var motto: String?
     
+    /// Adventure ids the user pinned in Search, newest pin first.
+    var pinnedAdventureIDs: [UUID] = []
+    
     @Attribute(.externalStorage)
     var avatar: Data?
     @Relationship(deleteRule: .cascade, inverse: \Adventure.owner)

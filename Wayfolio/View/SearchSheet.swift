@@ -58,8 +58,6 @@ struct SearchSheet: View {
     @State private var selectedTypes: Set<AdventureType> = []
     @State private var selectedDays: Set<DayFilter> = []
     @State private var scope: Scope = .publicAdventures
-    /// Pinned adventures, newest pin first. Filters still hide a pin that does not match.
-    @State private var pinnedAdventures: [Adventure] = []
     @State private var adventurePendingRemoval: Adventure?
     /// True when Remove deletes an adventure this user published, rather than a copy they added.
     @State private var removalDeletesPublishedAdventure = false
@@ -187,10 +185,12 @@ struct SearchSheet: View {
         .environment(\.sheetPath, $mapModel.navigationPath)
         .environment(\.sheetStack, .map)
         .onChange(of: adventures.map(\.id)) { _, ids in
+            // Drop pins whose adventure no longer exists.
             let live = Set(ids)
-            pinnedAdventures.removeAll { adventure in
-                adventure.modelContext == nil || !live.contains(adventure.id)
-            }
+            guard let user = signedInUser,
+                  user.pinnedAdventureIDs.contains(where: { !live.contains($0) }) else { return }
+            user.pinnedAdventureIDs.removeAll { !live.contains($0) }
+            try? modelContext.save()
         }
         .sheet(isPresented: Binding(
             get: { adventurePendingRemoval != nil },
@@ -280,23 +280,52 @@ struct SearchSheet: View {
     }
 
     /// Mine shows copies the user added. Public shows every published adventure.
-    /// Pinned matches stay on top, in pin order. A pin that fails the current filters stays hidden.
+    /// Pinned adventures always stay on top, in pin order, even when they don't match the
+    /// query or the filters. The rest of the list is filtered as usual.
     private var visibleAdventures: [Adventure] {
         let pool = scope == .mine
             ? adventures.filter { $0.isCopy && $0.owner.isSignedInUser }
             : adventures.filter(\.isPublished)
-        let matches = Adventure.search(query: query, in: pool)
-            .filter { matchesType($0) && matchesDays($0) }
-        let pinned = pinnedAdventures.compactMap { pin in
-            matches.first { $0.id == pin.id }
+
+        let pinned = pinnedIDs.compactMap { id in
+            pool.first { $0.id == id }
         }
-        let pinnedIDs = Set(pinned.map(\.id))
-        return pinned + matches.filter { !pinnedIDs.contains($0.id) }
+        let pinnedSet = Set(pinned.map(\.id))
+
+        let matches = Adventure.search(query: query, in: pool)
+            .filter { matchesType($0) && matchesDays($0) && !pinnedSet.contains($0.id) }
+
+        return pinned + matches
     }
 
+    // MARK: - Pins
+
+    private var signedInUser: User? { User.signedIn(in: modelContext) }
+
+    /// The signed-in user's pinned adventure ids, newest pin first.
+    private var pinnedIDs: [UUID] { signedInUser?.pinnedAdventureIDs ?? [] }
+
     private func isPinned(_ adventure: Adventure) -> Bool {
-        pinnedAdventures.contains { $0.id == adventure.id }
+        pinnedIDs.contains(adventure.id)
     }
+
+    private func togglePin(_ adventure: Adventure) {
+        guard let user = signedInUser else { return }
+        if let index = user.pinnedAdventureIDs.firstIndex(of: adventure.id) {
+            user.pinnedAdventureIDs.remove(at: index)
+        } else {
+            user.pinnedAdventureIDs.insert(adventure.id, at: 0)
+        }
+        try? modelContext.save()
+    }
+
+    private func unpin(_ adventure: Adventure) {
+        guard let user = signedInUser else { return }
+        user.pinnedAdventureIDs.removeAll { $0 == adventure.id }
+        try? modelContext.save()
+    }
+
+    // MARK: - Filters
 
     private func matchesType(_ adventure: Adventure) -> Bool {
         selectedTypes.isEmpty || adventure.types.contains { selectedTypes.contains($0) }
@@ -332,6 +361,8 @@ struct SearchSheet: View {
         )
     }
 
+    // MARK: - Actions
+
     private func open(_ adventure: Adventure) {
         mapModel.isEditingAdventure = false
         mapModel.select(adventure)
@@ -366,18 +397,6 @@ struct SearchSheet: View {
         unpin(copy)
         modelContext.delete(copy)
         try? modelContext.save()
-    }
-
-    private func togglePin(_ adventure: Adventure) {
-        if isPinned(adventure) {
-            unpin(adventure)
-        } else {
-            pinnedAdventures.insert(adventure, at: 0)
-        }
-    }
-
-    private func unpin(_ adventure: Adventure) {
-        pinnedAdventures.removeAll { $0.id == adventure.id }
     }
 }
 

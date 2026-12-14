@@ -36,7 +36,7 @@ struct RouteDetail: View {
                 RouteDetailList(route: route, navigation: navigation, placeQuery: $placeQuery, isPlaceSearchPresented: $isPlaceSearchPresented)
             }
         }
-        .navigationTitle(route.name)
+        .navigationTitle(route.title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             if route.adventure.canEdit {
@@ -123,13 +123,13 @@ private struct RouteDetailList: View {
             if isEditing, !isPlaceSearchPresented {
                 HStack {
                     Text("Title").padding(.trailing, 5)
-                    TextField(route.name, text: $route.name)
+                    TextField(route.title, text: $route.title)
                         .foregroundStyle(.secondary)
                         .focused($isTextFieldFocused)
                 }
                 HStack {
                     Text("Subtitle").padding(.trailing, 5)
-                    TextField("Subtitle", text: $route.brief.orEmpty, axis: .vertical)
+                    TextField("Subtitle", text: $route.subtitle.orEmpty, axis: .vertical)
                         .foregroundStyle(.secondary)
                         .focused($isTextFieldFocused)
                 }

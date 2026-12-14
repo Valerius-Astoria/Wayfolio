@@ -97,9 +97,17 @@ struct AdventureDetail: View {
                             .lineLimit(1...)
                             .focused($isTextFieldFocused)
                     } else {
-                        ExpandableText(adventure.intro)
+                        VStack(alignment: .leading, spacing: 10) {
+                            if !adventure.introBody.isEmpty {
+                                ExpandableText(adventure.introBody)
+                            }
+                            if !adventure.tags.isEmpty {
+                                Text(adventure.tags.map { "#\($0)" }.joined(separator: " "))
+                                    .font(.subheadline)
+                                    .foregroundStyle(Color.gray)
+                            }
+                        }
                     }
-                    
                 }
                 Section {
                     let rows = routeListRows
@@ -168,7 +176,7 @@ struct AdventureDetail: View {
             .safeAreaInset(edge: .bottom) {
                 if showsProgressButton, let playing = progressAdventure {
                     switch playing.status {
-                    case .stared:
+                    case .started:
                         continueButton
                     case .ended, .completed:
                         progressButton("Restart", systemImage: "arrow.counterclockwise", action: restartAdventure)
@@ -270,10 +278,14 @@ struct AdventureDetail: View {
         }
         .onAppear {
             adventure.ensureDayCountCoversRoutes()
+            adventure.syncTags()
             stackDepthAtAppear = sheetPath.wrappedValue.count
         }
         .onChange(of: adventure.title) { _, _ in adventure.noteModification() }
-        .onChange(of: adventure.intro) { _, _ in adventure.noteModification() }
+        .onChange(of: adventure.intro) { _, _ in
+            adventure.syncTags()
+            adventure.noteModification()
+        }
         .onChange(of: adventure.subtitle) { _, _ in adventure.noteModification() }
         .onDisappear {
             let depth = stackDepthAtAppear
@@ -470,7 +482,7 @@ struct AdventureDetail: View {
     /// Marks the adventure as started and opens its first stop.
     private func startAdventure() {
         guard let target = adventureForPlay(), let waypoint = target.orderedWaypoints.first else { return }
-        target.status = .stared
+        target.status = .started
         try? target.modelContext?.save()
         collapseFullSheet()
         open(waypoint)
@@ -764,10 +776,10 @@ struct RouteRow: View {
         HStack {
             VStack(alignment: .leading) {
                 HStack {
-                    Text(route.name).font(.headline)
+                    Text(route.title).font(.headline)
                     Text("(\(route.schedule.display()))").font(.subheadline)
                 }
-                if let brief = route.brief {
+                if let brief = route.subtitle {
                     Text(brief).font(.subheadline)
                 }
             }

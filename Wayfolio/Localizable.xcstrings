@@ -494,6 +494,9 @@
         }
       }
     },
+    "Anime" : {
+
+    },
     "Answer" : {
       "localizations" : {
         "zh-Hans" : {
@@ -721,6 +724,7 @@
       }
     },
     "City Walk" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -1338,6 +1342,7 @@
       }
     },
     "Festival" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -1400,6 +1405,7 @@
       }
     },
     "Hiking" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -1696,6 +1702,9 @@
         }
       }
     },
+    "Manga" : {
+
+    },
     "Map" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1796,6 +1805,9 @@
           }
         }
       }
+    },
+    "Movie" : {
+
     },
     "Museums" : {
       "localizations" : {
@@ -1978,6 +1990,9 @@
           }
         }
       }
+    },
+    "Novel" : {
+
     },
     "OK" : {
 
@@ -2212,6 +2227,7 @@
       }
     },
     "Pilgrimage" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {

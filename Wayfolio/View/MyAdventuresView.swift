@@ -238,7 +238,7 @@ struct MyAdventuresView: View {
         case .added:
             lhs.addedAt.compare(rhs.addedAt)
         case .modified:
-            lhs.modifiedAt.compare(rhs.modifiedAt)
+            lhs.updatedAt.compare(rhs.updatedAt)
         }
     }
 

@@ -12,8 +12,8 @@ import MapKit
 
 /// One part of an adventure, usually a day: the waypoints to visit in order and the legs between them.
 @Model class Route {
-    var name: String
-    var brief: String?
+    var title: String
+    var subtitle: String?
     var intro: String?
     var day: Int
     /// The route's position within its day. See `Adventure.routes(on:)`.
@@ -34,8 +34,8 @@ import MapKit
          order: Int = 0,
          in adventure: Adventure,
          defaultTransportType: TransportType = .walking) {
-        self.name = name
-        self.brief = brief
+        self.title = name
+        self.subtitle = brief
         self.intro = intro
         self.day = day
         self.order = order

@@ -19,6 +19,8 @@ import SwiftUI
     var dayCount: Int = 1
     var isPublished: Bool = false
     
+    /// Derived from the last line of `intro` (see `splitIntro(_:)`). Edit the intro, not this array.
+    var tags: [String] = []
     var advisories: [Advisory] = []
     var types: [AdventureType] = []
     
@@ -38,7 +40,7 @@ import SwiftUI
     var sourceAdventureId: UUID?
     /// The date of the creation or addition of the adventure, depending on the source of the adventure.
     var addedAt: Date = Date.distantPast
-    var modifiedAt: Date = Date.distantPast
+    var updatedAt: Date = Date.distantPast
 
     init(title: String,
          subtitle: String?,
@@ -51,6 +53,7 @@ import SwiftUI
         self.title = title
         self.subtitle = subtitle
         self.intro = intro
+        self.tags = Self.splitIntro(intro).tags
         self.types = types
         self.cover = cover
         self.dayCount = min(Self.maxDays, max(1, dayCount)) // Ensures dayCount ranges between 1 and `maxDays`.
@@ -59,7 +62,7 @@ import SwiftUI
         self.status = .notStarted
         self.isPublished = false
         self.addedAt = Date.now
-        self.modifiedAt = Date.now
+        self.updatedAt = Date.now
     }
     
     /// Every waypoint's location across all routes, for framing the map.
@@ -104,7 +107,7 @@ import SwiftUI
     }
 
     /// Whether the user has begun this adventure and has not finished or stopped it.
-    var isStarted: Bool { status == .stared }
+    var isStarted: Bool { status == .started }
 
     /// Only when all waypoints are checked, the adventure can be marked as completed by user.
     var areAllWaypointsChecked: Bool {
@@ -120,18 +123,51 @@ import SwiftUI
     /// Restarts a completed adventure if new waypoints are added to it.
     func demoteIfIncomplete() {
         guard status == .completed, !areAllWaypointsChecked else { return }
-        status = .stared
+        status = .started
         save()
     }
     
     /// Call this function when the modification happens outside of the class.
     func noteModification() {
-        modifiedAt = .now
+        updatedAt = .now
+    }
+
+    // MARK: - Tags
+
+    /// Splits `intro` into its body and the tags on its last line.
+    ///
+    /// The last non-blank line counts as the tag line only when every word on it starts with `#`
+    /// (like `#hiking #tokyo`). Tags are stored without the `#`, without duplicates, in order.
+    static func splitIntro(_ intro: String) -> (body: String, tags: [String]) {
+        var lines = intro.components(separatedBy: .newlines)
+        while let last = lines.last, last.trimmingCharacters(in: .whitespaces).isEmpty {
+            lines.removeLast()
+        }
+        guard let last = lines.last else { return ("", []) }
+
+        let words = last.split(whereSeparator: \.isWhitespace).map(String.init)
+        guard !words.isEmpty, words.allSatisfy({ $0.hasPrefix("#") && $0.count > 1 }) else {
+            return (lines.joined(separator: "\n"), [])
+        }
+
+        var seen = Set<String>()
+        let tags = words.map { String($0.dropFirst()) }.filter { seen.insert($0.lowercased()).inserted }
+        lines.removeLast()
+        return (lines.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines), tags)
+    }
+
+    /// The introduction without its tag line, for display.
+    var introBody: String { Self.splitIntro(intro).body }
+
+    /// Rewrites `tags` from the last line of `intro`.
+    func syncTags() {
+        let parsed = Self.splitIntro(intro).tags
+        if tags != parsed { tags = parsed }
     }
 
     /// Changes the modification time and saves the adventure in model context.
     private func save() {
-        modifiedAt = .now
+        updatedAt = .now
         try? modelContext?.save()
     }
 
@@ -284,33 +320,43 @@ import SwiftUI
 
     /// Finds the adventures that match `query`.
     ///
-    /// Matching ignores case and diacritics. Results are ranked by where the match was found:
-    /// name, then brief, then intro. Adventures with the same rank are sorted by name.
+    /// Matching ignores case and diacritics. An adventure matches when the query is found in its
+    /// title, one of its tags, one of its types, or its creator's nickname or username.
+    /// Results are ranked by where the match was found (see `searchRank(for:)`).
+    /// Adventures with the same rank are sorted by title.
     /// - Returns: The matching adventures, or all of `adventures` if `query` is blank.
     static func search(query: String, in adventures: [Adventure]) -> [Adventure] {
-          let query = query.trimmingCharacters(in: .whitespacesAndNewlines)
-          guard !query.isEmpty else { return adventures }
+        let query = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !query.isEmpty else { return adventures }
 
-          let matches: [(adventure: Adventure, rank: Int)] = adventures.compactMap { adventure in
-              guard let rank = adventure.searchRank(for: query) else { return nil }
-              return (adventure, rank)
-          }
+        let matches: [(adventure: Adventure, rank: Int)] = adventures.compactMap { adventure in
+            guard let rank = adventure.searchRank(for: query) else { return nil }
+            return (adventure, rank)
+        }
 
-          return matches
-              .sorted { lhs, rhs in
-                  if lhs.rank != rhs.rank { return lhs.rank < rhs.rank }
-                  return lhs.adventure.title.localizedStandardCompare(rhs.adventure.title) == .orderedAscending
-              }
-              .map(\.adventure)
-      }
+        return matches
+            .sorted { lhs, rhs in
+                if lhs.rank != rhs.rank { return lhs.rank < rhs.rank }
+                return lhs.adventure.title.localizedStandardCompare(rhs.adventure.title) == .orderedAscending
+            }
+            .map(\.adventure)
+    }
 
-    // TODO: Fix the matching logic. 
-    /// - Returns: `0` for a name match, `1` for a brief match, `2` for an intro match,
-    ///   or `nil` if nothing matches. Lower is better.
+    /// - Returns: `0` for a title match, `1` for a tag match, `2` for a type match,
+    ///   `3` for a creator match, or `nil` if nothing matches. Lower is better.
     private func searchRank(for query: String) -> Int? {
+        // "#tokyo" should find the tag "tokyo", since tags are stored without the "#".
+        let tagQuery = query.hasPrefix("#") ? String(query.dropFirst()) : query
+
         if title.localizedStandardContains(query) { return 0 }
-        if subtitle?.localizedStandardContains(query) == true { return 1 }
-        if intro.localizedStandardContains(query) { return 2 }
+
+        if !tagQuery.isEmpty, tags.contains(where: { $0.localizedStandardContains(tagQuery) }) { return 1 }
+
+        if types.contains(where: { $0.label.name.localizedStandardContains(query) }) { return 2 }
+
+        if creator.nickname.localizedStandardContains(query)
+            || creator.username.localizedStandardContains(query) { return 3 }
+
         return nil
     }
 
@@ -330,13 +376,14 @@ import SwiftUI
             creator: creator
         )
         copy.sourceAdventureId = id
+        copy.tags = tags
         copy.advisories = advisories.map { Advisory(order: $0.order, icon: $0.icon, body: $0.body) }
 
         var copiedRoutes: [Route] = []
         for route in orderedRoutes {
             let routeCopy = Route(
-                name: route.name,
-                brief: route.brief,
+                name: route.title,
+                brief: route.subtitle,
                 intro: route.intro,
                 on: route.day,
                 order: route.order,
@@ -454,12 +501,12 @@ struct Advisory: Codable, Identifiable {
 ///
 /// Stored in SwiftData by raw value, so renaming a case breaks existing data.
 enum Status: String, Codable, CaseIterable {
-    case notStarted, stared, ended, completed
+    case notStarted, started, ended, completed
 
     var title: LocalizedStringKey {
         switch self {
         case .notStarted: "Not Started"
-        case .stared: "In Progress"
+        case .started: "In Progress"
         case .ended: "Ended"
         case .completed: "Completed"
         }
