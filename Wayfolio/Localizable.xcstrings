@@ -218,6 +218,16 @@
         }
       }
     },
+    "About" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关于"
+          }
+        }
+      }
+    },
     "Account" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -250,6 +260,7 @@
       }
     },
     "Add a cover image before you publish." : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -310,6 +321,7 @@
       }
     },
     "Add a title before you publish." : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -320,6 +332,7 @@
       }
     },
     "Add at least one route before you publish." : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -491,6 +504,16 @@
         }
       }
     },
+    "App issues and feedback" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App 问题与建议"
+          }
+        }
+      }
+    },
     "Apple did not return a sign-in token." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -645,6 +668,16 @@
         }
       }
     },
+    "Chinese" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "中文"
+          }
+        }
+      }
+    },
     "Choose" : {
       "localizations" : {
         "zh-Hans" : {
@@ -677,6 +710,7 @@
       }
     },
     "Choose at least one type before you publish." : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -807,6 +841,27 @@
         }
       }
     },
+    "Contact" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "联系"
+          }
+        }
+      }
+    },
+    "Content reports and copyright notices" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "内容举报与版权通知"
+          }
+        }
+      }
+    },
     "Continue" : {
       "localizations" : {
         "zh-Hans" : {
@@ -882,6 +937,16 @@
         }
       }
     },
+    "Dark" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "深色"
+          }
+        }
+      }
+    },
     "Day" : {
       "localizations" : {
         "zh-Hans" : {
@@ -952,6 +1017,16 @@
         }
       }
     },
+    "Do not post material that infringes copyright or privacy, exposes personal information or sensitive locations, harasses or threatens others, promotes hatred, contains sexually explicit material, or facilitates fraud. Do not use Wayfolio to harass, threaten, or harm anyone." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请勿发布侵犯版权或隐私、泄露个人信息或敏感地点、骚扰或威胁他人、煽动仇恨、包含露骨色情内容或助长欺诈的资料。请勿利用 Wayfolio 骚扰、威胁或伤害任何人。"
+          }
+        }
+      }
+    },
     "Don't have an account? Create account" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1014,11 +1089,22 @@
       }
     },
     "Each route needs at least two places before you publish." : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "发布前每条路线至少要有两个地点。"
+          }
+        }
+      }
+    },
+    "Edit" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "编辑"
           }
         }
       }
@@ -1040,6 +1126,37 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "邮箱"
+          }
+        }
+      }
+    },
+    "Email either contact for support, content reports, copyright notices, or privacy requests." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "如需帮助，或要提交内容举报、版权通知或隐私请求，请发送邮件联系以下任一联系人。"
+          }
+        }
+      }
+    },
+    "Email one of the contacts above with a description of the information you want corrected or removed and enough context to locate it. Keep personal details and sensitive material out of public GitHub issues." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请发送邮件联系上方任一联系人，说明你希望更正或删除的信息，并提供足够的线索以便定位。请勿在公开的 GitHub Issues 中发布个人信息或敏感资料。"
+          }
+        }
+      }
+    },
+    "Email the Wayfolio team" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "发送邮件联系 Wayfolio 团队"
           }
         }
       }
@@ -1080,6 +1197,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已结束"
+          }
+        }
+      }
+    },
+    "English" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "英语"
           }
         }
       }
@@ -1195,6 +1322,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "中等"
+          }
+        }
+      }
+    },
+    "Feedback" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "反馈"
           }
         }
       }
@@ -1363,6 +1501,16 @@
         }
       }
     },
+    "Identify the adventure, place, or work involved, include a link if available, and describe the problem and the action you are requesting. For a copyright notice, identify the original work, who owns the rights, and whether you are the rights holder or their authorized representative." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请注明涉及的探险、地点或作品，尽可能附上链接，并说明问题和希望采取的处理措施。提交版权通知时，请说明原作品、权利归属，以及你是权利人本人还是其授权代表。"
+          }
+        }
+      }
+    },
     "If an account exists for this address, we sent a reset message." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1447,6 +1595,16 @@
         }
       }
     },
+    "Language" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "语言"
+          }
+        }
+      }
+    },
     "Let's go" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1463,6 +1621,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "信件"
+          }
+        }
+      }
+    },
+    "Light" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "浅色"
           }
         }
       }
@@ -1811,6 +1979,9 @@
         }
       }
     },
+    "OK" : {
+
+    },
     "Open" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1827,6 +1998,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "全天开放"
+          }
+        }
+      }
+    },
+    "Open GitHub Issues" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开 GitHub Issues"
           }
         }
       }
@@ -2090,6 +2271,16 @@
         }
       }
     },
+    "Privacy and deletion requests" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隐私与删除请求"
+          }
+        }
+      }
+    },
     "Private" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2106,6 +2297,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "无法打开个人资料"
+          }
+        }
+      }
+    },
+    "Prohibited content and conduct" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "禁止的内容与行为"
           }
         }
       }
@@ -2176,6 +2377,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "所有作者发布的冒险会显示在这里。"
+          }
+        }
+      }
+    },
+    "Publishing adventures" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "发布探险"
           }
         }
       }
@@ -2343,6 +2554,16 @@
         }
       }
     },
+    "Review and reporting" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "审核与举报"
+          }
+        }
+      }
+    },
     "Riddle" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2493,6 +2714,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "设置个人资料"
+          }
+        }
+      }
+    },
+    "Settings" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "设置"
+          }
+        }
+      }
+    },
+    "Share only photos, screenshots, text, and other materials you own or have permission to share. Use original or licensed material and follow any attribution requirements. Publishing marks an adventure as public. Where sharing is available, a published adventure may appear in Search and other users may add a copy to their own adventures. Rights to third-party works and trademarks remain with their respective owners." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请只分享你拥有权利或已获授权的照片、截图、文字及其他资料。使用原创或经授权的素材，并遵守署名要求。发布会将探险标记为公开。共享功能可用时，公开的探险可能出现在搜索中，其他用户可以将副本添加到自己的探险中。第三方作品及商标的相关权利仍归各权利人所有。"
           }
         }
       }
@@ -2655,6 +2896,27 @@
         }
       }
     },
+    "Support" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "支持"
+          }
+        }
+      }
+    },
+    "Support & Feedback" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "支持与反馈"
+          }
+        }
+      }
+    },
     "Take a photo before checking this clue." : {
       "localizations" : {
         "zh-Hans" : {
@@ -2676,7 +2938,6 @@
       }
     },
     "Terms of Use" : {
-      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -2758,12 +3019,42 @@
         }
       }
     },
+    "The Wayfolio team may reject, hide, or remove content that violates these terms and restrict misuse of publishing features. If you find a violation, see Support & Feedback for what to include in a report. Rights holders may provide information about their rights or authorization." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wayfolio 团队可拒绝、隐藏或移除违规内容，也可限制滥用者使用发布功能。如发现违规内容，请参阅「支持与反馈」，了解举报所需的信息。权利人可以一并提供权利归属或授权说明。"
+          }
+        }
+      }
+    },
+    "Theme" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "主题"
+          }
+        }
+      }
+    },
     "These adventures, including their routes, places, and clues, will be permanently deleted. This cannot be undone." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "这些冒险及其路线、地点和线索将被永久删除。此操作无法撤销。"
+          }
+        }
+      }
+    },
+    "These terms apply to the Wayfolio iOS app. Wayfolio lets you plan adventures, organize routes, and add clues to places. Map details, routes, access, and opening hours may change. Check current conditions before you go, follow local rules, respect others’ privacy, and get permission before entering private property or taking photos where permission is required." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本条款适用于 Wayfolio iOS App。你可以在 Wayfolio 规划探险、安排路线，并为地点添加线索。地图信息、路线、通行条件及开放时间可能变化。出发前请核实最新情况，遵守现场规定，尊重他人隐私。进入私人场地或在需要许可的地点拍摄前，请先取得许可。"
           }
         }
       }
@@ -2982,12 +3273,33 @@
         }
       }
     },
+    "Use the public Wayfolio GitHub issue tracker for bug reports and feature ideas. For a bug, include the app version, iOS version, device model, what you expected, what happened, and steps to reproduce it. Leave out passwords, verification codes, login tokens, and any itinerary or photo that contains sensitive information." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你可以在 Wayfolio 的公开 GitHub Issues 页面报告问题或提出功能建议。报告故障时，请注明 App 版本、iOS 版本、机型、预期结果、实际情况和复现步骤。请勿提交密码、验证码、登录令牌或含有敏感信息的行程与照片。"
+          }
+        }
+      }
+    },
     "User" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "用户"
+          }
+        }
+      }
+    },
+    "User Content" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用户内容"
           }
         }
       }
@@ -2999,6 +3311,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "用户名"
+          }
+        }
+      }
+    },
+    "Using Wayfolio" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用 Wayfolio"
           }
         }
       }
@@ -3100,6 +3422,7 @@
       }
     },
     "Write an introduction before you publish." : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -3196,6 +3519,9 @@
           }
         }
       }
+    },
+    "在发布之前，请再丰富一下你的冒险内容吧！" : {
+
     }
   },
   "version" : "1.0"

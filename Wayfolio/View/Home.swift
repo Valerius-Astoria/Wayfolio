@@ -10,6 +10,7 @@ import SwiftData
 
 struct Home: View {
     @Bindable var mapModel: MapModel
+    var preferredTheme: ColorScheme? = nil
     @Query private var users: [User]
     @State private var isSheetPresented = true
     @State private var isTabPresented = true
@@ -70,10 +71,13 @@ struct Home: View {
                 .presentationBackgroundInteraction(.enabled(upThrough: .medium))
                 .interactiveDismissDisabled()
                 .environment(mapModel)
+                // The sheet has its own presentation-level color scheme.
+                .preferredColorScheme(preferredTheme)
                 .onChange(of: mapModel.sheetDetent) { _, newValue in
                     isTabPresented = newValue != .fraction(0.15)
                 }
             }
+            .preferredColorScheme(preferredTheme)
     }
 }
 

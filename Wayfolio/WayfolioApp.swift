@@ -13,8 +13,17 @@ import SwiftUI
 struct WayfolioApp: App {
     let modelContainer: ModelContainer
     @State private var mapModel = MapModel()
+    @AppStorage(AppPreferenceKey.darkMode) private var darkMode: Bool?
+    @AppStorage(AppPreferenceKey.language) private var language: String?
 
     init() {
+        #if DEBUG
+        if ProcessInfo.processInfo.environment["XCODE_RUNNING_FOR_PREVIEWS"] == "1" {
+            modelContainer = SampleData.shared.modelContainer
+            return
+        }
+        #endif
+
         let schema = Schema([
             Adventure.self,
             Clue.self,
@@ -38,11 +47,21 @@ struct WayfolioApp: App {
 
     var body: some Scene {
         WindowGroup {
-            Home(mapModel: mapModel)
+            Home(mapModel: mapModel, preferredTheme: darkMode.map { $0 ? .dark : .light })
                 .environment(mapModel)
+                .transformEnvironment(\.locale) { locale in
+                    if let language {
+                        locale = Locale(identifier: language)
+                    }
+                }
         }
         .modelContainer(modelContainer)
     }
+}
+
+enum AppPreferenceKey {
+    static let darkMode = "wayfolio.darkMode"
+    static let language = "wayfolio.language"
 }
 
 private extension WayfolioApp {

@@ -68,11 +68,20 @@ struct UserView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbarBackgroundVisibility(.visible, for: .navigationBar)
             .toolbar {
-                EditButton()
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button(isEditing ? "Done" : "Edit") {
+                        withAnimation {
+                            editMode = isEditing ? .inactive : .active
+                        }
+                    }
+                }
             }
             .environment(\.editMode, $editMode)
             .navigationDestination(for: User.self) { ownedBy in
                 MyAdventuresView(user: ownedBy)
+            }
+            .navigationDestination(for: AboutDetailView.Page.self) { page in
+                AboutDetailView(page: page)
             }
             .mapSheetDestinations()
         }
@@ -86,6 +95,10 @@ struct UserView: View {
 
 private struct UserProfileList: View {
     @Bindable var user: User
+    @AppStorage(AppPreferenceKey.darkMode) private var darkMode: Bool?
+    @AppStorage(AppPreferenceKey.language) private var language: String?
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.locale) private var locale
     let isEditing: Bool
     @Binding var selectedPhoto: PhotosPickerItem?
     var isTextFieldFocused: FocusState<Bool>.Binding
@@ -129,9 +142,76 @@ private struct UserProfileList: View {
                     Label("My Adventures", systemImage: "map.fill")
                 }
             }
+            .disabled(isEditing)
+
+            Section("Settings") {
+                Group {
+                    themeRow
+                    languageRow
+                }
+                .listRowInsets(.vertical, 0)
+            }
+            .disabled(isEditing)
+
+            Section("About") {
+                NavigationLink("Terms of Use", value: AboutDetailView.Page.terms)
+                NavigationLink("Support & Feedback", value: AboutDetailView.Page.contact)
+            }
+            .disabled(isEditing)
         }
         .listStyle(.plain)
         .scrollDismissesKeyboard(.interactively)
+    }
+
+    private var themeRow: some View {
+        let isDark = darkMode ?? (colorScheme == .dark)
+
+        return HStack {
+            Text("Theme")
+                .foregroundStyle(isEditing ? .secondary : .primary)
+            Spacer()
+            Button {
+                darkMode = !isDark
+            } label: {
+                Circle()
+                    .fill(isDark ? .black : .white)
+                    .overlay {
+                        Circle()
+                            .strokeBorder(
+                                isEditing ? Color.secondary.opacity(0.4) : Color.primary.opacity(0.5),
+                                lineWidth: 1
+                            )
+                    }
+                    .opacity(isEditing ? 0.5 : 1)
+                    .frame(width: 20, height: 20)
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(.rect)
+            }
+            .buttonStyle(.borderless)
+            .accessibilityLabel("Theme")
+            .accessibilityValue(isDark ? Text("Dark") : Text("Light"))
+        }
+    }
+
+    private var languageRow: some View {
+        let isChinese = language.map { $0 == "zh-Hans" } ?? (locale.language.languageCode?.identifier == "zh")
+
+        return HStack {
+            Text("Language")
+                .foregroundStyle(isEditing ? .secondary : .primary)
+            Spacer()
+            Button {
+                language = isChinese ? "en" : "zh-Hans"
+            } label: {
+                Text(verbatim: isChinese ? "中" : "En")
+                    .font(.body.bold())
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(.rect)
+            }
+            .buttonStyle(.borderless)
+            .accessibilityLabel("Language")
+            .accessibilityValue(isChinese ? Text("Chinese") : Text("English"))
+        }
     }
 }
 
