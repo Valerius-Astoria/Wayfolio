@@ -4,6 +4,176 @@
     "" : {
 
     },
+    "Add a title, an introduction, a cover, a type, and at least one route. Each route needs at least two places." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请添加标题、简介、封面、类型和至少一条路线，且每条路线至少包含两个地点。"
+          }
+        }
+      }
+    },
+    "An account already uses this email. Log in instead." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "该邮箱已注册账户，请直接登录。"
+          }
+        }
+      }
+    },
+    "Choose a stronger password with at least 6 characters." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请设置更安全的密码，至少 6 个字符。"
+          }
+        }
+      }
+    },
+    "Couldn’t Check In" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法签到"
+          }
+        }
+      }
+    },
+    "Couldn’t connect. Check your connection and try again." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法连接，请检查网络后重试。"
+          }
+        }
+      }
+    },
+    "Couldn’t Delete Account" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法删除账户"
+          }
+        }
+      }
+    },
+    "Couldn’t load this adventure. Try again later." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法加载此冒险，请稍后重试。"
+          }
+        }
+      }
+    },
+    "Couldn’t sign in with Apple. Try again." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通过 Apple 登录失败，请重试。"
+          }
+        }
+      }
+    },
+    "For your security, log in again and retry." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "为保障账户安全，请重新登录后再试。"
+          }
+        }
+      }
+    },
+    "Log in again to keep syncing." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请重新登录以继续同步。"
+          }
+        }
+      }
+    },
+    "Not Ready to Publish" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暂时无法发布"
+          }
+        }
+      }
+    },
+    "Something went wrong. Try again." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "出了点问题，请重试。"
+          }
+        }
+      }
+    },
+    "The email or password is incorrect." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "邮箱或密码不正确。"
+          }
+        }
+      }
+    },
+    "This account has been disabled." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此账户已被停用。"
+          }
+        }
+      }
+    },
+    "This email is already used with another sign-in method." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "该邮箱已通过其他方式登录过。"
+          }
+        }
+      }
+    },
+    "Your account changed. Try again." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "账户已变更，请重试。"
+          }
+        }
+      }
+    },
+    "Your email isn’t verified yet. Open the link we sent you, then try again." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "邮箱尚未验证。请打开我们发送的链接后重试。"
+          }
+        }
+      }
+    },
     "—" : {
       "localizations" : {
         "zh-Hans" : {
@@ -853,7 +1023,14 @@
 
     },
     "Connect to the internet to continue." : {
-
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请连接网络后继续。"
+          }
+        }
+      }
     },
     "Contact" : {
       "extractionState" : "stale",
@@ -1261,7 +1438,6 @@
       }
     },
     "Enter a valid email address." : {
-      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -2037,7 +2213,14 @@
 
     },
     "OK" : {
-
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "好"
+          }
+        }
+      }
     },
     "Open" : {
       "localizations" : {
@@ -2901,9 +3084,6 @@
         }
       }
     },
-    "Sign in with Apple didn't return a token. Try again." : {
-
-    },
     "Sign in with Apple once more to delete your account." : {
 
     },
@@ -3236,7 +3416,6 @@
       }
     },
     "Too many attempts. Try again later." : {
-      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -3272,16 +3451,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "类型"
-          }
-        }
-      }
-    },
-    "Unable to Update Waypoint Status" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法更新地点状态"
           }
         }
       }
@@ -3633,9 +3802,6 @@
           }
         }
       }
-    },
-    "在发布之前，请再丰富一下你的冒险内容吧！" : {
-
     }
   },
   "version" : "1.0"

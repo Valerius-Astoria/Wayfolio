@@ -438,7 +438,7 @@ final class SyncEngine {
         } catch {
             guard session == self.session else { return false }
             failures += 1
-            status = isOnline ? .error(error.localizedDescription) : .waitingToSync
+            status = isOnline ? .error(error.userMessage) : .waitingToSync
             // Exponential backoff: 2, 4, 8 … seconds, capped at five minutes.
             schedulePush(after: .seconds(min(300, 1 << min(failures, 9))))
             return false

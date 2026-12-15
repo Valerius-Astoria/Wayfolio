@@ -306,7 +306,8 @@ struct WaypointDetail: View {
                 commitHoursEditor()
             }
         }
-        .alert("Unable to Update Waypoint Status", isPresented: $isShowingCheckFailure) {
+        .alert("Couldn’t Check In", isPresented: $isShowingCheckFailure) {
+            Button("OK", role: .cancel) {}
         } message: {
             Text(checkFailureMessage)
         }
@@ -367,7 +368,7 @@ struct WaypointDetail: View {
     }
 
     private func showCheckFailure(_ error: Error) {
-        checkFailureMessage = error.localizedDescription
+        checkFailureMessage = error.userMessage
         isShowingCheckFailure = true
     }
 

@@ -1,3 +1,6 @@
+import AuthenticationServices
+import FirebaseAuth
+import FirebaseFirestore
 import Foundation
 import SwiftData
 
@@ -53,11 +56,59 @@ nonisolated enum SyncFailure: LocalizedError {
     case invalid, offline, unavailable, verification, stale
     var errorDescription: String? {
         switch self {
-        case .invalid: "Couldn’t read this adventure. Try again later."
-        case .offline: "Connect to the internet to continue."
-        case .unavailable: "Please sign in again to sync this account."
-        case .verification: "Check your email to finish signing in. Your work stays on this device until then."
-        case .stale: "The account changed. Please try again."
+        case .invalid: String(localized: "Couldn’t load this adventure. Try again later.")
+        case .offline: String(localized: "Connect to the internet to continue.")
+        case .unavailable: String(localized: "Log in again to keep syncing.")
+        case .verification: String(localized: "Your email isn’t verified yet. Open the link we sent you, then try again.")
+        case .stale: String(localized: "Your account changed. Try again.")
         }
+    }
+}
+
+extension Error {
+    /// A short message for the user. Errors written for the user keep their text;
+    /// backend and system errors become a plain explanation instead of their raw description.
+    var userMessage: String {
+        if self is SyncFailure || self is ConditionFailure || self is LocationError {
+            return localizedDescription
+        }
+        let error = self as NSError
+        if error.domain == AuthErrors.domain, let code = AuthErrorCode(rawValue: error.code) {
+            switch code {
+            case .networkError:
+                return Self.connectionMessage
+            case .invalidEmail:
+                return String(localized: "Enter a valid email address.")
+            case .wrongPassword, .invalidCredential, .userNotFound, .userMismatch:
+                return String(localized: "The email or password is incorrect.")
+            case .emailAlreadyInUse:
+                return String(localized: "An account already uses this email. Log in instead.")
+            case .weakPassword:
+                return String(localized: "Choose a stronger password with at least 6 characters.")
+            case .tooManyRequests:
+                return String(localized: "Too many attempts. Try again later.")
+            case .userDisabled:
+                return String(localized: "This account has been disabled.")
+            case .requiresRecentLogin:
+                return String(localized: "For your security, log in again and retry.")
+            case .accountExistsWithDifferentCredential, .credentialAlreadyInUse:
+                return String(localized: "This email is already used with another sign-in method.")
+            default:
+                break
+            }
+        }
+        if error.domain == NSURLErrorDomain
+            || (error.domain == FirestoreErrorDomain
+                && [FirestoreErrorCode.unavailable.rawValue, FirestoreErrorCode.deadlineExceeded.rawValue].contains(error.code)) {
+            return Self.connectionMessage
+        }
+        if error.domain == ASAuthorizationError.errorDomain {
+            return String(localized: "Couldn’t sign in with Apple. Try again.")
+        }
+        return String(localized: "Something went wrong. Try again.")
+    }
+
+    private static var connectionMessage: String {
+        String(localized: "Couldn’t connect. Check your connection and try again.")
     }
 }

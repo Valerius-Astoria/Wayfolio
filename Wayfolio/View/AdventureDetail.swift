@@ -238,8 +238,10 @@ struct AdventureDetail: View {
                 isConfirming: $isConfirmingPublish
             )
         }
-        .alert("在发布之前，请再丰富一下你的冒险内容吧！", isPresented: $showsPublishRestriction) {
+        .alert("Not Ready to Publish", isPresented: $showsPublishRestriction) {
             Button("OK", role: .cancel) {}
+        } message: {
+            Text("Add a title, an introduction, a cover, a type, and at least one route. Each route needs at least two places.")
         }
         .sheet(isPresented: $showsAddedPrompt, onDismiss: { pendingAddedCopy = nil }) {
             AdventureAddedPrompt {

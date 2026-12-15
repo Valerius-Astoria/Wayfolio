@@ -89,8 +89,10 @@ struct AccountFlows: ViewModifier {
                     deleteAccount(proof)
                 }
             }
-            .alert(message ?? "", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) {
+            .alert("Couldn’t Delete Account", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) {
                 Button("OK", role: .cancel) {}
+            } message: {
+                Text(message ?? "")
             }
     }
 
@@ -115,7 +117,7 @@ struct AccountFlows: ViewModifier {
             do {
                 try await sync.deleteAccount(proof) { mapModel.resetForSignOut() }
             } catch {
-                message = error.localizedDescription
+                message = error.userMessage
             }
         }
     }
@@ -280,7 +282,7 @@ struct AuthView: View {
             } catch SyncFailure.verification where !reportsUnverified {
                 return
             } catch {
-                errorText = error.localizedDescription
+                errorText = error.userMessage
             }
         }
     }
@@ -290,14 +292,14 @@ struct AuthView: View {
         case .success(let authorization):
             guard let credential = authorization.credential as? ASAuthorizationAppleIDCredential,
                   let token = credential.identityToken.flatMap({ String(data: $0, encoding: .utf8) }) else {
-                errorText = String(localized: "Sign in with Apple didn't return a token. Try again.")
+                errorText = String(localized: "Couldn’t sign in with Apple. Try again.")
                 return
             }
             let rawNonce = nonce
             run(.apple) { try await sync?.signInWithApple(idToken: token, rawNonce: rawNonce, fullName: credential.fullName) }
         case .failure(let error):
             if (error as? ASAuthorizationError)?.code != .canceled {
-                errorText = error.localizedDescription
+                errorText = error.userMessage
             }
         }
     }
@@ -326,13 +328,13 @@ private struct AppleReauthenticationView: View {
                 case .success(let authorization):
                     guard let credential = authorization.credential as? ASAuthorizationAppleIDCredential,
                           let token = credential.identityToken.flatMap({ String(data: $0, encoding: .utf8) }) else {
-                        errorText = String(localized: "Sign in with Apple didn't return a token. Try again.")
+                        errorText = String(localized: "Couldn’t sign in with Apple. Try again.")
                         return
                     }
                     let code = credential.authorizationCode.flatMap { String(data: $0, encoding: .utf8) }
                     onConfirm(.apple(idToken: token, rawNonce: nonce, authorizationCode: code))
                 case .failure(let error):
-                    if (error as? ASAuthorizationError)?.code != .canceled { errorText = error.localizedDescription }
+                    if (error as? ASAuthorizationError)?.code != .canceled { errorText = error.userMessage }
                 }
             }
             .frame(height: 44)

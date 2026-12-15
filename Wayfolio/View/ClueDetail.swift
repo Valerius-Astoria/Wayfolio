@@ -236,14 +236,14 @@ struct ClueDetail: View {
                         isComparingImage = true
                         defer { isComparingImage = false }
                         do {
-                            guard let data = try await selectedPhoto.loadTransferable(type: Data.self),
+                            guard let data = try? await selectedPhoto.loadTransferable(type: Data.self),
                                   let image = UIImage(data: data) else {
                                 throw ConditionFailure(String(localized: "The selected photo could not be loaded. Choose it again."))
                             }
                             try photo.check(photo: image)
                             photoError = nil
                         } catch {
-                            photoError = error.localizedDescription
+                            photoError = error.userMessage
                         }
                         clue.photo = photo
                     }
@@ -326,7 +326,7 @@ struct ClueDetail: View {
                             try question.check(answer: answer)
                             questionError = nil
                         } catch {
-                            questionError = error.localizedDescription
+                            questionError = error.userMessage
                         }
                         clue.question = question
                     }
@@ -527,7 +527,7 @@ struct ClueDetail: View {
                 try await location.check()
                 locationError = nil
             } catch {
-                locationError = error.localizedDescription
+                locationError = error.userMessage
             }
             clue.location = location
         }
