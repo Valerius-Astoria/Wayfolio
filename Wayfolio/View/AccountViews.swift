@@ -15,17 +15,28 @@ enum AccountRequest {
 /// Log Out and Delete Account, at the bottom of the profile when signed in.
 struct AccountSection: View {
     @Binding var request: AccountRequest?
-    let isBusy: Bool
+    /// The action in progress, which shows its spinner and disables both rows.
+    let busy: AccountRequest?
 
     var body: some View {
         Section("Account") {
-            Button("Log Out", role: .destructive) { request = .logOut }
-            Button("Delete Account", role: .destructive) { request = .delete }
-            if isBusy {
+            row("Log Out", for: .logOut)
+            row("Delete Account", for: .delete)
+        }
+        .disabled(busy != nil)
+    }
+
+    /// The spinner always takes its space, so the row doesn't shift when it appears.
+    private func row(_ title: LocalizedStringKey, for action: AccountRequest) -> some View {
+        Button(role: .destructive) { request = action } label: {
+            HStack {
+                Text(title)
+                Spacer()
                 ProgressView()
+                    .opacity(busy == action ? 1 : 0)
+                    .accessibilityHidden(busy != action)
             }
         }
-        .disabled(isBusy)
     }
 }
 
@@ -38,7 +49,7 @@ struct AccountFlows: ViewModifier {
     @Environment(MapModel.self) private var mapModel
     @Binding var isAuthenticating: Bool
     @Binding var request: AccountRequest?
-    @Binding var isBusy: Bool
+    @Binding var busy: AccountRequest?
     @State private var isConfirmingLogOut = false
     @State private var isConfirmingDiscard = false
     @State private var isConfirmingDeletion = false
@@ -104,10 +115,10 @@ struct AccountFlows: ViewModifier {
     }
 
     private func logOut(discarding: Bool) {
-        guard let sync else { return }
-        isBusy = true
+        guard let sync, busy == nil else { return }
+        busy = .logOut
         Task {
-            defer { isBusy = false }
+            defer { busy = nil }
             // Account data is about to be deleted, so the map drops every reference to it first.
             let result = await sync.signOut(discardingUnsyncedChanges: discarding) {
                 mapModel.resetForSignOut()
@@ -117,10 +128,10 @@ struct AccountFlows: ViewModifier {
     }
 
     private func deleteAccount(_ proof: SyncEngine.Reauthentication) {
-        guard let sync else { return }
-        isBusy = true
+        guard let sync, busy == nil else { return }
+        busy = .delete
         Task {
-            defer { isBusy = false }
+            defer { busy = nil }
             do {
                 try await sync.deleteAccount(proof) { mapModel.resetForSignOut() }
             } catch {
@@ -236,9 +247,11 @@ struct AuthView: View {
                 handleApple(result)
             }
             .frame(height: 44)
+            // The spinner replaces the button rather than covering its title.
+            .opacity(pending == .apple ? 0 : 1)
             .overlay {
                 if pending == .apple {
-                    ProgressView().tint(.white)
+                    ProgressView()
                 }
             }
             .disabled(isWorking || !isOnline)
@@ -268,18 +281,20 @@ struct AuthView: View {
         }
     }
 
-    /// A button title, with a spinner while its operation runs.
+    /// A button title, with a spinner while its operation runs. The spinner always takes
+    /// its space beside the title, so nothing shifts or overlaps when it appears.
     private func label(_ title: LocalizedStringKey, for action: Pending) -> some View {
         HStack {
             Text(title)
-            if pending == action {
-                Spacer()
-                ProgressView()
-            }
+            Spacer()
+            ProgressView()
+                .opacity(pending == action ? 1 : 0)
+                .accessibilityHidden(pending != action)
         }
     }
 
     private func run(_ action: Pending, reportsUnverified: Bool = true, _ operation: @escaping () async throws -> Void) {
+        guard !isWorking else { return }
         pending = action
         errorText = nil
         Task {

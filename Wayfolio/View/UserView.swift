@@ -19,7 +19,7 @@ struct UserView: View {
     @State private var framingImage: FramingImage?
     @State private var isAuthenticating = false
     @State private var accountRequest: AccountRequest?
-    @State private var isAccountBusy = false
+    @State private var accountBusy: AccountRequest?
     @FocusState private var isTextFieldFocused: Bool
 
     private var isEditing: Bool { editMode.isEditing }
@@ -51,7 +51,7 @@ struct UserView: View {
                     }
                 )
             }
-            .modifier(AccountFlows(isAuthenticating: $isAuthenticating, request: $accountRequest, isBusy: $isAccountBusy))
+            .modifier(AccountFlows(isAuthenticating: $isAuthenticating, request: $accountRequest, busy: $accountBusy))
             .onChange(of: isEditing) { _, editing in
                 if !editing {
                     try? modelContext.save()
@@ -67,7 +67,7 @@ struct UserView: View {
                 isEditing: isEditing,
                 isAuthenticating: $isAuthenticating,
                 accountRequest: $accountRequest,
-                isAccountBusy: isAccountBusy,
+                accountBusy: accountBusy,
                 selectedPhoto: $selectedPhoto,
                 isTextFieldFocused: $isTextFieldFocused
             )
@@ -110,7 +110,7 @@ private struct UserProfileList: View {
     let isEditing: Bool
     @Binding var isAuthenticating: Bool
     @Binding var accountRequest: AccountRequest?
-    let isAccountBusy: Bool
+    let accountBusy: AccountRequest?
     @Binding var selectedPhoto: PhotosPickerItem?
     var isTextFieldFocused: FocusState<Bool>.Binding
 
@@ -176,7 +176,7 @@ private struct UserProfileList: View {
             .disabled(isEditing)
 
             if isSignedIn {
-                AccountSection(request: $accountRequest, isBusy: isAccountBusy)
+                AccountSection(request: $accountRequest, busy: accountBusy)
                     .disabled(isEditing)
             }
         }
