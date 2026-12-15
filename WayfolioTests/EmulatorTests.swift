@@ -1,3 +1,4 @@
+import FirebaseFirestore
 import Foundation
 import SwiftData
 import Testing
@@ -52,12 +53,12 @@ struct EmulatorTests {
     }
 
     /// Polls until `condition` holds, for changes that arrive through listeners.
-    private func eventually(_ condition: () throws -> Bool) async throws -> Bool {
+    private func eventually(_ condition: () async throws -> Bool) async throws -> Bool {
         for _ in 0..<60 {
-            if try condition() { return true }
+            if try await condition() { return true }
             try await Task.sleep(for: .milliseconds(250))
         }
-        return try condition()
+        return try await condition()
     }
 
     private func jpeg(_ color: UIColor) -> Data {
@@ -126,6 +127,120 @@ struct EmulatorTests {
         return try JSONSerialization.jsonObject(with: data) as? [String: Any] ?? [:]
     }
 
+    @Test func savesAndReconnectionSyncWithoutManualPush() async throws {
+        let email = "wayfolio-\(UUID().uuidString.prefix(8).lowercased())@example.com"
+        let password = "correct-horse"
+        try await createVerifiedUser(email: email, password: password)
+        let (container, engine) = try makeDevice()
+        engine.cancelVerification()
+        engine.start()
+        try await engine.signIn(email: email, password: password)
+        let uid = try #require(engine.uid)
+        let context = container.mainContext
+        let me = User.ensureLocal(in: context)
+        let replica = Replica(container)
+        let remote = FirebaseRemote()
+        let profile = remote.profile(uid)
+        #expect(try await profile.getDocument(source: .server).data()?["username"] as? String == "")
+        // An older client has set a handle. A profile save must preserve it.
+        try await profile.updateData(["username": "prior_handle", "updatedAt": FieldValue.serverTimestamp()])
+
+        me.nickname = "First edit"
+        try context.save()
+        #expect(try await eventually { await !replica.hasPendingWork() })
+        #expect(try await remote.fetchAccount(uid: uid).profile?.payload.nickname == "First edit")
+        #expect(try await profile.getDocument(source: .server).data()?["username"] as? String == "prior_handle")
+
+        await engine.setNetworkEnabled(false, includingFirestore: false)
+        me.nickname = "Offline edit"
+        try context.save()
+        #expect(try await eventually { engine.status == .waitingToSync })
+        #expect(await replica.hasPendingWork())
+        await engine.setNetworkEnabled(true, includingFirestore: false)
+        #expect(try await eventually { await !replica.hasPendingWork() })
+        #expect(try await remote.fetchAccount(uid: uid).profile?.payload.nickname == "Offline edit")
+        _ = await engine.signOut(discardingUnsyncedChanges: true)
+    }
+
+    @Test func automaticSyncSendsOrderRepairsMadeByTheListener() async throws {
+        let email = "wayfolio-\(UUID().uuidString.prefix(8).lowercased())@example.com"
+        let password = "correct-horse"
+        try await createVerifiedUser(email: email, password: password)
+        let (container, engine) = try makeDevice()
+        engine.cancelVerification()
+        engine.start()
+        try await engine.signIn(email: email, password: password)
+        let uid = try #require(engine.uid)
+        let context = container.mainContext
+        let me = User.ensureLocal(in: context)
+        let adventure = Adventure(title: "Walk", subtitle: nil, intro: "", owner: me, creator: me)
+        context.insert(adventure)
+        let route = Route(name: "Day 1", brief: nil, intro: nil, on: 1, order: 0, in: adventure)
+        context.insert(route)
+        try context.save()
+        #expect(await engine.pushNow())
+
+        // Simulate another device leaving a gap. No further UI save should be necessary.
+        let remote = FirebaseRemote()
+        var edit = RecordDTO(route)
+        edit.payload.order = 3
+        edit.mutation = UUID()
+        _ = try await remote.push(edit, uid: uid)
+        #expect(try await eventually {
+            let snapshot = try await remote.fetchAccount(uid: uid)
+            return snapshot.adventures.joined().first { $0.id == route.id }?.payload.order == 0
+        })
+        #expect(await engine.signOut() == .signedOut)
+    }
+
+    @Test func signOutSavesAndUploadsTheLastEditBeforeWiping() async throws {
+        let email = "wayfolio-\(UUID().uuidString.prefix(8).lowercased())@example.com"
+        let password = "correct-horse"
+        try await createVerifiedUser(email: email, password: password)
+        let (container, engine) = try makeDevice()
+        engine.cancelVerification()
+        engine.start()
+        try await engine.signIn(email: email, password: password)
+        let context = container.mainContext
+        context.autosaveEnabled = false
+        let me = User.ensureLocal(in: context)
+        me.nickname = "Last edit"
+        let logout = Task.immediate { await engine.signOut() }
+        // A second edit arrives while sign-out is checking the outbox.
+        me.motto = "One more change"
+        #expect(await logout.value == .signedOut)
+
+        try await engine.signIn(email: email, password: password)
+        #expect(User.ensureLocal(in: context).nickname == "Last edit")
+        #expect(User.ensureLocal(in: context).motto == "One more change")
+        _ = await engine.signOut(discardingUnsyncedChanges: true)
+    }
+
+    @Test func rejectedOnlineWriteStaysLocalUntilCorrectedAndSynced() async throws {
+        let email = "wayfolio-\(UUID().uuidString.prefix(8).lowercased())@example.com"
+        let password = "correct-horse"
+        try await createVerifiedUser(email: email, password: password)
+        let (container, engine) = try makeDevice()
+        engine.cancelVerification()
+        engine.start()
+        try await engine.signIn(email: email, password: password)
+        let uid = try #require(engine.uid)
+        let context = container.mainContext
+        let me = User.ensureLocal(in: context)
+        let replica = Replica(container)
+
+        // The profile rule rejects nicknames longer than 128 characters, even online.
+        me.nickname = String(repeating: "a", count: 129)
+        #expect(await engine.signOut() == .unsyncedChanges)
+        #expect(engine.uid == uid)
+        #expect(await replica.hasPendingWork())
+        me.nickname = "Corrected"
+        try context.save()
+        #expect(try await eventually { await !replica.hasPendingWork() })
+        #expect(try await FirebaseRemote().fetchAccount(uid: uid).profile?.payload.nickname == "Corrected")
+        #expect(await engine.signOut() == .signedOut)
+    }
+
     @Test func signOutWipesLocalAccountDataAndLeavesTheCloudUntouched() async throws {
         let email = "wayfolio-\(UUID().uuidString.prefix(8).lowercased())@example.com"
         let password = "correct-horse"
@@ -146,11 +261,16 @@ struct EmulatorTests {
         let adventure = Adventure(title: "Baseline", subtitle: nil, intro: "Cloud copy", types: [.movie],
                                   owner: me, creator: me)
         context.insert(adventure)
-        context.insert(Route(name: "Day 1", brief: nil, intro: nil, on: 1, in: adventure))
+        let route = Route(name: "Day 1", brief: nil, intro: nil, on: 1, in: adventure)
+        context.insert(route)
         me.pinnedAdventureIDs = [adventure.id]
         try context.save()
         #expect(await engine.pushNow(), "Baseline should reach the emulator")
         let adventureID = adventure.id
+        let routeID = route.id
+        // Public adventures from other accounts are cached even on a fresh device.
+        let privateAdventure = FetchDescriptor<Adventure>(predicate: #Predicate { $0.id == adventureID })
+        let privateRoute = FetchDescriptor<Route>(predicate: #Predicate { $0.id == routeID })
 
         // Offline edits.
         await engine.setNetworkEnabled(false)
@@ -161,7 +281,8 @@ struct EmulatorTests {
         // The final push fails, so the user is asked. Cancelling keeps everything.
         #expect(await engine.signOut() == .unsyncedChanges)
         #expect(engine.uid == uid)
-        #expect(try context.fetchCount(FetchDescriptor<Adventure>()) == 1)
+        #expect(try context.fetchCount(privateAdventure) == 1)
+        #expect(try context.fetchCount(privateRoute) == 1)
 
         // Confirming discards the local account data without touching the cloud.
         #expect(await engine.signOut(discardingUnsyncedChanges: true) == .signedOut)
@@ -170,8 +291,8 @@ struct EmulatorTests {
         #expect(locals.count == 1)
         #expect(locals.first?.uid == nil)
         #expect(locals.first?.pinnedAdventureIDs.isEmpty == true)
-        #expect(try context.fetchCount(FetchDescriptor<Adventure>()) == 0)
-        #expect(try context.fetchCount(FetchDescriptor<Route>()) == 0)
+        #expect(try context.fetchCount(privateAdventure) == 0)
+        #expect(try context.fetchCount(privateRoute) == 0)
 
         // Reconnect and read the cloud through a fresh device.
         await engine.setNetworkEnabled(true)

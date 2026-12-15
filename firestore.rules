@@ -1,7 +1,8 @@
 rules_version = '2';
 // Private records in users/<uid> and its descendants carry kind, payload,
 // deleted, mutationId, updatedAt and optionally imagePath. Profiles additionally
-// carry nickname and pinnedAdventureIDs. The path is authoritative.
+// carry username, nickname and pinnedAdventureIDs. The path is authoritative.
+// usernames/<lowercase handle> contains only the UID holding that reservation.
 // publicAdventures/<UUID> contains the public display fields, server timestamp,
 // creator, item count and active version. Versioned items contain only content.
 // A staged release and a superseded release are both invisible to guests.
@@ -34,6 +35,10 @@ service cloud.firestore {
       return n is int && n >= low && n <= high;
     }
 
+    function validHandle(handle) {
+      return handle is string && handle.matches('[a-z0-9_]{3,24}');
+    }
+
     function validRecord(d, uid) {
       return text(d.kind, 32) && d.payload is map && d.payload.size() <= 64 &&
         d.deleted is bool && uuid(d.mutationId) && d.updatedAt == request.time &&
@@ -44,8 +49,9 @@ service cloud.firestore {
 
     function isValidUser(d, uid) {
       return d.keys().hasOnly(['kind','payload','deleted','mutationId','updatedAt','imagePath',
-                               'nickname','pinnedAdventureIDs']) &&
+                               'username','nickname','pinnedAdventureIDs']) &&
         validRecord(d, uid) && text(d.nickname, 128) &&
+        (d.username == '' || validHandle(d.username)) &&
         d.pinnedAdventureIDs is list && d.pinnedAdventureIDs.size() <= 10000;
     }
 
@@ -66,6 +72,13 @@ service cloud.firestore {
       }
     }
 
+    match /usernames/{name} {
+      allow get: if isAuthenticated() && validHandle(name);
+      allow create: if validHandle(name) && request.resource.data.keys().hasOnly(['uid']) &&
+        isOwner(request.resource.data.uid);
+      allow delete: if isOwner(resource.data.uid);
+    }
+
     function releaseImage(uid, adventure, version, item) {
       return 'releases/' + uid + '/' + adventure + '/' + version + '/' + item;
     }
@@ -80,9 +93,12 @@ service cloud.firestore {
 
     function isValidPublication(d, adventure) {
       return uuid(adventure) && d.keys().hasOnly(['creatorId','version','title','nickname',
-          'coverPath','updatedAt','count']) &&
+          'username','coverPath','updatedAt','count']) &&
         text(d.creatorId, 128) && uuid(d.version) &&
         text(d.title, 512) && d.title.size() > 0 && text(d.nickname, 128) &&
+        (d.username == '' || (validHandle(d.username) &&
+          exists(/databases/$(database)/documents/usernames/$(d.username)) &&
+          get(/databases/$(database)/documents/usernames/$(d.username)).data.uid == d.creatorId)) &&
         d.coverPath == releaseImage(d.creatorId, adventure, d.version, adventure) &&
         between(d.count, 1, 100000) && d.updatedAt == request.time;
     }

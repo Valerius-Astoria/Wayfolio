@@ -62,6 +62,7 @@ struct UserProfileHeader: View {
                     if let motto = user.motto, !motto.isEmpty {
                         Text(motto)
                             .font(.subheadline)
+                            .foregroundStyle(.secondary)
                     }
                 }
                 .accessibilityElement(children: .combine)

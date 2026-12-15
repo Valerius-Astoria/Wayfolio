@@ -15,7 +15,7 @@ nonisolated extension RecordDTO {
     }
 
     /// The private envelope under `users/{uid}`. Image bytes never enter Firestore.
-    func privateDocument(imagePath: String?) throws -> [String: Any] {
+    func privateDocument(imagePath: String?, username: String) throws -> [String: Any] {
         var doc: [String: Any] = [
             "kind": kind.rawValue,
             "payload": try Firestore.Encoder().encode(payload),
@@ -25,6 +25,7 @@ nonisolated extension RecordDTO {
         ]
         if let imagePath { doc["imagePath"] = imagePath }
         if kind == .profile {
+            doc["username"] = username
             doc["nickname"] = payload.nickname ?? ""
             doc["pinnedAdventureIDs"] = (payload.pinnedAdventureIDs ?? []).map(\.uuidString)
         }
@@ -183,7 +184,10 @@ nonisolated final class FirebaseRemote: @unchecked Sendable {
                     }
                 }
                 let imagePath = out.deleted || out.payload.imageDigest == nil ? nil : path
-                transaction.setData(try out.privateDocument(imagePath: imagePath), forDocument: ref)
+                // The server requires a username even when none is reserved. This client
+                // doesn't edit handles, so preserve the current one on every transaction retry.
+                let username = data?["username"] as? String ?? ""
+                transaction.setData(try out.privateDocument(imagePath: imagePath, username: username), forDocument: ref)
                 return PushResult(written: out.payload, merged: merged)
             } catch {
                 errorPointer?.pointee = error as NSError
@@ -271,6 +275,7 @@ nonisolated final class FirebaseRemote: @unchecked Sendable {
             "creatorId": uid,
             "version": release.version.uuidString,
             "title": title,
+            "username": previous.data()?["username"] as? String ?? "",
             "nickname": nickname,
             "coverPath": Self.releaseImagePath(uid: uid, adventure: adventure, version: release.version, item: adventure),
             "updatedAt": FieldValue.serverTimestamp(),

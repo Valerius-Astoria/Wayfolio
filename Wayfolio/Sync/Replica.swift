@@ -70,8 +70,11 @@ actor Replica {
         try db.save()
     }
 
-    func apply(uid: String, profile: RecordDTO?, adventures: [[RecordDTO]], attaching: Bool) throws {
+    /// Returns whether reconciling remote order created local edits to send back.
+    @discardableResult
+    func apply(uid: String, profile: RecordDTO?, adventures: [[RecordDTO]], attaching: Bool) throws -> Bool {
         let db = context()
+        var reordered = false
         let u = User.ensureLocal(in: db)
         guard u.uid == uid || (attaching && u.uid == nil) else { throw SyncFailure.stale }
         let guest = u.uid == nil
@@ -120,7 +123,8 @@ actor Replica {
                     continue
                 }
             }
-            _ = try graph(rows, existing: old, owner: u, creator: creator, db: db)
+            let adventure = try graph(rows, existing: old, owner: u, creator: creator, db: db)
+            if !adventure.isCopy, renumber(adventure) { reordered = true }
         }
         if guest {
             if profile == nil || u.pinnedAdventureIDs != profile?.payload.pinnedAdventureIDs {
@@ -131,6 +135,7 @@ actor Replica {
         }
         try Task.checkCancellation()
         try db.save()
+        return reordered
     }
 
     /// Remote rows overwrite only clean records with an older server version.
@@ -275,15 +280,16 @@ actor Replica {
             a.progressDirty = false
             a.progressFingerprint = RecordDTO(progress: a).fingerprint
         }
-        if owner.isLocal && !a.isCopy { renumber(a) }
         return a
     }
 
     /// After concurrent reorders both sides may claim the same position. Each record kept
     /// its last server write, so close any gaps or ties and push the new numbers.
-    private func renumber(_ a: Adventure) {
+    private func renumber(_ a: Adventure) -> Bool {
+        var changed = false
         func fix<T: SyncModel>(_ items: [T], order: ReferenceWritableKeyPath<T, Int>) {
             for (index, item) in items.enumerated() where item[keyPath: order] != index {
+                changed = true
                 item[keyPath: order] = index
                 item.syncState = .dirty
                 item.mutationID = UUID()
@@ -297,6 +303,7 @@ actor Replica {
             fix(r.waypoints.sorted { $0.order < $1.order }, order: \.order)
             for w in r.waypoints { fix(w.clues.sorted { $0.order < $1.order }, order: \.order) }
         }
+        return changed
     }
 }
 

@@ -51,11 +51,11 @@ final class SyncEngine {
     @ObservationIgnored private var listings: [Listing] = []
     /// Bumped whenever a session ends, so late callbacks from it are dropped.
     @ObservationIgnored private var session = 0
-    @ObservationIgnored private var pushTask: Task<Void, Never>?
+    @ObservationIgnored private var scheduledPush: (deadline: ContinuousClock.Instant, task: Task<Void, Never>)?
+    @ObservationIgnored private var activePush: Task<Bool, Never>?
+    @ObservationIgnored private var saveGeneration = 0
     @ObservationIgnored private var pullTask: Task<Void, Never>?
     @ObservationIgnored private var publicTask: Task<Void, Never>?
-    @ObservationIgnored private var isPushing = false
-    @ObservationIgnored private var pushAgain = false
     @ObservationIgnored private var failures = 0
     @ObservationIgnored private var forcedOffline = false
 
@@ -80,7 +80,7 @@ final class SyncEngine {
         observers.append(NotificationCenter.default.addObserver(
             forName: ModelContext.didSave, object: context, queue: .main
         ) { [weak self] _ in
-            MainActor.assumeIsolated { self?.schedulePush() }
+            MainActor.assumeIsolated { self?.didSaveChanges() }
         })
         monitor.pathUpdateHandler = { [weak self] path in
             Task { @MainActor in self?.setReachable(path.status == .satisfied) }
@@ -138,7 +138,7 @@ final class SyncEngine {
                 try? await remote.db.disableNetwork()
             }
         }
-        isOnline = enabled
+        setReachable(enabled)
     }
 
     private func restoreSession() async {
@@ -262,9 +262,30 @@ final class SyncEngine {
     /// Unsynced work gets one final push. If that fails, nothing is discarded until the
     /// caller confirms. The wipe deletes local records only and never sends deletions.
     func signOut(discardingUnsyncedChanges: Bool = false, beforeWipe: () -> Void = {}) async -> SignOutResult {
-        if uid != nil, !discardingUnsyncedChanges, await replica.hasPendingWork() {
-            await finalPush(timeout: .seconds(20))
-            if await replica.hasPendingWork() { return .unsyncedChanges }
+        if uid != nil, !discardingUnsyncedChanges {
+            // The outbox uses a separate context and cannot see edits awaiting autosave.
+            let context = container.mainContext
+            let deadline = ContinuousClock.now + .seconds(20)
+            let session = self.session
+            while true {
+                do {
+                    if context.hasChanges { try context.save() }
+                } catch {
+                    status = .error(error.userMessage)
+                    return .unsyncedChanges
+                }
+                let generation = saveGeneration
+                let pending = await replica.hasPendingWork()
+                guard session == self.session else { return .unsyncedChanges }
+                // Both saved and unsaved edits can arrive across an await.
+                if !pending, generation == saveGeneration, !context.hasChanges { break }
+                guard ContinuousClock.now < deadline else { return .unsyncedChanges }
+                if pending {
+                    guard isOnline, await finalPush(until: deadline), session == self.session else {
+                        return .unsyncedChanges
+                    }
+                }
+            }
         }
         // Listeners stop before the wipe, so no remote change lands in the next session.
         stopSession()
@@ -335,37 +356,40 @@ final class SyncEngine {
         attachPublic()
     }
 
-    /// Waits for any push in flight, then pushes once more, giving up after `timeout`.
-    private func finalPush(timeout: Duration) async {
-        let clock = ContinuousClock()
-        let deadline = clock.now + timeout
-        while isPushing, clock.now < deadline {
-            try? await Task.sleep(for: .milliseconds(100))
-        }
-        guard clock.now < deadline else { return }
+    /// Join any upload in flight and allow one retry within the sign-out deadline.
+    private func finalPush(until deadline: ContinuousClock.Instant) async -> Bool {
+        let session = self.session
         // Not a task group: a group would wait for the push even after the deadline.
         final class Once { var done = false }
         let once = Once()
-        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
-            let finish = {
+        return await withCheckedContinuation { continuation in
+            let finish = { (success: Bool) in
                 guard !once.done else { return }
                 once.done = true
-                continuation.resume()
+                continuation.resume(returning: success)
+            }
+            let timer = Task {
+                do { try await Task.sleep(until: deadline, clock: .continuous) } catch { return }
+                finish(false)
             }
             Task {
-                await self.pushNow()
-                finish()
-            }
-            Task {
-                try? await Task.sleep(until: deadline, clock: clock)
-                finish()
+                defer { timer.cancel() }
+                guard session == self.session else { return finish(false) }
+                if await pushNow() { return finish(true) }
+                guard !once.done, session == self.session, isOnline else { return finish(false) }
+                try? await Task.sleep(for: .seconds(1))
+                guard !once.done, session == self.session else { return finish(false) }
+                finish(await pushNow())
             }
         }
     }
 
     private func stopSession() {
         session += 1
-        pushTask?.cancel()
+        scheduledPush?.task.cancel()
+        scheduledPush = nil
+        activePush?.cancel()
+        activePush = nil
         pullTask?.cancel()
         publicTask?.cancel()
         privateListeners.forEach { $0.remove() }
@@ -395,20 +419,31 @@ final class SyncEngine {
 
     // MARK: - Push
 
+    private func didSaveChanges() {
+        saveGeneration += 1
+        if activePush == nil { schedulePush() }
+    }
+
     func schedulePush(after delay: Duration = .seconds(2)) {
+        guard !isResetting else { return }
         guard uid != nil else {
             Task { try? await replica.purge() }
             return
         }
-        pushTask?.cancel()
-        pushTask = Task {
-            try? await Task.sleep(for: delay)
+        // Keep the earliest deadline so continuous editing can't postpone sync indefinitely.
+        let deadline = ContinuousClock.now + delay
+        if let scheduledPush, scheduledPush.deadline <= deadline { return }
+        scheduledPush?.task.cancel()
+        let task = Task {
+            do { try await Task.sleep(until: deadline, clock: .continuous) } catch { return }
             guard !Task.isCancelled else { return }
+            scheduledPush = nil
             await pushNow()
         }
+        scheduledPush = (deadline, task)
     }
 
-    /// Pushes everything pending once.
+    /// Concurrent callers share the same upload, including edits made while it runs.
     /// - Returns: `true` when the outbox is empty afterwards.
     @discardableResult
     func pushNow() async -> Bool {
@@ -417,24 +452,41 @@ final class SyncEngine {
             status = .waitingToSync
             return false
         }
-        if isPushing {
-            pushAgain = true
-            return false
-        }
-        isPushing = true
-        defer { isPushing = false }
+        scheduledPush?.task.cancel()
+        scheduledPush = nil
+        if let activePush { return await activePush.value }
         let session = self.session
+        let task = Task {
+            defer { if session == self.session { activePush = nil } }
+            return await drainOutbox(uid: uid, session: session)
+        }
+        activePush = task
+        return await task.value
+    }
+
+    private func drainOutbox(uid: String, session: Int) async -> Bool {
+        guard session == self.session else { return false }
         status = .syncing
         do {
-            repeat {
-                pushAgain = false
-                try await pushOnce(uid: uid, session: session)
-            } while pushAgain && session == self.session
-            guard session == self.session else { return false }
-            failures = 0
-            let pending = await replica.hasPendingWork()
-            status = pending ? .waitingToSync : .idle
-            return !pending
+            while session == self.session {
+                let generation = saveGeneration
+                let box = await replica.outbox()
+                guard session == self.session else { return false }
+                if box.isEmpty {
+                    if generation != saveGeneration { continue }
+                    failures = 0
+                    status = .idle
+                    return true
+                }
+                guard isOnline else {
+                    status = .waitingToSync
+                    return false
+                }
+                try await pushOnce(box, uid: uid, session: session)
+                // Acknowledgements skip records edited during upload. Read their latest
+                // mutations immediately, even if the next save timer hasn't fired yet.
+            }
+            return false
         } catch {
             guard session == self.session else { return false }
             failures += 1
@@ -445,15 +497,14 @@ final class SyncEngine {
         }
     }
 
-    private func pushOnce(uid: String, session: Int) async throws {
-        let box = await replica.outbox()
-        guard !box.isEmpty else { return }
+    private func pushOnce(_ box: Outbox, uid: String, session: Int) async throws {
         var acks = [Ack]()
         var merged = false
         var firstError: Error?
         let rows = box.records + box.progress
         // A few writes in flight at once. Each one is its own transaction.
         for chunk in stride(from: 0, to: rows.count, by: 8).map({ Array(rows[$0..<min($0 + 8, rows.count)]) }) {
+            guard session == self.session else { return }
             await withTaskGroup(of: Result<(Ack, Bool), Error>.self) { group in
                 for row in chunk {
                     group.addTask { [remote] in
@@ -478,11 +529,13 @@ final class SyncEngine {
         }
         guard session == self.session else { return }
         try await replica.acknowledge(acks)
+        guard session == self.session else { return }
         // A merged write carries the other device's fields. Now that the records are clean,
         // the cached listener state applies them.
         if merged { schedulePull() }
 
         for release in box.releases {
+            guard session == self.session else { return }
             do {
                 if release.snapshot.isEmpty {
                     try await remote.unpublish(adventure: release.adventure, uid: uid)
@@ -499,6 +552,7 @@ final class SyncEngine {
                 firstError = firstError ?? error
             }
         }
+        guard session == self.session else { return }
         try await replica.purge()
         refreshMainContext()
         if let firstError { throw firstError }
@@ -577,8 +631,11 @@ final class SyncEngine {
                 var withImages = [[RecordDTO]]()
                 for group in groups { withImages.append(try await remote.attachImages(group, ids: stale)) }
                 guard session == self.session else { return }
-                try await replica.apply(uid: uid, profile: profile, adventures: withImages, attaching: false)
+                let reordered = try await replica.apply(uid: uid, profile: profile, adventures: withImages, attaching: false)
+                guard session == self.session else { return }
                 refreshMainContext()
+                // Background saves don't trigger the main context's didSave observer.
+                if reordered { didSaveChanges() }
             } catch {
                 // The next snapshot retries. Offline is never shown as a blocking error.
             }

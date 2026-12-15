@@ -37,7 +37,7 @@ const readImage = (actor, path) => blob(actor, path).getMetadata();
 const envelope = {
   kind: 'adventure', payload: {}, mutationId: randomUUID(), deleted: false, updatedAt: serverTimestamp()
 };
-const profile = { ...envelope, kind: 'profile', nickname: 'Alice', pinnedAdventureIDs: [] };
+const profile = { ...envelope, kind: 'profile', username: '', nickname: 'Alice', pinnedAdventureIDs: [] };
 
 test('Private profile and all descendants require a verified owner, including progress', async () => {
   const id = randomUUID();
@@ -54,6 +54,9 @@ test('Private profile and all descendants require a verified owner, including pr
     }
   }
   await assertFails(guest.firestore().collection('users').get());
+  const { username, ...missingUsername } = profile;
+  await assertFails(doc(alice, 'users/alice').set(missingUsername));
+  await assertFails(doc(alice, 'users/alice').set({ ...profile, username: 'Invalid!' }));
   await assertFails(doc(alice, 'users/alice').set({ ...profile, isAdmin: true }));
   await assertSucceeds(doc(apple, 'users/apple').set(profile));
   await assertSucceeds(doc(alice, paths[1]).set({ ...envelope, imagePath: 'covers/alice/' + id }));
@@ -64,7 +67,7 @@ test('Private profile and all descendants require a verified owner, including pr
 
 function release(id, version = randomUUID()) {
   return {
-    creatorId: 'alice', version, title: 'Walk', nickname: 'Alice',
+    creatorId: 'alice', version, title: 'Walk', username: '', nickname: 'Alice',
     coverPath: ['releases', 'alice', id, version, id].join('/'),
     updatedAt: serverTimestamp(), count: 5
   };
@@ -74,6 +77,9 @@ test('Only the creator can publish, edit or remove a valid listing', async () =>
   const id = randomUUID();
   const path = 'publicAdventures/' + id;
   const v = release(id);
+  const { username, ...missingUsername } = v;
+  await assertFails(doc(alice, path).set(missingUsername));
+  await assertFails(doc(alice, path).set({ ...v, username: 'unreserved' }));
   for (const actor of [guest, unverified, bob]) await assertFails(doc(actor, path).set(v));
   await assertFails(doc(alice, path).set({ ...v, creatorId: 'bob' }));
   await assertFails(doc(alice, path).set({ ...v, title: 123 }));
