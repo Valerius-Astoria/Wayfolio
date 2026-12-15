@@ -104,12 +104,42 @@
         }
       }
     },
+    "Log Out?" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要退出登录吗？"
+          }
+        }
+      }
+    },
     "Not Ready to Publish" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "暂时无法发布"
+          }
+        }
+      }
+    },
+    "Restart Adventure?" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要重新开始冒险吗？"
+          }
+        }
+      }
+    },
+    "Some changes haven’t been saved to your account yet. If you log out now, they will be lost." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "部分更改尚未保存到你的账户。如果现在退出登录，这些更改将会丢失。"
           }
         }
       }
@@ -144,6 +174,16 @@
         }
       }
     },
+    "This clears your check-ins and clue progress, then starts again from the first place." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这会清除你的签到和线索进度，并从第一个地点重新开始。"
+          }
+        }
+      }
+    },
     "This email is already used with another sign-in method." : {
       "localizations" : {
         "zh-Hans" : {
@@ -160,6 +200,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "账户已变更，请重试。"
+          }
+        }
+      }
+    },
+    "Your account, adventures, published adventures, and progress will be permanently deleted from all your devices. Copies others have added are kept. This can’t be undone." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的账户、冒险、已发布的冒险及进度将从你的所有设备上永久删除。其他人已添加的副本会被保留。此操作无法撤销。"
+          }
+        }
+      }
+    },
+    "Your adventures will be removed from this device. They stay in your account, so you can log in again to get them back." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的冒险将从此设备上移除，但仍保存在你的账户中，重新登录即可恢复。"
           }
         }
       }
@@ -1185,7 +1245,14 @@
 
     },
     "Delete Account?" : {
-
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要删除账户吗？"
+          }
+        }
+      }
     },
     "Description" : {
       "localizations" : {
@@ -1902,10 +1969,24 @@
 
     },
     "Log Out" : {
-
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "退出登录"
+          }
+        }
+      }
     },
     "Log Out Anyway" : {
-
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仍然退出"
+          }
+        }
+      }
     },
     "Look" : {
       "localizations" : {
@@ -3115,9 +3196,6 @@
     "Sign Up / Log In" : {
 
     },
-    "Some changes haven't reached the cloud. If you log out now, they will be lost from this device." : {
-
-    },
     "Star" : {
       "localizations" : {
         "zh-Hans" : {
@@ -3372,9 +3450,6 @@
         }
       }
     },
-    "This permanently deletes your account, your adventures, your published adventures and your progress, on every device. People who added a copy keep it." : {
-
-    },
     "This photo does not match the reference closely enough. Try again from the place described in the clue." : {
       "localizations" : {
         "zh-Hans" : {
@@ -3506,7 +3581,14 @@
       }
     },
     "Unsynced Changes" : {
-
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有未同步的更改"
+          }
+        }
+      }
     },
     "Use 50 characters or fewer." : {
       "extractionState" : "stale",

@@ -39,6 +39,7 @@ struct AccountFlows: ViewModifier {
     @Binding var isAuthenticating: Bool
     @Binding var request: AccountRequest?
     @Binding var isBusy: Bool
+    @State private var isConfirmingLogOut = false
     @State private var isConfirmingDiscard = false
     @State private var isConfirmingDeletion = false
     @State private var isEnteringPassword = false
@@ -50,7 +51,7 @@ struct AccountFlows: ViewModifier {
         content
             .onChange(of: request) { _, request in
                 switch request {
-                case .logOut: logOut(discarding: false)
+                case .logOut: isConfirmingLogOut = true
                 case .delete: isConfirmingDeletion = true
                 case nil: return
                 }
@@ -59,11 +60,17 @@ struct AccountFlows: ViewModifier {
             .sheet(isPresented: $isAuthenticating) {
                 AuthView()
             }
+            .alert("Log Out?", isPresented: $isConfirmingLogOut) {
+                Button("Cancel", role: .cancel) {}
+                Button("Log Out", role: .destructive) { logOut(discarding: false) }
+            } message: {
+                Text("Your adventures will be removed from this device. They stay in your account, so you can log in again to get them back.")
+            }
             .alert("Unsynced Changes", isPresented: $isConfirmingDiscard) {
                 Button("Cancel", role: .cancel) {}
                 Button("Log Out Anyway", role: .destructive) { logOut(discarding: true) }
             } message: {
-                Text("Some changes haven't reached the cloud. If you log out now, they will be lost from this device.")
+                Text("Some changes haven’t been saved to your account yet. If you log out now, they will be lost.")
             }
             .alert("Delete Account?", isPresented: $isConfirmingDeletion) {
                 Button("Cancel", role: .cancel) {}
@@ -76,7 +83,7 @@ struct AccountFlows: ViewModifier {
                     }
                 }
             } message: {
-                Text("This permanently deletes your account, your adventures, your published adventures and your progress, on every device. People who added a copy keep it.")
+                Text("Your account, adventures, published adventures, and progress will be permanently deleted from all your devices. Copies others have added are kept. This can’t be undone.")
             }
             .alert("Confirm Your Password", isPresented: $isEnteringPassword) {
                 SecureField("Password", text: $password)

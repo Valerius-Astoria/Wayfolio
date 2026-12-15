@@ -48,6 +48,7 @@ struct AdventureDetail: View {
     @State private var continuePressBegan = Date.now
     @State private var isConfirmingEnd = false
     @State private var isConfirmingComplete = false
+    @State private var isConfirmingRestart = false
     @State private var isConfirmingRemoval = false
     @State private var removalName = ""
     @State private var showsAddedPrompt = false
@@ -179,7 +180,7 @@ struct AdventureDetail: View {
                     case .started:
                         continueButton
                     case .ended, .completed:
-                        progressButton("Restart", systemImage: "arrow.counterclockwise", action: restartAdventure)
+                        progressButton("Restart", systemImage: "arrow.counterclockwise") { isConfirmingRestart = true }
                     case .notStarted:
                         if playing.waypointCount > 0 {
                             progressButton("Start", systemImage: "play.fill", action: startAdventure)
@@ -271,6 +272,12 @@ struct AdventureDetail: View {
             Button("Cancel", role: .cancel) {}
         } message: {
             Text("This ends the adventure before every place is checked in. You can restart later, which clears your check-ins and clue progress.")
+        }
+        .alert("Restart Adventure?", isPresented: $isConfirmingRestart) {
+            Button("Restart", role: .destructive, action: restartAdventure)
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("This clears your check-ins and clue progress, then starts again from the first place.")
         }
         .alert("Complete Adventure?", isPresented: $isConfirmingComplete) {
             Button("Complete", action: completeAdventure)

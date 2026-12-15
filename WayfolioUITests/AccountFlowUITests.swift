@@ -48,6 +48,9 @@ final class AccountFlowUITests: XCTestCase {
         snapshot("Signed in")
 
         logOut.tap()
+        let confirmLogOut = app.alerts["Log Out?"]
+        try require(confirmLogOut.waitForExistence(timeout: 5), "Logging out asks for confirmation")
+        confirmLogOut.buttons["Log Out"].tap()
         try reveal(openAuth, timeout: 20, scrollingUp: false)
         openAuth.tap()
         // In Sign Up mode the only "Log In" button is the mode segment.
