@@ -12,7 +12,7 @@ import SwiftUI
 ///
 /// Stored in SwiftData by raw value, so don't reorder or remove existing cases once real data exists.
 /// Sorting follows the raw value.
-enum AdventureType: Int, Codable, Comparable, CaseIterable {
+nonisolated enum AdventureType: Int, Codable, Comparable, CaseIterable {
     // Used to display types in a consistent order.
     static func < (lhs: AdventureType, rhs: AdventureType) -> Bool {
         lhs.rawValue < rhs.rawValue
@@ -31,7 +31,7 @@ enum AdventureType: Int, Codable, Comparable, CaseIterable {
     }
 }
 
-struct IconLabel: Hashable {
+nonisolated struct IconLabel: Hashable {
     var name: String
     var icon: String
     var color: Color = .accentColor

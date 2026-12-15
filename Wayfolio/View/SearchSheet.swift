@@ -52,7 +52,7 @@ struct SearchSheet: View {
         }
     }
 
-    @Query(sort: \Adventure.title) private var adventures: [Adventure]
+    @Query(filter: #Predicate<Adventure> { $0.deletedAt == nil }, sort: \Adventure.title) private var adventures: [Adventure]
     
     @State private var query = ""
     @State private var selectedTypes: Set<AdventureType> = []
@@ -184,14 +184,6 @@ struct SearchSheet: View {
         }
         .environment(\.sheetPath, $mapModel.navigationPath)
         .environment(\.sheetStack, .map)
-        .onChange(of: adventures.map(\.id)) { _, ids in
-            // Drop pins whose adventure no longer exists.
-            let live = Set(ids)
-            guard let user = signedInUser,
-                  user.pinnedAdventureIDs.contains(where: { !live.contains($0) }) else { return }
-            user.pinnedAdventureIDs.removeAll { !live.contains($0) }
-            try? modelContext.save()
-        }
         .sheet(isPresented: Binding(
             get: { adventurePendingRemoval != nil },
             set: { if !$0 { adventurePendingRemoval = nil } }
@@ -377,7 +369,7 @@ struct SearchSheet: View {
     /// The user's single copy of a public adventure, matched by `sourceAdventureId`.
     private func addedCopy(of adventure: Adventure) -> Adventure? {
         adventures.first {
-            $0.owner.isSignedInUser && $0.sourceAdventureId == adventure.id
+            $0.owner.isSignedInUser && $0.sourceAdventureId == adventure.id && $0.publishedVersion == adventure.publishedVersion
         }
     }
 
@@ -388,14 +380,14 @@ struct SearchSheet: View {
 
     private func deletePublished(_ adventure: Adventure) {
         unpin(adventure)
-        modelContext.delete(adventure)
+        adventure.tombstone()
         try? modelContext.save()
     }
 
     private func removeAddedCopy(of adventure: Adventure) {
         guard let copy = addedCopy(of: adventure) else { return }
         unpin(copy)
-        modelContext.delete(copy)
+        copy.tombstone()
         try? modelContext.save()
     }
 }

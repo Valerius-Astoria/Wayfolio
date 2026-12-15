@@ -1,0 +1,208 @@
+rules_version = '2';
+// Private records in users/<uid> and its descendants carry kind, payload,
+// deleted, mutationId, updatedAt and optionally imagePath. Profiles additionally
+// carry nickname and pinnedAdventureIDs. The path is authoritative.
+// publicAdventures/<UUID> contains the public display fields, server timestamp,
+// creator, item count and active version. Versioned items contain only content.
+// A staged release and a superseded release are both invisible to guests.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{path=**} {
+      allow read, write: if false;
+    }
+
+    function isAuthenticated() {
+      return request.auth != null && (
+        request.auth.token.get('email_verified', false) == true ||
+        request.auth.token.firebase.sign_in_provider == 'apple.com'
+      );
+    }
+
+    function isOwner(uid) {
+      return isAuthenticated() && request.auth.uid == uid;
+    }
+
+    function uuid(id) {
+      return id is string && id.matches('[a-fA-F0-9]{8}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{12}');
+    }
+
+    function text(s, max) {
+      return s is string && s.size() <= max;
+    }
+
+    function between(n, low, high) {
+      return n is int && n >= low && n <= high;
+    }
+
+    function validRecord(d, uid) {
+      return text(d.kind, 32) && d.payload is map && d.payload.size() <= 64 &&
+        d.deleted is bool && uuid(d.mutationId) && d.updatedAt == request.time &&
+        (!('imagePath' in d) || d.imagePath == 'avatars/' + uid ||
+          (text(d.imagePath, 256) && d.imagePath.matches('(covers|clues)/[a-zA-Z0-9_-]+/[0-9a-fA-F-]{36}') &&
+            d.imagePath.split('/')[1] == uid));
+    }
+
+    function isValidUser(d, uid) {
+      return d.keys().hasOnly(['kind','payload','deleted','mutationId','updatedAt','imagePath',
+                               'nickname','pinnedAdventureIDs']) &&
+        validRecord(d, uid) && text(d.nickname, 128) &&
+        d.pinnedAdventureIDs is list && d.pinnedAdventureIDs.size() <= 10000;
+    }
+
+    function isValidPrivateItem(d, uid) {
+      return d.keys().hasOnly(['kind','payload','deleted','mutationId','updatedAt','imagePath']) &&
+        validRecord(d, uid);
+    }
+
+    match /users/{uid} {
+      allow read, delete: if isOwner(uid);
+      allow create, update: if isOwner(uid) && isValidUser(request.resource.data, uid);
+
+      // One required path component prevents this recursive rule from
+      // granting an alternative write path to the profile in rules v2.
+      match /{collection}/{rest=**} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid) && isValidPrivateItem(request.resource.data, uid);
+      }
+    }
+
+    function releaseImage(uid, adventure, version, item) {
+      return 'releases/' + uid + '/' + adventure + '/' + version + '/' + item;
+    }
+
+    function uidUnchanged(d) {
+      return isOwner(d.creatorId);
+    }
+
+    function uidNotModified(d) {
+      return d.creatorId == resource.data.creatorId;
+    }
+
+    function isValidPublication(d, adventure) {
+      return uuid(adventure) && d.keys().hasOnly(['creatorId','version','title','nickname',
+          'coverPath','updatedAt','count']) &&
+        text(d.creatorId, 128) && uuid(d.version) &&
+        text(d.title, 512) && d.title.size() > 0 && text(d.nickname, 128) &&
+        d.coverPath == releaseImage(d.creatorId, adventure, d.version, adventure) &&
+        between(d.count, 1, 100000) && d.updatedAt == request.time;
+    }
+
+    function isCurrent(adventure, uid, version) {
+      let root = /databases/$(database)/documents/publicAdventures/$(adventure);
+      return exists(root) && get(root).data.creatorId == uid && get(root).data.version == version;
+    }
+
+    // A first publication stages items before creating the listing. Once a
+    // listing exists, only the original author can stage another version.
+    function canStage(adventure, uid) {
+      let root = /databases/$(database)/documents/publicAdventures/$(adventure);
+      return isOwner(uid) && (!exists(root) || get(root).data.creatorId == uid);
+    }
+
+    function isValidAdventure(p, adventure) {
+      return p.keys().hasOnly(['id','title','subtitle','intro','types','advisories','dayCount','addedAt']) &&
+        p.id == adventure && text(p.title, 512) && p.title.size() > 0 &&
+        text(p.get('subtitle',''), 1024) && text(p.intro, 65536) &&
+        p.types is list && between(p.types.size(), 1, 4) && p.types.hasOnly([0,1,2,3]) &&
+        p.advisories is list && p.advisories.size() <= 128 &&
+        between(p.dayCount, 1, 7) && p.addedAt is number;
+    }
+
+    function isValidRoute(p, adventure) {
+      return p.keys().hasOnly(['id','parent','title','subtitle','intro','day','order','transport']) &&
+        p.parent == adventure && text(p.title, 512) && text(p.get('subtitle',''), 1024) &&
+        text(p.get('intro',''), 65536) && between(p.day, 1, 7) &&
+        p.transport in ['walking','cycling','automobile','transit'];
+    }
+
+    function validCoordinates(p) {
+      return p.latitude is number && p.latitude >= -90 && p.latitude <= 90 &&
+        p.longitude is number && p.longitude >= -180 && p.longitude <= 180 &&
+        p.radius is number && p.radius >= 0 && p.radius <= 50000000;
+    }
+
+    function validSchedule(s) {
+      return s is map && s.keys().hasOnly(['startHour','startMinute','endHour','endMinute']) &&
+        between(s.startHour, 0, 23) && between(s.endHour, 0, 23) &&
+        between(s.startMinute, 0, 59) && between(s.endMinute, 0, 59);
+    }
+
+    function validHours(h) {
+      return h is map && h.keys().hasOnly(['periods']) &&
+        h.periods is list && h.periods.size() <= 168;
+    }
+
+    function isValidWaypoint(p) {
+      return p.keys().hasOnly(['id','parent','order','name','icon','intro','latitude','longitude',
+          'radius','poi','phone','address','shortAddress','url','schedule','hours']) &&
+        text(p.name, 512) && text(p.icon, 256) && text(p.get('intro',''), 65536) &&
+        validCoordinates(p) && text(p.get('poi',''), 512) && text(p.get('phone',''), 256) &&
+        text(p.get('address',''), 4096) && text(p.get('shortAddress',''), 4096) &&
+        (!('url' in p) || (text(p.url, 4096) && p.url.matches('https?://.+'))) &&
+        validSchedule(p.schedule) && (!('hours' in p) || validHours(p.hours));
+    }
+
+    function validLocation(l) {
+      return l is map && l.keys().hasOnly(['latitude','longitude','radius','guide','isChecked']) &&
+        validCoordinates(l) && text(l.get('guide',''), 4096) && l.get('isChecked', false) == false;
+    }
+
+    function validQuestion(q) {
+      return q is map && q.keys().hasOnly(['question','answer','hint','threshhold','isChecked']) &&
+        text(q.question, 16384) && text(q.answer, 4096) && text(q.get('hint',''), 4096) &&
+        between(q.get('threshhold', 5), 0, 10000) && q.get('isChecked', false) == false;
+    }
+
+    function isValidClue(p) {
+      return p.keys().hasOnly(['id','parent','order','name','icon','brief','detail','location',
+          'question','photoName','threshold']) &&
+        text(p.name, 512) && text(p.icon, 256) && text(p.get('brief',''), 4096) &&
+        text(p.detail, 65536) && text(p.get('photoName',''), 512) &&
+        p.get('threshold', 0) is number &&
+        (!('location' in p) || validLocation(p.location)) &&
+        (!('question' in p) || validQuestion(p.question));
+    }
+
+    function isValidLeg(p) {
+      return p.keys().hasOnly(['id','parent','order','start','end','transport','distance','travelTime']) &&
+        uuid(p.start) && uuid(p.end) && p.start != p.end &&
+        p.transport in ['walking','cycling','automobile','transit'] &&
+        p.get('distance', 0) is number && p.get('travelTime', 0) is number;
+    }
+
+    function validContent(kind, p, adventure) {
+      return (kind == 'adventure' && isValidAdventure(p, adventure)) ||
+        (uuid(p.parent) && between(p.order, 0, 100000) &&
+          ((kind == 'route' && isValidRoute(p, adventure)) ||
+           (kind == 'waypoint' && isValidWaypoint(p)) ||
+           (kind == 'clue' && isValidClue(p)) ||
+           (kind == 'leg' && isValidLeg(p))));
+    }
+
+    function isValidReleaseItem(d, adventure, uid, version, item) {
+      return uuid(adventure) && uuid(version) && uuid(item) &&
+        d.keys().hasOnly(['kind','payload','imagePath']) && d.payload is map &&
+        d.payload.id == item && validContent(d.kind, d.payload, adventure) &&
+        (!('imagePath' in d) || (d.kind in ['adventure','clue'] &&
+          d.imagePath == releaseImage(uid, adventure, version, item)));
+    }
+
+    match /publicAdventures/{adventure} {
+      // The index contains published entries only. Removing an entry also
+      // revokes public access to the release items and images.
+      allow get, list: if true;
+      allow create: if uidUnchanged(request.resource.data) &&
+        isValidPublication(request.resource.data, adventure);
+      allow update: if isOwner(resource.data.creatorId) && uidNotModified(request.resource.data) &&
+        isValidPublication(request.resource.data, adventure);
+      allow delete: if isOwner(resource.data.creatorId);
+
+      match /authors/{uid}/releases/{version}/items/{item} {
+        allow read: if isOwner(uid) || isCurrent(adventure, uid, version);
+        allow create, update: if canStage(adventure, uid) &&
+          isValidReleaseItem(request.resource.data, adventure, uid, version, item);
+        allow delete: if isOwner(uid);
+      }
+    }
+  }
+}

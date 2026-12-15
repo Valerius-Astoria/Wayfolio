@@ -30,7 +30,7 @@ struct ClueDetail: View {
     @FocusState private var isTextFieldFocused: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private var isEditing: Bool { mapModel.isEditingClue }
+    private var isEditing: Bool { clue.waypoint.route.adventure.canEdit && mapModel.isEditingClue }
 
     init(clue: Clue) {
         self.clue = clue

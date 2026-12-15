@@ -12,7 +12,18 @@ import SwiftData
 ///
 /// A waypoint is either a point of interest from Apple Maps (`isPOI`) or a custom place
 /// created from raw coordinates.
-@Model class Waypoint {
+@Model nonisolated class Waypoint: SyncModel {
+    var syncState: SyncState = SyncState.dirty
+    var remoteVersion: Int64?
+    var deletedAt: Date?
+    var mutationID = UUID()
+    var fingerprint: String?
+    /// The payload last confirmed by the server, the base for merging concurrent edits.
+    var syncBase: Data?
+    var id = UUID()
+    var updatedAt = Date.now
+    var sourceID: UUID?
+
     var name: String
     var icon: String
     var intro: String?
@@ -34,7 +45,11 @@ import SwiftData
     var order: Int
 
     @Relationship(deleteRule: .cascade, inverse: \Clue.waypoint)
-    var clues: [Clue] = []
+    var allClues: [Clue] = []
+    var clues: [Clue] {
+        get { allClues.filter { $0.deletedAt == nil } }
+        set { allClues = newValue + allClues.filter { $0.deletedAt != nil } }
+    }
     var route: Route
 
     /// Initializer for a POI Item.
@@ -132,10 +147,10 @@ import SwiftData
     }
 
     func deleteClues(at offsets: IndexSet) {
+        guard route.adventure.canEdit else { return }
         let doomed = offsets.map { orderedClues[$0] }
-        clues.removeAll { doomed.contains($0) }
         for clue in doomed {
-            modelContext?.delete(clue)
+            clue.tombstone()
         }
         renumberClues()
         try? modelContext?.save()
@@ -143,6 +158,7 @@ import SwiftData
 
     /// Reorders clues in `orderedClues` and rewrites each clue's `order` (0-based).
     func moveClues(from source: IndexSet, to destination: Int) {
+        guard route.adventure.canEdit else { return }
         var ordered = orderedClues
         let moved = source.sorted().map { ordered[$0] }
         for index in source.sorted(by: >) {

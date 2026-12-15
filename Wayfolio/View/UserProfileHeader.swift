@@ -8,11 +8,14 @@
 import SwiftUI
 import PhotosUI
 
-/// Avatar, nickname, username, and motto shown at the top of `UserView`.
+/// Avatar, nickname, and motto shown at the top of `UserView`.
+///
+/// With `onAuth`, the names give way to a Sign Up / Log In link, for a user who isn't signed in.
 struct UserProfileHeader: View {
     @Bindable var user: User
     var isEditing: Bool
     @Binding var selectedPhoto: PhotosPickerItem?
+    var onAuth: (() -> Void)? = nil
 
     var body: some View {
         HStack(alignment: .center, spacing: 16) {
@@ -45,18 +48,24 @@ struct UserProfileHeader: View {
             .allowsHitTesting(isEditing)
             .accessibilityLabel("Avatar")
 
-            VStack(alignment: .leading, spacing: 4) {
-                Text(user.nickname)
-                    .font(.title2.bold())
-                Text("@\(user.username)")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                if let motto = user.motto, !motto.isEmpty {
-                    Text(motto)
-                        .font(.subheadline)
+            if let onAuth {
+                Button("Sign Up / Log In", action: onAuth)
+                    .font(.title3.weight(.semibold))
+                    // Borderless, so only the text is tappable and not the whole row.
+                    .buttonStyle(.borderless)
+                    .accessibilityIdentifier("auth.open")
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(user.nickname)
+                        .font(.title2.bold())
+                    if let motto = user.motto, !motto.isEmpty {
+                        Text(motto)
+                            .font(.subheadline)
+                    }
                 }
+                .accessibilityElement(children: .combine)
             }
-            .accessibilityElement(children: .combine)
         }
         .listRowInsets(EdgeInsets(top: 12, leading: 16, bottom: 12, trailing: 16))
     }

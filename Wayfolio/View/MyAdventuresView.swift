@@ -294,7 +294,7 @@ struct MyAdventuresView: View {
                 mapModel.selectedRoute = nil
                 mapModel.selectedWaypoint = nil
             }
-            modelContext.delete(adventure)
+            adventure.tombstone()
         }
         try? modelContext.save()
     }

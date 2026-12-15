@@ -11,7 +11,17 @@ import Foundation
 import MapKit
 
 /// One part of an adventure, usually a day: the waypoints to visit in order and the legs between them.
-@Model class Route {
+@Model nonisolated class Route: SyncModel {
+    var syncState: SyncState = SyncState.dirty
+    var remoteVersion: Int64?
+    var deletedAt: Date?
+    var mutationID = UUID()
+    var fingerprint: String?
+    /// The payload last confirmed by the server, the base for merging concurrent edits.
+    var syncBase: Data?
+    var id = UUID()
+    var updatedAt = Date.now
+
     var title: String
     var subtitle: String?
     var intro: String?
@@ -23,9 +33,17 @@ import MapKit
     var adventure: Adventure
 
     @Relationship(deleteRule: .cascade, inverse: \Waypoint.route)
-    var waypoints: [Waypoint] = []
+    var allWaypoints: [Waypoint] = []
+    var waypoints: [Waypoint] {
+        get { allWaypoints.filter { $0.deletedAt == nil } }
+        set { allWaypoints = newValue + allWaypoints.filter { $0.deletedAt != nil } }
+    }
     @Relationship(deleteRule: .cascade, inverse: \PointLeg.route)
-    var pointLegs: [PointLeg] = []
+    var allPointLegs: [PointLeg] = []
+    var pointLegs: [PointLeg] {
+        get { allPointLegs.filter { $0.deletedAt == nil } }
+        set { allPointLegs = newValue + allPointLegs.filter { $0.deletedAt != nil } }
+    }
 
     init(name: String,
          brief: String?,
@@ -87,6 +105,7 @@ import MapKit
 
     /// Appends a stop from an Apple Maps place, starting 15 minutes after this route's last waypoint and lasting 30 minutes.
     func addWaypoint(from item: MKMapItem) {
+        guard adventure.canEdit else { return }
         let waypoint = Waypoint(
             item: item,
             name: nil,
@@ -116,6 +135,7 @@ import MapKit
     ///
     /// Legs to or from a deleted waypoint are deleted too. See `rebuildLegs()`.
     func deleteWaypoints(at offsets: IndexSet) {
+        guard adventure.canEdit else { return }
         let ordered = orderedWaypoints
         let doomedWaypoints = offsets.map { ordered[$0] }
         let remaining = ordered.filter { waypoint in
@@ -125,18 +145,17 @@ import MapKit
         for (index, waypoint) in remaining.enumerated() {
             waypoint.order = index
         }
-        waypoints = remaining
-        // Rebuild before deleting, so no leg still points at a deleted waypoint.
-        rebuildLegs()
         for waypoint in doomedWaypoints {
-            modelContext?.delete(waypoint)
+            waypoint.tombstone()
         }
+        rebuildLegs()
         adventure.demoteIfIncomplete()
         try? modelContext?.save()
     }
 
     /// Moves waypoints in `orderedWaypoints`, then reconnects the legs. See `rebuildLegs()`.
     func moveWaypoints(from source: IndexSet, to destination: Int) {
+        guard adventure.canEdit else { return }
         var ordered = orderedWaypoints
         let moved = source.sorted().map { ordered[$0] }
         for index in source.sorted(by: >) {
@@ -157,6 +176,7 @@ import MapKit
     /// A leg that already joins the same two waypoints is kept, along with its transport type and travel stats.
     /// Missing legs are created with `defaultTransportType`, and legs that no longer join consecutive waypoints are deleted.
     func rebuildLegs() {
+        guard adventure.canEdit else { return }
         let ordered = orderedWaypoints
         var unusedLegs = pointLegs
         var legs: [PointLeg] = []
@@ -175,9 +195,9 @@ import MapKit
             }
         }
 
-        pointLegs = legs
         for leg in unusedLegs {
-            modelContext?.delete(leg)
+            leg.tombstone()
         }
+        pointLegs = legs
     }
 }

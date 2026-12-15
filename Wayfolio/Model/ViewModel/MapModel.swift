@@ -100,6 +100,19 @@ class MapModel: NSObject, MKLocalSearchCompleterDelegate {
         }
     }
     
+    /// Clears selections and navigation before the sign-out wipe deletes the account's records.
+    func resetForSignOut() {
+        selectedAdventure = nil
+        selectedRoute = nil
+        selectedWaypoint = nil
+        drawnRoutes = []
+        navigationPath = NavigationPath()
+        userNavigationPath = NavigationPath()
+        adventureEditMode = .inactive
+        routeEditMode = .inactive
+        clueEditMode = .inactive
+    }
+
     func select(_ adventure: Adventure, preservesRouteEditing: Bool = false) {
         selectedAdventure = adventure
         selectedRoute = nil
@@ -288,7 +301,7 @@ class MapModel: NSObject, MKLocalSearchCompleterDelegate {
                 selectedWaypoint = nil
                 isEditingAdventure = false
             }
-            context.delete(adventure)
+            adventure.tombstone()
         } else if let route: Route = context.registeredModel(for: draft.id) {
             if selectedRoute?.persistentModelID == route.persistentModelID {
                 selectedRoute = nil

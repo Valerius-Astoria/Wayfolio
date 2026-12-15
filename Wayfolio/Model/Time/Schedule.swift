@@ -9,7 +9,7 @@
 /// When the user plans to visit a place.
 ///
 /// Times are stored as separate hour and minute values, because SwiftData can't store `DateComponents`.
-struct Schedule: Codable {
+nonisolated struct Schedule: Codable {
     var startHour: Int
     var startMinute: Int
     var endHour: Int

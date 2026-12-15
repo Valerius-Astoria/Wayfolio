@@ -11,7 +11,17 @@ import SwiftData
 /// The journey between two consecutive waypoints.
 ///
 /// The path comes from Apple Maps directions.
-@Model class PointLeg {
+@Model nonisolated class PointLeg: SyncModel {
+    var syncState: SyncState = SyncState.dirty
+    var remoteVersion: Int64?
+    var deletedAt: Date?
+    var mutationID = UUID()
+    var fingerprint: String?
+    /// The payload last confirmed by the server, the base for merging concurrent edits.
+    var syncBase: Data?
+    var id = UUID()
+    var updatedAt = Date.now
+
     var startingPoint: Waypoint
     var endPoint: Waypoint
     var transportType: TransportType
@@ -44,6 +54,7 @@ import SwiftData
         await request.destination = endPoint.getMKMapItem()
         request.transportType = transportType.directionsTransportType
         let route = try await MKDirections(request: request).calculate().routes.first
+        guard self.route.adventure.canEdit else { return route }
         self.expectedTravelTime = route?.expectedTravelTime
         self.distance = route?.distance
         return route
@@ -51,7 +62,7 @@ import SwiftData
 }
 
 /// How the user travels along a leg.
-enum TransportType: CaseIterable, Codable {
+nonisolated enum TransportType: CaseIterable, Codable {
     case walking, cycling, automobile, transit
 
     /// An SF Symbol name for the transport type.

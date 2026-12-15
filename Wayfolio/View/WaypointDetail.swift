@@ -23,7 +23,7 @@ struct WaypointDetail: View {
     @Environment(MapModel.self) var mapModel
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.sheetPath) private var sheetPath
-    private var isEditing: Bool { editMode.isEditing }
+    private var isEditing: Bool { waypoint.route.adventure.canEdit && editMode.isEditing }
     private var isOwnedByCurrentUser: Bool {
         waypoint.route.adventure.owner.isSignedInUser
     }

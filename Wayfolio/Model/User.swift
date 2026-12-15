@@ -9,10 +9,20 @@ import Foundation
 import SwiftData
 import SwiftUI
 
-@Model class User {
+@Model nonisolated class User: SyncModel {
+    var syncState: SyncState = SyncState.dirty
+    var remoteVersion: Int64?
+    var deletedAt: Date?
+    var mutationID = UUID()
+    var fingerprint: String?
+    /// The payload last confirmed by the server, the base for merging concurrent edits.
+    var syncBase: Data?
+    var id = UUID()
+    var updatedAt = Date.now
+
     /// Profile id. Sample profiles use a fixed id so previews stay stable.
-    var uid: String
-    var username: String
+    var uid: String?
+    var isLocal = false
     var nickname: String
     var intro: String?
     var motto: String?
@@ -23,14 +33,22 @@ import SwiftUI
     @Attribute(.externalStorage)
     var avatar: Data?
     @Relationship(deleteRule: .cascade, inverse: \Adventure.owner)
-    var myAdventures: [Adventure] = []
+    var allMyAdventures: [Adventure] = []
+    var myAdventures: [Adventure] {
+        get { allMyAdventures.filter { $0.deletedAt == nil } }
+        set { allMyAdventures = newValue + allMyAdventures.filter { $0.deletedAt != nil } }
+    }
     /// Adventures this user created. Copies keep pointing at the original creator.
     @Relationship(deleteRule: .deny, inverse: \Adventure.creator)
-    var createdAdventures: [Adventure] = []
+    var allCreatedAdventures: [Adventure] = []
+    var createdAdventures: [Adventure] {
+        get { allCreatedAdventures.filter { $0.deletedAt == nil } }
+        set { allCreatedAdventures = newValue + allCreatedAdventures.filter { $0.deletedAt != nil } }
+    }
     
-    init(uid: String, username: String, nickname: String, intro: String? = nil, avatar: Data? = nil, motto: String? = nil) {
+    init(uid: String?, nickname: String, intro: String? = nil, avatar: Data? = nil, motto: String? = nil) {
         self.uid = uid
-        self.username = username
+        self.isLocal = uid == nil || uid == Self.previewUID
         self.nickname = nickname
         self.intro = intro
         self.avatar = avatar
@@ -39,15 +57,15 @@ import SwiftUI
 
     /// True when this profile is the local user. The guest sample is the other author.
     var isSignedInUser: Bool {
-        uid != Self.guestUID
+        isLocal
     }
     
     /// The one copy of `adventure` this user already keeps, if they have added it.
     func copy(of adventure: Adventure) -> Adventure? {
-        myAdventures.first { $0.sourceAdventureId == adventure.id }
+        myAdventures.first { $0.sourceAdventureId == adventure.id && $0.publishedVersion == adventure.publishedVersion }
     }
 
-    /// Copies `adventure` onto this user. A public adventure can be copied only once.
+    /// Copies `adventure` onto this user. A published version can be copied only once.
     @discardableResult
     func add(_ adventure: Adventure) -> Adventure {
         if let existing = copy(of: adventure) {
@@ -61,18 +79,13 @@ import SwiftUI
 
     /// Fixed id for the local profile.
     static let previewUID = "preview-zaka"
-    /// Username of the preview profile.
-    static let previewUsername = "zaka"
     /// Fixed id for the sample author who publishes adventures the signed-in user does not own.
     static let guestUID = "guest"
-    /// Username of the extra sample profile that owns adventures the signed-in user does not.
-    static let otherUsername = "guest"
 
     /// The local profile.
     static var sample: User {
         User(
             uid: previewUID,
-            username: previewUsername,
             nickname: "ZAKA",
             intro: "I plan adventures and follow the clues wherever they lead.",
             avatar: UIImage(imageLiteralResourceName: "apple").jpegData(compressionQuality: 0.8),
@@ -84,7 +97,6 @@ import SwiftUI
     static var otherSample: User {
         User(
             uid: guestUID,
-            username: otherUsername,
             nickname: "Guest",
             intro: "I publish adventures for others to try."
         )
@@ -95,28 +107,12 @@ import SwiftUI
         ensureLocal(in: context)
     }
 
-    /// Returns the local profile. An existing non-guest user is kept; otherwise the sample profile is inserted.
+    @discardableResult
     static func ensureLocal(in context: ModelContext) -> User {
-        let guest = guestUID
-        var existingDescriptor = FetchDescriptor<User>(predicate: #Predicate { $0.uid != guest })
-        existingDescriptor.fetchLimit = 1
-        if let existing = try? context.fetch(existingDescriptor).first {
-            return existing
-        }
-        let uid = previewUID
-        var descriptor = FetchDescriptor<User>(predicate: #Predicate { $0.uid == uid })
+        var descriptor = FetchDescriptor<User>(predicate: #Predicate { $0.isLocal })
         descriptor.fetchLimit = 1
-        if let existing = try? context.fetch(descriptor).first {
-            if existing.avatar == nil {
-                existing.avatar = UIImage(imageLiteralResourceName: "apple").jpegData(compressionQuality: 0.8)
-            }
-            if existing.motto == nil { existing.motto = "Follow the clues." }
-            if existing.intro == nil {
-                existing.intro = "I plan adventures and follow the clues wherever they lead."
-            }
-            return existing
-        }
-        let user = User.sample
+        if let existing = try? context.fetch(descriptor).first { return existing }
+        let user = User(uid: nil, nickname: String(localized: "Guest"))
         context.insert(user)
         return user
     }

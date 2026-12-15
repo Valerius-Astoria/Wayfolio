@@ -10,7 +10,7 @@ import MapKit
 import SwiftData
 
 /// An SF Symbol offered in `IconMenu`.
-protocol IconPickable: Identifiable, Hashable {
+nonisolated protocol IconPickable: Identifiable, Hashable {
     var iconName: String { get }
     var title: String { get }
 }

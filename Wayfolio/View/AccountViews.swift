@@ -1,0 +1,360 @@
+//
+//  AccountViews.swift
+//  Wayfolio
+//
+
+import AuthenticationServices
+import CryptoKit
+import SwiftUI
+
+/// An account action started from the profile list.
+enum AccountRequest {
+    case logOut, delete
+}
+
+/// Log Out and Delete Account, at the bottom of the profile when signed in.
+struct AccountSection: View {
+    @Binding var request: AccountRequest?
+    let isBusy: Bool
+
+    var body: some View {
+        Section("Account") {
+            Button("Log Out", role: .destructive) { request = .logOut }
+            Button("Delete Account", role: .destructive) { request = .delete }
+            if isBusy {
+                ProgressView()
+            }
+        }
+        .disabled(isBusy)
+    }
+}
+
+/// The authentication screens and account prompts, attached to the root of `UserView`.
+///
+/// A presentation attached to a lazy list row is torn down with the row, and takes the
+/// profile sheet with it. That's why none of these live in `AccountSection`.
+struct AccountFlows: ViewModifier {
+    @Environment(SyncEngine.self) private var sync: SyncEngine?
+    @Environment(MapModel.self) private var mapModel
+    @Binding var isAuthenticating: Bool
+    @Binding var request: AccountRequest?
+    @Binding var isBusy: Bool
+    @State private var isConfirmingDiscard = false
+    @State private var isConfirmingDeletion = false
+    @State private var isEnteringPassword = false
+    @State private var isConfirmingWithApple = false
+    @State private var password = ""
+    @State private var message: String?
+
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: request) { _, request in
+                switch request {
+                case .logOut: logOut(discarding: false)
+                case .delete: isConfirmingDeletion = true
+                case nil: return
+                }
+                self.request = nil
+            }
+            .sheet(isPresented: $isAuthenticating) {
+                AuthView()
+            }
+            .alert("Unsynced Changes", isPresented: $isConfirmingDiscard) {
+                Button("Cancel", role: .cancel) {}
+                Button("Log Out Anyway", role: .destructive) { logOut(discarding: true) }
+            } message: {
+                Text("Some changes haven't reached the cloud. If you log out now, they will be lost from this device.")
+            }
+            .alert("Delete Account?", isPresented: $isConfirmingDeletion) {
+                Button("Cancel", role: .cancel) {}
+                Button("Delete", role: .destructive) {
+                    if sync?.signInMethod == .apple {
+                        isConfirmingWithApple = true
+                    } else {
+                        password = ""
+                        isEnteringPassword = true
+                    }
+                }
+            } message: {
+                Text("This permanently deletes your account, your adventures, your published adventures and your progress, on every device. People who added a copy keep it.")
+            }
+            .alert("Confirm Your Password", isPresented: $isEnteringPassword) {
+                SecureField("Password", text: $password)
+                Button("Cancel", role: .cancel) {}
+                Button("Delete Account", role: .destructive) { deleteAccount(.password(password)) }
+            }
+            .sheet(isPresented: $isConfirmingWithApple) {
+                AppleReauthenticationView { proof in
+                    isConfirmingWithApple = false
+                    deleteAccount(proof)
+                }
+            }
+            .alert(message ?? "", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) {
+                Button("OK", role: .cancel) {}
+            }
+    }
+
+    private func logOut(discarding: Bool) {
+        guard let sync else { return }
+        isBusy = true
+        Task {
+            defer { isBusy = false }
+            // Account data is about to be deleted, so the map drops every reference to it first.
+            let result = await sync.signOut(discardingUnsyncedChanges: discarding) {
+                mapModel.resetForSignOut()
+            }
+            if result == .unsyncedChanges { isConfirmingDiscard = true }
+        }
+    }
+
+    private func deleteAccount(_ proof: SyncEngine.Reauthentication) {
+        guard let sync else { return }
+        isBusy = true
+        Task {
+            defer { isBusy = false }
+            do {
+                try await sync.deleteAccount(proof) { mapModel.resetForSignOut() }
+            } catch {
+                message = error.localizedDescription
+            }
+        }
+    }
+}
+
+/// Sign up or log in with email and password, or with Apple. Opened from the profile and
+/// from the publish prompt.
+///
+/// An email account must be verified before it is used, so after signing up, or logging in
+/// to an unverified account, this screen shows the verification step. It closes once signed in.
+struct AuthView: View {
+    private enum Mode: Hashable { case signUp, logIn }
+    /// The operation in flight, which shows the spinner and disables every control.
+    private enum Pending { case email, apple, verify, resend }
+
+    @Environment(SyncEngine.self) private var sync: SyncEngine?
+    @Environment(\.dismiss) private var dismiss
+    @State private var mode = Mode.signUp
+    @State private var email = ""
+    @State private var password = ""
+    @State private var pending: Pending?
+    @State private var errorText: String?
+    @State private var nonce = ""
+
+    private var isSignUp: Bool { mode == .signUp }
+    private var isWorking: Bool { pending != nil }
+    private var isOnline: Bool { sync?.isOnline == true }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                if case .unverified(let address) = sync?.account {
+                    verification(address)
+                } else {
+                    credentials
+                }
+                if let errorText {
+                    Text(errorText).foregroundStyle(.red)
+                }
+                if !isOnline {
+                    Text("Connect to the internet to continue.").foregroundStyle(.secondary)
+                }
+            }
+            .navigationTitle(title)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }
+                }
+            }
+        }
+        .interactiveDismissDisabled(isWorking)
+        .onChange(of: sync?.account) { _, account in
+            if case .signedIn = account { dismiss() }
+        }
+    }
+
+    private var title: LocalizedStringKey {
+        if case .unverified = sync?.account { return "Verify Your Email" }
+        return isSignUp ? "Sign Up" : "Log In"
+    }
+
+    @ViewBuilder
+    private var credentials: some View {
+        Section {
+            Picker("Mode", selection: $mode) {
+                Text("Sign Up").tag(Mode.signUp)
+                Text("Log In").tag(Mode.logIn)
+            }
+            .pickerStyle(.segmented)
+            .accessibilityIdentifier("auth.mode")
+            TextField("Email", text: $email)
+                .accessibilityIdentifier("auth.email")
+                .textContentType(.emailAddress)
+                .keyboardType(.emailAddress)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+            SecureField("Password", text: $password)
+                .accessibilityIdentifier("auth.password")
+                .textContentType(isSignUp ? .newPassword : .password)
+        } footer: {
+            if isSignUp {
+                Text("We'll email you a verification link. Your adventures stay on this device until you verify.")
+            }
+        }
+        .disabled(isWorking)
+
+        Section {
+            Button {
+                if isSignUp {
+                    run(.email) { try await sync?.register(email: email, password: password) }
+                } else {
+                    // An unverified account moves to the verification step, which explains itself.
+                    run(.email, reportsUnverified: false) { try await sync?.signIn(email: email, password: password) }
+                }
+            } label: {
+                label(isSignUp ? "Create Account" : "Log In", for: .email)
+            }
+            .accessibilityIdentifier("auth.submit")
+            .disabled(isWorking || email.isEmpty || password.count < 6 || !isOnline)
+        }
+
+        Section {
+            SignInWithAppleButton(isSignUp ? .signUp : .signIn) { request in
+                nonce = AppleNonce.random()
+                request.requestedScopes = [.fullName, .email]
+                request.nonce = AppleNonce.sha256(nonce)
+            } onCompletion: { result in
+                handleApple(result)
+            }
+            .frame(height: 44)
+            .overlay {
+                if pending == .apple {
+                    ProgressView().tint(.white)
+                }
+            }
+            .disabled(isWorking || !isOnline)
+        }
+    }
+
+    @ViewBuilder
+    private func verification(_ address: String) -> some View {
+        Section {
+            Text("We sent a verification link to \(address). Open it, then come back here. Your work stays on this device until you verify.")
+                .foregroundStyle(.secondary)
+            Button { run(.verify) { try await sync?.checkVerification() } } label: {
+                label("I've Verified My Email", for: .verify)
+            }
+            .disabled(isWorking || !isOnline)
+            Button { run(.resend) { try await sync?.resendVerification() } } label: {
+                label("Resend Email", for: .resend)
+            }
+            .disabled(isWorking || !isOnline)
+        }
+        Section {
+            Button("Use Another Account", role: .destructive) {
+                errorText = nil
+                sync?.cancelVerification()
+            }
+            .disabled(isWorking)
+        }
+    }
+
+    /// A button title, with a spinner while its operation runs.
+    private func label(_ title: LocalizedStringKey, for action: Pending) -> some View {
+        HStack {
+            Text(title)
+            if pending == action {
+                Spacer()
+                ProgressView()
+            }
+        }
+    }
+
+    private func run(_ action: Pending, reportsUnverified: Bool = true, _ operation: @escaping () async throws -> Void) {
+        pending = action
+        errorText = nil
+        Task {
+            defer { pending = nil }
+            do {
+                try await operation()
+            } catch SyncFailure.verification where !reportsUnverified {
+                return
+            } catch {
+                errorText = error.localizedDescription
+            }
+        }
+    }
+
+    private func handleApple(_ result: Result<ASAuthorization, Error>) {
+        switch result {
+        case .success(let authorization):
+            guard let credential = authorization.credential as? ASAuthorizationAppleIDCredential,
+                  let token = credential.identityToken.flatMap({ String(data: $0, encoding: .utf8) }) else {
+                errorText = String(localized: "Sign in with Apple didn't return a token. Try again.")
+                return
+            }
+            let rawNonce = nonce
+            run(.apple) { try await sync?.signInWithApple(idToken: token, rawNonce: rawNonce, fullName: credential.fullName) }
+        case .failure(let error):
+            if (error as? ASAuthorizationError)?.code != .canceled {
+                errorText = error.localizedDescription
+            }
+        }
+    }
+}
+
+/// Asks for a fresh Sign in with Apple before deleting the account.
+private struct AppleReauthenticationView: View {
+    let onConfirm: (SyncEngine.Reauthentication) -> Void
+    @Environment(\.dismiss) private var dismiss
+    @State private var nonce = ""
+    @State private var errorText: String?
+
+    var body: some View {
+        VStack(spacing: 16) {
+            Text("Confirm with Apple")
+                .font(.headline)
+            Text("Sign in with Apple once more to delete your account.")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+            SignInWithAppleButton(.continue) { request in
+                nonce = AppleNonce.random()
+                request.nonce = AppleNonce.sha256(nonce)
+            } onCompletion: { result in
+                switch result {
+                case .success(let authorization):
+                    guard let credential = authorization.credential as? ASAuthorizationAppleIDCredential,
+                          let token = credential.identityToken.flatMap({ String(data: $0, encoding: .utf8) }) else {
+                        errorText = String(localized: "Sign in with Apple didn't return a token. Try again.")
+                        return
+                    }
+                    let code = credential.authorizationCode.flatMap { String(data: $0, encoding: .utf8) }
+                    onConfirm(.apple(idToken: token, rawNonce: nonce, authorizationCode: code))
+                case .failure(let error):
+                    if (error as? ASAuthorizationError)?.code != .canceled { errorText = error.localizedDescription }
+                }
+            }
+            .frame(height: 44)
+            if let errorText {
+                Text(errorText).foregroundStyle(.red)
+            }
+            Button("Cancel", role: .cancel) { dismiss() }
+        }
+        .padding()
+        .presentationDetents([.height(260)])
+    }
+}
+
+/// The nonce that ties a Sign in with Apple request to the Firebase credential.
+enum AppleNonce {
+    static func random() -> String {
+        let characters = Array("0123456789ABCDEFGHIJKLMNOPQRSTUVXYZabcdefghijklmnopqrstuvwxyz-._")
+        var generator = SystemRandomNumberGenerator()
+        return String((0..<32).map { _ in characters.randomElement(using: &generator)! })
+    }
+
+    static func sha256(_ input: String) -> String {
+        SHA256.hash(data: Data(input.utf8)).map { String(format: "%02x", $0) }.joined()
+    }
+}

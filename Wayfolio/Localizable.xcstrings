@@ -65,6 +65,7 @@
       }
     },
     "“%@” will be removed from Search. People who already added a copy can keep it." : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -85,6 +86,7 @@
       }
     },
     "@%@" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -229,7 +231,6 @@
       }
     },
     "Account" : {
-      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -845,6 +846,15 @@
         }
       }
     },
+    "Confirm with Apple" : {
+
+    },
+    "Confirm Your Password" : {
+
+    },
+    "Connect to the internet to continue." : {
+
+    },
     "Contact" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -919,6 +929,9 @@
         }
       }
     },
+    "Create Account" : {
+
+    },
     "Create an account to save your routes." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -990,6 +1003,12 @@
           }
         }
       }
+    },
+    "Delete Account" : {
+
+    },
+    "Delete Account?" : {
+
     },
     "Description" : {
       "localizations" : {
@@ -1124,7 +1143,6 @@
       }
     },
     "Email" : {
-      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -1147,10 +1165,16 @@
     },
     "Email one of the contacts above with a description of the information you want corrected or removed and enough context to locate it. Keep personal details and sensitive material out of public GitHub issues." : {
       "localizations" : {
-        "zh-Hans" : {
+        "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "请发送邮件联系上方任一联系人，说明你希望更正或删除的信息，并提供足够的线索以便定位。请勿在公开的 GitHub Issues 中发布个人信息或敏感资料。"
+            "value" : "Email one of the contacts below with a description of the information you want corrected or removed and enough context to locate it. Keep personal details and sensitive material out of public GitHub issues."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "请发送邮件联系下方任一联系人，说明你希望更正或删除的信息，并提供足够的线索以便定位。请勿在公开的 GitHub Issues 中发布个人信息或敏感资料。"
           }
         }
       }
@@ -1383,6 +1407,9 @@
         }
       }
     },
+    "Guest" : {
+
+    },
     "Guide" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1486,6 +1513,9 @@
           }
         }
       }
+    },
+    "I've Verified My Email" : {
+
     },
     "Icon" : {
       "localizations" : {
@@ -1692,6 +1722,15 @@
         }
       }
     },
+    "Log In" : {
+
+    },
+    "Log Out" : {
+
+    },
+    "Log Out Anyway" : {
+
+    },
     "Look" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1755,6 +1794,9 @@
           }
         }
       }
+    },
+    "Mode" : {
+
     },
     "Modified Date" : {
       "localizations" : {
@@ -2109,7 +2151,6 @@
       }
     },
     "Password" : {
-      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -2195,6 +2236,9 @@
           }
         }
       }
+    },
+    "People see the version you last published. Publish Update shares your latest edits. Set to Private removes “%@” from Search. People who already added a copy keep it." : {
+
     },
     "Phone" : {
       "localizations" : {
@@ -2367,6 +2411,9 @@
         }
       }
     },
+    "Publish Update" : {
+
+    },
     "Published" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2397,6 +2444,9 @@
         }
       }
     },
+    "Publishing" : {
+
+    },
     "Publishing adventures" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2406,6 +2456,12 @@
           }
         }
       }
+    },
+    "Publishing needs an account. Your adventure stays on this device until you publish it." : {
+
+    },
+    "Publishing…" : {
+
     },
     "question" : {
       "localizations" : {
@@ -2496,6 +2552,9 @@
           }
         }
       }
+    },
+    "Resend Email" : {
+
     },
     "Resend message" : {
       "extractionState" : "stale",
@@ -2817,6 +2876,9 @@
         }
       }
     },
+    "Sign In to Publish" : {
+
+    },
     "Sign in to sync your adventures." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2839,6 +2901,12 @@
         }
       }
     },
+    "Sign in with Apple didn't return a token. Try again." : {
+
+    },
+    "Sign in with Apple once more to delete your account." : {
+
+    },
     "Sign Out" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2860,6 +2928,15 @@
           }
         }
       }
+    },
+    "Sign Up" : {
+
+    },
+    "Sign Up / Log In" : {
+
+    },
+    "Some changes haven't reached the cloud. If you log out now, they will be lost from this device." : {
+
     },
     "Star" : {
       "localizations" : {
@@ -3115,6 +3192,9 @@
         }
       }
     },
+    "This permanently deletes your account, your adventures, your published adventures and your progress, on every device. People who added a copy keep it." : {
+
+    },
     "This photo does not match the reference closely enough. Try again from the place described in the clue." : {
       "localizations" : {
         "zh-Hans" : {
@@ -3256,6 +3336,9 @@
         }
       }
     },
+    "Unsynced Changes" : {
+
+    },
     "Use 50 characters or fewer." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -3266,6 +3349,9 @@
           }
         }
       }
+    },
+    "Use Another Account" : {
+
     },
     "Use at least 8 characters, including a letter and a number." : {
       "extractionState" : "stale",
@@ -3352,6 +3438,9 @@
         }
       }
     },
+    "Verify Your Email" : {
+
+    },
     "View terms" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -3384,6 +3473,9 @@
         }
       }
     },
+    "We sent a verification link to %@. Open it, then come back here. Your work stays on this device until you verify." : {
+
+    },
     "We sent a verification message to %@. Open it to verify your address, then continue." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -3394,6 +3486,9 @@
           }
         }
       }
+    },
+    "We'll email you a verification link. Your adventures stay on this device until you verify." : {
+
     },
     "Weak" : {
       "extractionState" : "stale",
@@ -3436,6 +3531,9 @@
           }
         }
       }
+    },
+    "Will publish when you're back online" : {
+
     },
     "Write an introduction before you publish." : {
       "extractionState" : "stale",

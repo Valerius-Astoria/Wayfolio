@@ -21,7 +21,7 @@ struct AdventureDetail: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.sheetPath) private var sheetPath
     @Environment(\.sheetStack) private var sheetStack
-    private var isEditing: Bool { mapModel.isEditingAdventure }
+    private var isEditing: Bool { adventure.canEdit && mapModel.isEditingAdventure }
     /// Hidden while editing, while the sheet rests at the bottom, and until this user has the adventure.
     private var showsProgressButton: Bool {
         !isEditing && mapModel.sheetDetent != .fraction(0.15) && progressAdventure != nil
@@ -278,12 +278,10 @@ struct AdventureDetail: View {
         }
         .onAppear {
             adventure.ensureDayCountCoversRoutes()
-            adventure.syncTags()
             stackDepthAtAppear = sheetPath.wrappedValue.count
         }
         .onChange(of: adventure.title) { _, _ in adventure.noteModification() }
         .onChange(of: adventure.intro) { _, _ in
-            adventure.syncTags()
             adventure.noteModification()
         }
         .onChange(of: adventure.subtitle) { _, _ in adventure.noteModification() }
@@ -296,7 +294,7 @@ struct AdventureDetail: View {
             Task { @MainActor in
                 try? await Task.sleep(for: .milliseconds(400))
                 if let removalID, let doomed = context.model(for: removalID) as? Adventure {
-                    context.delete(doomed)
+                    doomed.tombstone()
                     try? context.save()
                 }
                 if sheetPath.wrappedValue.count < depth {
@@ -461,7 +459,7 @@ struct AdventureDetail: View {
         let context = modelContext
         Task { @MainActor in
             guard let doomed = context.model(for: copyID) as? Adventure else { return }
-            context.delete(doomed)
+            doomed.tombstone()
             try? context.save()
         }
     }

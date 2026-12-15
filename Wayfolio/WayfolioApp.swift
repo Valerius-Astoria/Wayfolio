@@ -12,17 +12,27 @@ import SwiftUI
 @main
 struct WayfolioApp: App {
     let modelContainer: ModelContainer
+    /// Nil in previews and unit tests, which drive their own engine.
+    private let syncEngine: SyncEngine?
     @State private var mapModel = MapModel()
+    @Environment(\.scenePhase) private var scenePhase
     @AppStorage(AppPreferenceKey.darkMode) private var darkMode: Bool?
     @AppStorage(AppPreferenceKey.language) private var language: String?
 
     init() {
+        let environment = ProcessInfo.processInfo.environment
         #if DEBUG
-        if ProcessInfo.processInfo.environment["XCODE_RUNNING_FOR_PREVIEWS"] == "1" {
+        if environment["XCODE_RUNNING_FOR_PREVIEWS"] == "1" {
             modelContainer = SampleData.shared.modelContainer
+            syncEngine = nil
             return
         }
         #endif
+        let isTesting = environment["XCTestConfigurationFilePath"] != nil
+        // UI tests drive the real app against the emulators, starting signed out with an empty store.
+        let isUITesting = environment["WAYFOLIO_UI_TESTING"] == "1"
+        FirebaseRemote.configure(useEmulators: isTesting || isUITesting || environment["WAYFOLIO_EMULATORS"] == "1")
+        if isUITesting { FirebaseRemote.endPersistedSession() }
 
         let schema = Schema([
             Adventure.self,
@@ -32,23 +42,30 @@ struct WayfolioApp: App {
             User.self,
             Waypoint.self
         ])
-        let storeURL = URL.applicationSupportDirectory.appending(path: "Wayfolio.store")
-        let configuration = ModelConfiguration(schema: schema, url: storeURL)
+        let configuration: ModelConfiguration
+        if isTesting || isUITesting {
+            configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
+        } else {
+            Self.removeLegacyStore()
+            configuration = ModelConfiguration(schema: schema, url: URL.applicationSupportDirectory.appending(path: "Wayfolio-sync.store"))
+        }
 
         do {
             modelContainer = try ModelContainer(for: schema, configurations: [configuration])
         } catch {
-            // If a schema change cannot load the existing store, delete
-            // Application Support/Wayfolio.store (and -wal/-shm) locally, then relaunch.
             fatalError("Could not create ModelContainer: \(error)")
         }
-        Self.seedGuestContent(modelContainer.mainContext)
+        User.ensureLocal(in: modelContainer.mainContext)
+        try? modelContainer.mainContext.save()
+        syncEngine = isTesting ? nil : SyncEngine(container: modelContainer)
+        syncEngine?.start()
     }
 
     var body: some Scene {
         WindowGroup {
             Home(mapModel: mapModel, preferredTheme: darkMode.map { $0 ? .dark : .light })
                 .environment(mapModel)
+                .environment(syncEngine)
                 .transformEnvironment(\.locale) { locale in
                     if let language {
                         locale = Locale(identifier: language)
@@ -56,64 +73,21 @@ struct WayfolioApp: App {
                 }
         }
         .modelContainer(modelContainer)
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { syncEngine?.foreground() }
+        }
+    }
+
+    /// The sync upgrade starts from an empty store. The old one only held development data.
+    private static func removeLegacyStore() {
+        let base = URL.applicationSupportDirectory.appending(path: "Wayfolio.store").path()
+        for suffix in ["", "-wal", "-shm"] {
+            try? FileManager.default.removeItem(atPath: base + suffix)
+        }
     }
 }
 
 enum AppPreferenceKey {
     static let darkMode = "wayfolio.darkMode"
     static let language = "wayfolio.language"
-}
-
-private extension WayfolioApp {
-    /// Inserts the local profile, the Da Vinci sample, and the guest's published sample.
-    static func seedGuestContent(_ context: ModelContext) {
-        let owner = User.ensureLocal(in: context)
-        seedDaVinciSampleIfNeeded(owner: owner, in: context)
-        seedUnownedEmptyAdventure(in: context)
-        try? context.save()
-    }
-
-    /// Gives the local user The Da Vinci Code once. A later delete stays deleted.
-    static func seedDaVinciSampleIfNeeded(owner: User, in context: ModelContext) {
-        let seededKey = "wayfolio.seededDaVinciSample"
-        let title = "The Da Vinci Code"
-        var descriptor = FetchDescriptor<Adventure>(predicate: #Predicate { $0.title == title })
-        descriptor.fetchLimit = 1
-        if (try? context.fetch(descriptor).first) != nil {
-            UserDefaults.standard.set(true, forKey: seededKey)
-            return
-        }
-        guard !UserDefaults.standard.bool(forKey: seededKey) else { return }
-        context.insert(Adventure.createSampleAdventure(owner: owner))
-        UserDefaults.standard.set(true, forKey: seededKey)
-    }
-
-    /// Adds an empty adventure owned by another user, so Search can show items the local user does not own.
-    static func seedUnownedEmptyAdventure(in context: ModelContext) {
-        let username = User.otherUsername
-        var descriptor = FetchDescriptor<User>(predicate: #Predicate { $0.username == username })
-        descriptor.fetchLimit = 1
-        let otherOwner: User
-        if let existing = try? context.fetch(descriptor).first {
-            otherOwner = existing
-        } else {
-            otherOwner = User.otherSample
-            context.insert(otherOwner)
-        }
-        if otherOwner.myAdventures.isEmpty {
-            context.insert(Adventure.createEmptyAdventure(owner: otherOwner))
-        }
-        if !otherOwner.myAdventures.contains(where: \.isPublished) {
-            context.insert(Adventure.createGuestAdventure(owner: otherOwner))
-        }
-        let coverKey = "wayfolio.otherUserCover"
-        if !UserDefaults.standard.bool(forKey: coverKey), let cover = Adventure.otherUserCoverData() {
-            let guestID = User.guestUID
-            let adventures = (try? context.fetch(FetchDescriptor<Adventure>())) ?? []
-            for adventure in adventures where adventure.creator.uid == guestID && adventure.cover != nil {
-                adventure.cover = cover
-            }
-            UserDefaults.standard.set(true, forKey: coverKey)
-        }
-    }
 }

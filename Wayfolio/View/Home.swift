@@ -12,6 +12,7 @@ struct Home: View {
     @Bindable var mapModel: MapModel
     var preferredTheme: ColorScheme? = nil
     @Query private var users: [User]
+    @Environment(SyncEngine.self) private var sync: SyncEngine?
     @State private var isSheetPresented = true
     @State private var isTabPresented = true
 
@@ -38,7 +39,7 @@ struct Home: View {
 
                     Tab("User", systemImage: "person.fill", value: .user) {
                         Group {
-                            if let user = currentUser {
+                            if let user = currentUser, sync?.isResetting != true {
                                 UserView(user: user)
                             } else {
                                 ProgressView()
@@ -76,6 +77,10 @@ struct Home: View {
                 .onChange(of: mapModel.sheetDetent) { _, newValue in
                     isTabPresented = newValue != .fraction(0.15)
                 }
+            }
+            // The sheet is permanent. If a nested presentation tears down and dismisses it, bring it back.
+            .onChange(of: isSheetPresented) { _, isPresented in
+                if !isPresented { isSheetPresented = true }
             }
             .preferredColorScheme(preferredTheme)
     }

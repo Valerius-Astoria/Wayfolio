@@ -17,6 +17,9 @@ struct UserView: View {
     @State private var editMode: EditMode = .inactive
     @State private var selectedPhoto: PhotosPickerItem?
     @State private var framingImage: FramingImage?
+    @State private var isAuthenticating = false
+    @State private var accountRequest: AccountRequest?
+    @State private var isAccountBusy = false
     @FocusState private var isTextFieldFocused: Bool
 
     private var isEditing: Bool { editMode.isEditing }
@@ -48,6 +51,7 @@ struct UserView: View {
                     }
                 )
             }
+            .modifier(AccountFlows(isAuthenticating: $isAuthenticating, request: $accountRequest, isBusy: $isAccountBusy))
             .onChange(of: isEditing) { _, editing in
                 if !editing {
                     try? modelContext.save()
@@ -61,6 +65,9 @@ struct UserView: View {
             UserProfileList(
                 user: user,
                 isEditing: isEditing,
+                isAuthenticating: $isAuthenticating,
+                accountRequest: $accountRequest,
+                isAccountBusy: isAccountBusy,
                 selectedPhoto: $selectedPhoto,
                 isTextFieldFocused: $isTextFieldFocused
             )
@@ -99,14 +106,23 @@ private struct UserProfileList: View {
     @AppStorage(AppPreferenceKey.language) private var language: String?
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.locale) private var locale
+    @Environment(SyncEngine.self) private var sync: SyncEngine?
     let isEditing: Bool
+    @Binding var isAuthenticating: Bool
+    @Binding var accountRequest: AccountRequest?
+    let isAccountBusy: Bool
     @Binding var selectedPhoto: PhotosPickerItem?
     var isTextFieldFocused: FocusState<Bool>.Binding
 
     var body: some View {
         List {
             Section {
-                UserProfileHeader(user: user, isEditing: isEditing, selectedPhoto: $selectedPhoto)
+                UserProfileHeader(
+                    user: user,
+                    isEditing: isEditing,
+                    selectedPhoto: $selectedPhoto,
+                    onAuth: sync == nil || isSignedIn || isEditing ? nil : { isAuthenticating = true }
+                )
 
                 if isEditing {
                     HStack {
@@ -158,9 +174,18 @@ private struct UserProfileList: View {
                 NavigationLink("Support & Feedback", value: AboutDetailView.Page.contact)
             }
             .disabled(isEditing)
+
+            if isSignedIn {
+                AccountSection(request: $accountRequest, isBusy: isAccountBusy)
+                    .disabled(isEditing)
+            }
         }
         .listStyle(.plain)
         .scrollDismissesKeyboard(.interactively)
+    }
+
+    private var isSignedIn: Bool {
+        if case .signedIn = sync?.account { true } else { false }
     }
 
     private var themeRow: some View {

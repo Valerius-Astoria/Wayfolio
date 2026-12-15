@@ -10,7 +10,18 @@ import SwiftData
 
 /// A clue hidden at a waypoint. Conditions can be solved independently; the clue is only
 /// marked done when the user taps Check.
-@Model class Clue {
+@Model nonisolated class Clue: SyncModel {
+    var syncState: SyncState = SyncState.dirty
+    var remoteVersion: Int64?
+    var deletedAt: Date?
+    var mutationID = UUID()
+    var fingerprint: String?
+    /// The payload last confirmed by the server, the base for merging concurrent edits.
+    var syncBase: Data?
+    var id = UUID()
+    var updatedAt = Date.now
+    var sourceID: UUID?
+
     var name: String
     var brief: String?
     var detail: String

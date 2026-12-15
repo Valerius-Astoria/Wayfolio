@@ -198,13 +198,13 @@ struct AuthorAdventuresView: View {
             return adventure
         }
         return author.createdAdventures.first {
-            $0.isCopy && $0.owner.isSignedInUser && $0.sourceAdventureId == adventure.id
+            $0.isCopy && $0.owner.isSignedInUser && $0.sourceAdventureId == adventure.id && $0.publishedVersion == adventure.publishedVersion
         }
     }
 
     private func removeCopy(of adventure: Adventure) {
         guard let copy = visitorCopy(of: adventure) else { return }
-        modelContext.delete(copy)
+        copy.tombstone()
         try? modelContext.save()
     }
 

@@ -22,7 +22,7 @@ struct RouteDetail: View {
     @Bindable var route: Route
     let navigation: RouteNavigation
     
-    private var isEditing: Bool { mapModel.isEditingRoute }
+    private var isEditing: Bool { route.adventure.canEdit && mapModel.isEditingRoute }
     
     var body: some View {
         @Bindable var mapModel = mapModel
@@ -116,7 +116,7 @@ private struct RouteDetailList: View {
     @Environment(MapModel.self) private var mapModel
     @FocusState private var isTextFieldFocused: Bool
 
-    private var isEditing: Bool { mapModel.isEditingRoute }
+    private var isEditing: Bool { route.adventure.canEdit && mapModel.isEditingRoute }
 
     var body: some View {
         List {
@@ -222,7 +222,7 @@ private struct Timeline: View {
     @Environment(\.editMode) private var editMode
     @Environment(\.sheetPath) private var sheetPath
     
-    private var isEditing: Bool { editMode?.wrappedValue.isEditing ?? false }
+    private var isEditing: Bool { route.adventure.canEdit && editMode?.wrappedValue.isEditing == true }
     
     /// The width of the time column. The connecting lines run down its center.
     private let timeColumnWidth: CGFloat = 44

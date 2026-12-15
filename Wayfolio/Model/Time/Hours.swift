@@ -11,7 +11,7 @@ import Foundation
 ///
 /// Each day can have several periods, such as a morning and an evening with a break between them,
 /// and a period can run past midnight. A day with no periods is closed.
-struct Hours: Codable {
+nonisolated struct Hours: Codable {
     /// Raw values match `Calendar`'s `weekday` component (Sunday is `1`).
     enum WeekDay: Int, Codable, CaseIterable {
         case Sun = 1, Mon, Tue, Wed, Thu, Fri, Sat

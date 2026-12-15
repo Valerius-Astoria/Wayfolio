@@ -10,7 +10,22 @@ import SwiftData
 import SwiftUI
 
 /// A multi-day trip, split into routes that each hold the waypoints to visit and the legs between them.
-@Model class Adventure {
+@Model nonisolated class Adventure: SyncModel {
+    var syncState: SyncState = SyncState.dirty
+    var remoteVersion: Int64?
+    var deletedAt: Date?
+    var mutationID = UUID()
+    var fingerprint: String?
+    /// The payload last confirmed by the server, the base for merging concurrent edits.
+    var syncBase: Data?
+    var progressBase: Data?
+    var publishedVersion: UUID?
+    @Attribute(.externalStorage) var publication: Data?
+    var progressVersion: Int64?
+    var progressMutation = UUID()
+    var progressFingerprint: String?
+    var progressDirty = true
+
     // MARK: Content related data
     var title: String
     var subtitle: String?
@@ -20,7 +35,7 @@ import SwiftUI
     var isPublished: Bool = false
     
     /// Derived from the last line of `intro` (see `splitIntro(_:)`). Edit the intro, not this array.
-    var tags: [String] = []
+    var tags: [String] { Self.splitIntro(intro).tags }
     var advisories: [Advisory] = []
     var types: [AdventureType] = []
     
@@ -28,7 +43,11 @@ import SwiftUI
     @Attribute(.externalStorage)
     var cover: Data?
     @Relationship(deleteRule: .cascade, inverse: \Route.adventure)
-    var routes: [Route] = []
+    var allRoutes: [Route] = []
+    var routes: [Route] {
+        get { allRoutes.filter { $0.deletedAt == nil } }
+        set { allRoutes = newValue + allRoutes.filter { $0.deletedAt != nil } }
+    }
     /// Creator created or published the adventure.
     var creator: User
     /// Owner created or added the adventure.
@@ -53,7 +72,6 @@ import SwiftUI
         self.title = title
         self.subtitle = subtitle
         self.intro = intro
-        self.tags = Self.splitIntro(intro).tags
         self.types = types
         self.cover = cover
         self.dayCount = min(Self.maxDays, max(1, dayCount)) // Ensures dayCount ranges between 1 and `maxDays`.
@@ -92,11 +110,11 @@ import SwiftUI
     var isCopy: Bool { sourceAdventureId != nil }
 
     /// The creator can edit the original.
-    var canEdit: Bool { !isCopy }
+    var canEdit: Bool { deletedAt == nil && !isCopy && owner.isLocal && creator === owner }
     
     /// Whether the adventure has enough content to publish, and it is not a copy.
     var canPublish: Bool {
-        guard !isCopy else { return false }
+        guard canEdit, owner.uid != nil else { return false }
         if title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return false }
         if intro.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return false }
         if cover == nil || cover?.isEmpty == true { return false }
@@ -159,12 +177,6 @@ import SwiftUI
     /// The introduction without its tag line, for display.
     var introBody: String { Self.splitIntro(intro).body }
 
-    /// Rewrites `tags` from the last line of `intro`.
-    func syncTags() {
-        let parsed = Self.splitIntro(intro).tags
-        if tags != parsed { tags = parsed }
-    }
-
     /// Changes the modification time and saves the adventure in model context.
     private func save() {
         updatedAt = .now
@@ -200,25 +212,33 @@ import SwiftUI
         save()
     }
 
-    /// Publishes the adventure when `canPublish` is true.
+    /// Queues a release of the adventure as it is now, when `canPublish` is true.
     ///
-    /// - Returns: `true` when the adventure was published.
+    /// The snapshot is stored locally, so later edits stay private until the next Publish Update.
+    /// `isPublished` turns true only after the sync engine uploads the release.
+    /// - Returns: `true` when the release was queued.
     @discardableResult
     func publish() -> Bool {
         guard canPublish else { return false }
-        isPublished = true
+        guard let snapshot = try? Release(self).encoded() else { return false }
+        publication = snapshot
         save()
         return true
     }
 
-    /// Hides the adventure from Search. Always allowed.
+    /// A Publish or Publish Update request is waiting to upload.
+    var isPublicationPending: Bool { publication.map { !$0.isEmpty } ?? false }
+
+    /// Queues removal from Search. Copies others already added are unaffected.
     func unpublish() {
-        isPublished = false
+        guard canEdit, owner.uid != nil else { return }
+        publication = Data()
         save()
     }
 
     /// Enables swipe-to-delete on
     func deleteAdvisories(at offsets: IndexSet) {
+        guard canEdit else { return }
         advisories.remove(atOffsets: offsets)
         renumberNotes()
         save()
@@ -226,6 +246,7 @@ import SwiftUI
 
     /// Reorders notes and rewrites each note's `order` (0-based).
     func moveNotes(from source: IndexSet, to destination: Int) {
+        guard canEdit else { return }
         advisories.move(fromOffsets: source, toOffset: destination)
         renumberNotes()
         save()
@@ -257,6 +278,7 @@ import SwiftUI
     ///
     /// Routes past the new last day are moved onto that day.
     func setDayCount(_ count: Int) {
+        guard canEdit else { return }
         let newCount = min(Self.maxDays, max(1, count))
         guard newCount != dayCount else { return }
         // Adventurs in days after `newCount` will bed appended to the list of routes in  day `newCount`. 所在天数的路线列表的最后。
@@ -299,6 +321,7 @@ import SwiftUI
 
     /// Moves `route` to `day`, placing it after any routes already on that day.
     func move(_ route: Route, toDay day: Int) {
+        guard canEdit else { return }
         guard (1...dayCount).contains(day), route.day != day else { return }
         let destinationOrder = (routes(on: day).map(\.order).max() ?? -1) + 1
         route.day = day
@@ -308,9 +331,9 @@ import SwiftUI
     
     /// Deletes `doomedRoutes`, along with their waypoints and legs.
     func delete(_ doomedRoutes: [Route]) {
-        routes.removeAll { doomedRoutes.contains($0) }
+        guard canEdit else { return }
         for route in doomedRoutes {
-            modelContext?.delete(route)
+            route.tombstone()
         }
         demoteIfIncomplete()
         save()
@@ -321,7 +344,7 @@ import SwiftUI
     /// Finds the adventures that match `query`.
     ///
     /// Matching ignores case and diacritics. An adventure matches when the query is found in its
-    /// title, one of its tags, one of its types, or its creator's nickname or username.
+    /// title, one of its tags, one of its types, or its creator's nickname.
     /// Results are ranked by where the match was found (see `searchRank(for:)`).
     /// Adventures with the same rank are sorted by title.
     /// - Returns: The matching adventures, or all of `adventures` if `query` is blank.
@@ -354,8 +377,7 @@ import SwiftUI
 
         if types.contains(where: { $0.label.name.localizedStandardContains(query) }) { return 2 }
 
-        if creator.nickname.localizedStandardContains(query)
-            || creator.username.localizedStandardContains(query) { return 3 }
+        if creator.nickname.localizedStandardContains(query) { return 3 }
 
         return nil
     }
@@ -376,7 +398,7 @@ import SwiftUI
             creator: creator
         )
         copy.sourceAdventureId = id
-        copy.tags = tags
+        copy.publishedVersion = publishedVersion
         copy.advisories = advisories.map { Advisory(order: $0.order, icon: $0.icon, body: $0.body) }
 
         var copiedRoutes: [Route] = []
@@ -408,6 +430,7 @@ import SwiftUI
                     order: waypoint.order,
                     route: routeCopy
                 )
+                waypointCopy.sourceID = waypoint.id
                 waypointCopy.poiIdentifier = waypoint.poiIdentifier
                 waypointCopy.checkRadius = waypoint.checkRadius
                 waypointCopy.hours = waypoint.hours
@@ -424,7 +447,7 @@ import SwiftUI
                     var question = clue.question
                     question?.isChecked = false
                     question?.response = nil
-                    return Clue(
+                    let cloned = Clue(
                         clueName: clue.name,
                         brief: clue.brief,
                         detail: clue.detail,
@@ -435,6 +458,8 @@ import SwiftUI
                         waypoint: waypointCopy,
                         order: clue.order
                     )
+                    cloned.sourceID = clue.id
+                    return cloned
                 }
 
                 waypointByID[waypoint.persistentModelID] = waypointCopy
@@ -465,7 +490,7 @@ import SwiftUI
 }
 
 /// A short tip attached to an adventure.
-struct Advisory: Codable, Identifiable {
+nonisolated struct Advisory: Codable, Identifiable {
     var id: UUID = UUID()
     /// Position in the adventure's notes list. Starts at 0.
     var order: Int = 0
@@ -500,7 +525,7 @@ struct Advisory: Codable, Identifiable {
 /// The user's progress through an adventure.
 ///
 /// Stored in SwiftData by raw value, so renaming a case breaks existing data.
-enum Status: String, Codable, CaseIterable {
+nonisolated enum Status: String, Codable, CaseIterable {
     case notStarted, started, ended, completed
 
     var title: LocalizedStringKey {

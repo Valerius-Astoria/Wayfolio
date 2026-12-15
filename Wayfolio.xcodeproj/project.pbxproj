@@ -6,14 +6,49 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		26324F96C4556571CA56D1EF /* FirebaseAuth in Frameworks */ = {isa = PBXBuildFile; productRef = 357E673A6E55E140D5C27C78 /* FirebaseAuth */; };
+		386A4A743D83309838B35289 /* FirebaseFirestore in Frameworks */ = {isa = PBXBuildFile; productRef = F6449A93D5E0304F5DFD7029 /* FirebaseFirestore */; };
+		8FC971AA6C81A913CCF5FAE4 /* FirebaseStorage in Frameworks */ = {isa = PBXBuildFile; productRef = 9CDBD326A3B0C4E2CF163AD3 /* FirebaseStorage */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		0AFB47EE0F4592E958ECEC99 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 31265E5230AEB4270009BDD4 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 31265E5930AEB4270009BDD4;
+			remoteInfo = Wayfolio;
+		};
+		99DE4F41BBE3529B7F5DED9D /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 31265E5230AEB4270009BDD4 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 31265E5930AEB4270009BDD4;
+			remoteInfo = Wayfolio;
+		};
+/* End PBXContainerItemProxy section */
+
 /* Begin PBXFileReference section */
+		2DE86CD9CD6D8CEA9529F57F /* WayfolioUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = WayfolioUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		31265E5A30AEB4270009BDD4 /* Wayfolio.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Wayfolio.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		EEA5D4B8C66004956EF9FCBF /* WayfolioTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = WayfolioTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
+		236669FC6FFDCF4D72A7D629 /* WayfolioUITests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = WayfolioUITests;
+			sourceTree = "<group>";
+		};
 		31265E5C30AEB4270009BDD4 /* Wayfolio */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = Wayfolio;
+			sourceTree = "<group>";
+		};
+		49A303AD211FF9A439ADB651 /* WayfolioTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = WayfolioTests;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -23,6 +58,9 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				26324F96C4556571CA56D1EF /* FirebaseAuth in Frameworks */,
+				386A4A743D83309838B35289 /* FirebaseFirestore in Frameworks */,
+				8FC971AA6C81A913CCF5FAE4 /* FirebaseStorage in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -34,6 +72,9 @@
 			children = (
 				31265E5C30AEB4270009BDD4 /* Wayfolio */,
 				31265E5B30AEB4270009BDD4 /* Products */,
+				49A303AD211FF9A439ADB651 /* WayfolioTests */,
+				317282F530D0BA0800C8F989 /* Frameworks */,
+				236669FC6FFDCF4D72A7D629 /* WayfolioUITests */,
 			);
 			sourceTree = "<group>";
 		};
@@ -41,8 +82,17 @@
 			isa = PBXGroup;
 			children = (
 				31265E5A30AEB4270009BDD4 /* Wayfolio.app */,
+				EEA5D4B8C66004956EF9FCBF /* WayfolioTests.xctest */,
+				2DE86CD9CD6D8CEA9529F57F /* WayfolioUITests.xctest */,
 			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		317282F530D0BA0800C8F989 /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+			);
+			name = Frameworks;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -65,10 +115,55 @@
 			);
 			name = Wayfolio;
 			packageProductDependencies = (
+				357E673A6E55E140D5C27C78 /* FirebaseAuth */,
+				F6449A93D5E0304F5DFD7029 /* FirebaseFirestore */,
+				9CDBD326A3B0C4E2CF163AD3 /* FirebaseStorage */,
 			);
 			productName = Wayfolio;
 			productReference = 31265E5A30AEB4270009BDD4 /* Wayfolio.app */;
 			productType = "com.apple.product-type.application";
+		};
+		A02436166B1A1AE3E75A69FC /* WayfolioTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 19D6F7DBAC140E0B4D5C369E /* Build configuration list for PBXNativeTarget "WayfolioTests" */;
+			buildPhases = (
+				642A6F1D7696D6BEACC72F3E /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				813304B6BA394D51067E409C /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				49A303AD211FF9A439ADB651 /* WayfolioTests */,
+			);
+			name = WayfolioTests;
+			packageProductDependencies = (
+			);
+			productName = WayfolioTests;
+			productReference = EEA5D4B8C66004956EF9FCBF /* WayfolioTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		E3D2CDA7F7F85D84398267BC /* WayfolioUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 8D217D3C818B4C240BF1901C /* Build configuration list for PBXNativeTarget "WayfolioUITests" */;
+			buildPhases = (
+				64BC23C7DAC3138AAAC2FBCB /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				B15D0502C0E460E40F9D4AB5 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				236669FC6FFDCF4D72A7D629 /* WayfolioUITests */,
+			);
+			name = WayfolioUITests;
+			packageProductDependencies = (
+			);
+			productName = WayfolioUITests;
+			productReference = 2DE86CD9CD6D8CEA9529F57F /* WayfolioUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
 		};
 /* End PBXNativeTarget section */
 
@@ -96,6 +191,7 @@
 			mainGroup = 31265E5130AEB4270009BDD4;
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
+				BA5BAD3FFA08ACD67D589429 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 31265E5B30AEB4270009BDD4 /* Products */;
@@ -103,6 +199,8 @@
 			projectRoot = "";
 			targets = (
 				31265E5930AEB4270009BDD4 /* Wayfolio */,
+				A02436166B1A1AE3E75A69FC /* WayfolioTests */,
+				E3D2CDA7F7F85D84398267BC /* WayfolioUITests */,
 			);
 		};
 /* End PBXProject section */
@@ -125,7 +223,36 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		642A6F1D7696D6BEACC72F3E /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		64BC23C7DAC3138AAAC2FBCB /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		813304B6BA394D51067E409C /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = Wayfolio;
+			target = 31265E5930AEB4270009BDD4 /* Wayfolio */;
+			targetProxy = 0AFB47EE0F4592E958ECEC99 /* PBXContainerItemProxy */;
+		};
+		B15D0502C0E460E40F9D4AB5 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = Wayfolio;
+			target = 31265E5930AEB4270009BDD4 /* Wayfolio */;
+			targetProxy = 99DE4F41BBE3529B7F5DED9D /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		31265E6330AEB4280009BDD4 /* Debug */ = {
@@ -272,6 +399,7 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
+				OTHER_LDFLAGS = "-ObjC";
 				PRODUCT_BUNDLE_IDENTIFIER = com.Yiming.Wayfolio;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
@@ -307,6 +435,7 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
+				OTHER_LDFLAGS = "-ObjC";
 				PRODUCT_BUNDLE_IDENTIFIER = com.Yiming.Wayfolio;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
@@ -319,9 +448,68 @@
 			};
 			name = Release;
 		};
+		6CF72885F8C8E754EAC2D9DB /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.Yiming.WayfolioTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Wayfolio.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Wayfolio";
+			};
+			name = Release;
+		};
+		AF9DC4C41408EB30608DA19C /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.Yiming.WayfolioUITests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = Wayfolio;
+			};
+			name = Debug;
+		};
+		B58ED054A133B1904192AD6F /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.Yiming.WayfolioUITests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = Wayfolio;
+			};
+			name = Release;
+		};
+		BF99434E09585516913CCEDE /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.Yiming.WayfolioTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Wayfolio.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Wayfolio";
+			};
+			name = Debug;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		19D6F7DBAC140E0B4D5C369E /* Build configuration list for PBXNativeTarget "WayfolioTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				BF99434E09585516913CCEDE /* Debug */,
+				6CF72885F8C8E754EAC2D9DB /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 		31265E5530AEB4270009BDD4 /* Build configuration list for PBXProject "Wayfolio" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
@@ -340,7 +528,45 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
+		8D217D3C818B4C240BF1901C /* Build configuration list for PBXNativeTarget "WayfolioUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AF9DC4C41408EB30608DA19C /* Debug */,
+				B58ED054A133B1904192AD6F /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		BA5BAD3FFA08ACD67D589429 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/firebase/firebase-ios-sdk";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 13.3.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		357E673A6E55E140D5C27C78 /* FirebaseAuth */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = BA5BAD3FFA08ACD67D589429 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseAuth;
+		};
+		9CDBD326A3B0C4E2CF163AD3 /* FirebaseStorage */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = BA5BAD3FFA08ACD67D589429 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseStorage;
+		};
+		F6449A93D5E0304F5DFD7029 /* FirebaseFirestore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = BA5BAD3FFA08ACD67D589429 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseFirestore;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 31265E5230AEB4270009BDD4 /* Project object */;
 }
