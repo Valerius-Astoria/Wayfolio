@@ -1,6 +1,0 @@
-connectorId: example
-generate:
-  swiftSdk:
-    - outputDir: ../../FirebaseDataConnectGenerated
-      package: DataConnectGenerated
-      clientCache: {}
