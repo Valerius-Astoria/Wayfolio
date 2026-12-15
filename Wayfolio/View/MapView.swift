@@ -116,7 +116,7 @@ struct MapView: View {
     @MapContentBuilder
     private var highlightedPlaceMarker: some MapContent {
         if let place = mapModel.highlightedPlace {
-            Marker(place.name ?? String(localized: "Place"), coordinate: place.location.coordinate)
+            Marker(place.name ?? String(appLocalized: "Place"), coordinate: place.location.coordinate)
                 .tag(MapSelection(MapMarkerID.highlightedPlace))
         }
     }

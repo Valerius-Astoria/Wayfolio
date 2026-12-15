@@ -94,7 +94,7 @@ struct SearchSheet: View {
                         Button {
                             togglePin(adventure)
                         } label: {
-                            Label(isPinned(adventure) ? String(localized: "Unpin") : String(localized: "Pin"), systemImage: isPinned(adventure) ? "pin.slash" : "pin")
+                            Label(isPinned(adventure) ? String(appLocalized: "Unpin") : String(appLocalized: "Pin"), systemImage: isPinned(adventure) ? "pin.slash" : "pin")
                         }
                         .tint(isPinned(adventure) ? .gray : .orange)
                     }
@@ -163,7 +163,7 @@ struct SearchSheet: View {
                     Button {
                         guard let owner = User.signedIn(in: modelContext) else { return }
                         let adventure = Adventure(
-                            title: String(localized: "New Adventure"),
+                            title: String(appLocalized: "New Adventure"),
                             subtitle: nil,
                             intro: "",
                             owner: owner,
@@ -190,7 +190,7 @@ struct SearchSheet: View {
         )) {
             AdventureRemovedPrompt(
                 message: removalMessage,
-                buttonTitle: removalDeletesPublishedAdventure ? String(localized: "Delete") : String(localized: "Remove"),
+                buttonTitle: removalDeletesPublishedAdventure ? String(appLocalized: "Delete") : String(appLocalized: "Remove"),
                 onConfirm: {
                     if let adventure = adventurePendingRemoval {
                         if removalDeletesPublishedAdventure {
@@ -214,11 +214,11 @@ struct SearchSheet: View {
     }
 
     private var removalMessage: String {
-        let name = adventurePendingRemoval?.title ?? String(localized: "this adventure")
+        let name = adventurePendingRemoval?.title ?? String(appLocalized: "this adventure")
         if removalDeletesPublishedAdventure {
-            return String(localized: "You published “\(name)”. Removing it permanently deletes the original, including its routes, places, and clues. This cannot be undone.")
+            return String(appLocalized: "You published “\(name)”. Removing it permanently deletes the original, including its routes, places, and clues. This cannot be undone.")
         }
-        return String(localized: "“\(name)” will be removed from My Adventures. The published original stays available in Search.")
+        return String(appLocalized: "“\(name)” will be removed from My Adventures. The published original stays available in Search.")
     }
 
     /// Three single-line filter menus pinned directly below the search bar.

@@ -303,7 +303,7 @@ import SwiftUI
         let day = min(max(1, day), max(dayCount, 1))
         let existing = routes(on: day)
         let route = Route(
-            name: String(localized: "New Route"),
+            name: String(appLocalized: "New Route"),
             brief: nil,
             intro: nil,
             on: day,
@@ -512,11 +512,11 @@ nonisolated struct Advisory: Codable, Identifiable {
 
         var title: String {
             switch self {
-            case .weather: String(localized: "Weather")
-            case .food: String(localized: "Food")
-            case .money: String(localized: "Money")
-            case .travel: String(localized: "Travel")
-            case .others: String(localized: "Other")
+            case .weather: String(appLocalized: "Weather")
+            case .food: String(appLocalized: "Food")
+            case .money: String(appLocalized: "Money")
+            case .travel: String(appLocalized: "Travel")
+            case .others: String(appLocalized: "Other")
             }
         }
     }

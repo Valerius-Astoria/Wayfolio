@@ -102,9 +102,9 @@ enum LocationError: LocalizedError {
     /// A user-facing explanation of the error.
     var message: String {
         switch self {
-        case .permissionDenied: return String(localized: "Location access is turned off. Allow it in Settings to check in.")
-        case .restricted:       return String(localized: "Location access is restricted on this device, so check-in cannot confirm where you are.")
-        case .unavailable:      return String(localized: "Your location could not be determined. Move to an open area and try again.")
+        case .permissionDenied: return String(appLocalized: "Location access is turned off. Allow it in Settings to check in.")
+        case .restricted:       return String(appLocalized: "Location access is restricted on this device, so check-in cannot confirm where you are.")
+        case .unavailable:      return String(appLocalized: "Your location could not be determined. Move to an open area and try again.")
         }
     }
 

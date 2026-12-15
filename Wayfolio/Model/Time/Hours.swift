@@ -67,7 +67,7 @@ nonisolated struct Hours: Codable {
 
         /// The period formatted for display, such as `"9:00–17:00"`.
         func display() -> String {
-            isAllDay ? String(localized: "Open 24 hours") : "\(open.display())–\(close.display())"
+            isAllDay ? String(appLocalized: "Open 24 hours") : "\(open.display())–\(close.display())"
         }
     }
 
@@ -86,7 +86,7 @@ nonisolated struct Hours: Codable {
         ///
         /// Three or more consecutive days are joined with a dash.
         func daysDisplay() -> String {
-            if days.count == 7 { return String(localized: "Every day") }
+            if days.count == 7 { return String(appLocalized: "Every day") }
 
             let order = WeekDay.calendarOrder
             var runs: [[WeekDay]] = []
@@ -107,7 +107,7 @@ nonisolated struct Hours: Codable {
 
         /// The opening periods formatted for display, one per line, or `"Closed"`.
         func hoursDisplay() -> String {
-            isClosed ? String(localized: "Closed") : periods.map { $0.display() }.joined(separator: "\n")
+            isClosed ? String(appLocalized: "Closed") : periods.map { $0.display() }.joined(separator: "\n")
         }
     }
 

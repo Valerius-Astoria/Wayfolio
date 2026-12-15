@@ -52,7 +52,7 @@ struct POIDetailView: View {
                 }
             }
         }
-        .navigationTitle(item.name ?? String(localized: "Unknown"))
+        .navigationTitle(item.name ?? String(appLocalized: "Unknown"))
         .toolbar {
             ToolbarItem(placement: .automatic) {
                 if mapModel.isEditingRoute {

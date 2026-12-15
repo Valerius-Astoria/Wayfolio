@@ -161,7 +161,7 @@ struct AdventureDetail: View {
                         Button {
                             let order = (adventure.advisories.map(\.order).max() ?? -1) + 1
                             adventure.advisories.append(
-                                Advisory(order: order, icon: Advisory.Symbol.others.rawValue, body: String(localized: "New note"))
+                                Advisory(order: order, icon: Advisory.Symbol.others.rawValue, body: String(appLocalized: "New note"))
                             )
                             try? adventure.modelContext?.save()
                         } label: {
@@ -259,8 +259,8 @@ struct AdventureDetail: View {
         }
         .sheet(isPresented: $isConfirmingRemoval) {
             AdventureRemovedPrompt(
-                message: String(localized: "“\(removalName)” will be removed from My Adventures, including your progress on this copy. The published original stays available in Search."),
-                buttonTitle: String(localized: "Remove"),
+                message: String(appLocalized: "“\(removalName)” will be removed from My Adventures, including your progress on this copy. The published original stays available in Search."),
+                buttonTitle: String(appLocalized: "Remove"),
                 onConfirm: {
                     isConfirmingRemoval = false
                     removeAddedCopy()

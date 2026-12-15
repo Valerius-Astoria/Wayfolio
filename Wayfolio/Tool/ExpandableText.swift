@@ -28,7 +28,7 @@ struct ExpandableText: View {
         var display = AttributedString(isExpanded ? text : result.text)
         guard result.isTruncated else { return display }
 
-        var toggle = AttributedString(isExpanded ? " Less" : " More")
+        var toggle = AttributedString(" " + (isExpanded ? String(appLocalized: "Less") : String(appLocalized: "More")))
         toggle.link = URL(string: "wayfolio://toggle-expandable-text") // Never opened; intercepted by `openURL` below.
         toggle.font = .subheadline.bold()
         display += toggle

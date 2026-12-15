@@ -87,7 +87,21 @@ struct WayfolioApp: App {
     }
 }
 
-enum AppPreferenceKey {
+nonisolated enum AppPreferenceKey {
     static let darkMode = "wayfolio.darkMode"
     static let language = "wayfolio.language"
+}
+
+nonisolated extension String {
+    /// Like `String(localized:)`, but in the language picked in Settings.
+    ///
+    /// SwiftUI `Text` follows the in-app language through the environment locale, while
+    /// `String(localized:)` always uses the system language. This keeps both in step.
+    init(appLocalized resource: LocalizedStringResource) {
+        var resource = resource
+        if let language = UserDefaults.standard.string(forKey: AppPreferenceKey.language) {
+            resource.locale = Locale(identifier: language)
+        }
+        self.init(localized: resource)
+    }
 }

@@ -238,7 +238,7 @@ struct ClueDetail: View {
                         do {
                             guard let data = try? await selectedPhoto.loadTransferable(type: Data.self),
                                   let image = UIImage(data: data) else {
-                                throw ConditionFailure(String(localized: "The selected photo could not be loaded. Choose it again."))
+                                throw ConditionFailure(String(appLocalized: "The selected photo could not be loaded. Choose it again."))
                             }
                             try photo.check(photo: image)
                             photoError = nil
@@ -498,8 +498,8 @@ struct ClueDetail: View {
     private func showQuestionEditorErrors() {
         let question = clue.question?.question.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         let answer = clue.question?.answer.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        questionEditorError = question.isEmpty ? String(localized: "Enter a question.") : nil
-        answerEditorError = answer.isEmpty ? String(localized: "Enter an answer.") : nil
+        questionEditorError = question.isEmpty ? String(appLocalized: "Enter a question.") : nil
+        answerEditorError = answer.isEmpty ? String(appLocalized: "Enter an answer.") : nil
     }
 
     /// Fills each unsolved condition's error so it appears in that section.

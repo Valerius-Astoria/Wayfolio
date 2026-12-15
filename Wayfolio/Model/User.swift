@@ -112,7 +112,7 @@ import SwiftUI
         var descriptor = FetchDescriptor<User>(predicate: #Predicate { $0.isLocal })
         descriptor.fetchLimit = 1
         if let existing = try? context.fetch(descriptor).first { return existing }
-        let user = User(uid: nil, nickname: String(localized: "Guest"))
+        let user = User(uid: nil, nickname: String(appLocalized: "Guest"))
         context.insert(user)
         return user
     }

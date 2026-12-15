@@ -23,10 +23,10 @@ nonisolated enum AdventureType: Int, Codable, Comparable, CaseIterable {
     /// The display name, icon, and color for this type.
     var label: IconLabel {
         switch self {
-        case .novel: IconLabel(name: String(localized: "Novel"), icon: "book.closed.fill", color: .wayfolioInk)
-        case .movie: IconLabel(name: String(localized: "Movie"), icon: "film.fill", color: .wayfolioCrimson)
-        case .anime: IconLabel(name: String(localized: "Anime"), icon: "play.tv.fill", color: .wayfolioTeal)
-        case .manga: IconLabel(name: String(localized: "Manga"), icon: "book.pages.fill", color: .wayfolioAmber)
+        case .novel: IconLabel(name: String(appLocalized: "Novel"), icon: "book.closed.fill", color: .wayfolioInk)
+        case .movie: IconLabel(name: String(appLocalized: "Movie"), icon: "film.fill", color: .wayfolioCrimson)
+        case .anime: IconLabel(name: String(appLocalized: "Anime"), icon: "play.tv.fill", color: .wayfolioTeal)
+        case .manga: IconLabel(name: String(appLocalized: "Manga"), icon: "book.pages.fill", color: .wayfolioAmber)
         }
     }
 }

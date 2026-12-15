@@ -314,7 +314,7 @@ struct AuthView: View {
         case .success(let authorization):
             guard let credential = authorization.credential as? ASAuthorizationAppleIDCredential,
                   let token = credential.identityToken.flatMap({ String(data: $0, encoding: .utf8) }) else {
-                errorText = String(localized: "Couldn’t sign in with Apple. Try again.")
+                errorText = String(appLocalized: "Couldn’t sign in with Apple. Try again.")
                 return
             }
             let rawNonce = nonce
@@ -350,7 +350,7 @@ private struct AppleReauthenticationView: View {
                 case .success(let authorization):
                     guard let credential = authorization.credential as? ASAuthorizationAppleIDCredential,
                           let token = credential.identityToken.flatMap({ String(data: $0, encoding: .utf8) }) else {
-                        errorText = String(localized: "Couldn’t sign in with Apple. Try again.")
+                        errorText = String(appLocalized: "Couldn’t sign in with Apple. Try again.")
                         return
                     }
                     let code = credential.authorizationCode.flatMap { String(data: $0, encoding: .utf8) }

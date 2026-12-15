@@ -238,7 +238,7 @@ final class SyncEngine {
         }
         account = .signedIn(uid: user.uid, email: user.email)
         let local = User.ensureLocal(in: container.mainContext)
-        if let suggestedName, !suggestedName.isEmpty, local.nickname == String(localized: "Guest") {
+        if let suggestedName, !suggestedName.isEmpty, local.nickname == String(appLocalized: "Guest") {
             local.nickname = suggestedName
             try? container.mainContext.save()
         }

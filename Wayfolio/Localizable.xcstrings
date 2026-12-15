@@ -4,236 +4,6 @@
     "" : {
 
     },
-    "Add a title, an introduction, a cover, a type, and at least one route. Each route needs at least two places." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "请添加标题、简介、封面、类型和至少一条路线，且每条路线至少包含两个地点。"
-          }
-        }
-      }
-    },
-    "An account already uses this email. Log in instead." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "该邮箱已注册账户，请直接登录。"
-          }
-        }
-      }
-    },
-    "Choose a stronger password with at least 6 characters." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "请设置更安全的密码，至少 6 个字符。"
-          }
-        }
-      }
-    },
-    "Couldn’t Check In" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法签到"
-          }
-        }
-      }
-    },
-    "Couldn’t connect. Check your connection and try again." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法连接，请检查网络后重试。"
-          }
-        }
-      }
-    },
-    "Couldn’t Delete Account" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法删除账户"
-          }
-        }
-      }
-    },
-    "Couldn’t load this adventure. Try again later." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法加载此冒险，请稍后重试。"
-          }
-        }
-      }
-    },
-    "Couldn’t sign in with Apple. Try again." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "通过 Apple 登录失败，请重试。"
-          }
-        }
-      }
-    },
-    "For your security, log in again and retry." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "为保障账户安全，请重新登录后再试。"
-          }
-        }
-      }
-    },
-    "Log in again to keep syncing." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "请重新登录以继续同步。"
-          }
-        }
-      }
-    },
-    "Log Out?" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "要退出登录吗？"
-          }
-        }
-      }
-    },
-    "Not Ready to Publish" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "暂时无法发布"
-          }
-        }
-      }
-    },
-    "Restart Adventure?" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "要重新开始冒险吗？"
-          }
-        }
-      }
-    },
-    "Some changes haven’t been saved to your account yet. If you log out now, they will be lost." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "部分更改尚未保存到你的账户。如果现在退出登录，这些更改将会丢失。"
-          }
-        }
-      }
-    },
-    "Something went wrong. Try again." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "出了点问题，请重试。"
-          }
-        }
-      }
-    },
-    "The email or password is incorrect." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "邮箱或密码不正确。"
-          }
-        }
-      }
-    },
-    "This account has been disabled." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "此账户已被停用。"
-          }
-        }
-      }
-    },
-    "This clears your check-ins and clue progress, then starts again from the first place." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "这会清除你的签到和线索进度，并从第一个地点重新开始。"
-          }
-        }
-      }
-    },
-    "This email is already used with another sign-in method." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "该邮箱已通过其他方式登录过。"
-          }
-        }
-      }
-    },
-    "Your account changed. Try again." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "账户已变更，请重试。"
-          }
-        }
-      }
-    },
-    "Your account, adventures, published adventures, and progress will be permanently deleted from all your devices. Copies others have added are kept. This can’t be undone." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "你的账户、冒险、已发布的冒险及进度将从你的所有设备上永久删除。其他人已添加的副本会被保留。此操作无法撤销。"
-          }
-        }
-      }
-    },
-    "Your adventures will be removed from this device. They stay in your account, so you can log in again to get them back." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "你的冒险将从此设备上移除，但仍保存在你的账户中，重新登录即可恢复。"
-          }
-        }
-      }
-    },
-    "Your email isn’t verified yet. Open the link we sent you, then try again." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "邮箱尚未验证。请打开我们发送的链接后重试。"
-          }
-        }
-      }
-    },
     "—" : {
       "localizations" : {
         "zh-Hans" : {
@@ -294,34 +64,12 @@
         }
       }
     },
-    "“%@” will be removed from Search. People who already added a copy can keep it." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“%1$@”将从搜索中移除。已经添加副本的人可以继续保留副本。"
-          }
-        }
-      }
-    },
     "(%@)" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "(%1$@)"
-          }
-        }
-      }
-    },
-    "@%@" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "@%1$@"
           }
         }
       }
@@ -490,17 +238,6 @@
         }
       }
     },
-    "Add a cover image before you publish." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "发布前请添加封面。"
-          }
-        }
-      }
-    },
     "Add a location" : {
       "localizations" : {
         "zh-Hans" : {
@@ -551,24 +288,12 @@
         }
       }
     },
-    "Add a title before you publish." : {
-      "extractionState" : "stale",
+    "Add a title, an introduction, a cover, a type, and at least one route. Each route needs at least two places." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "发布前请添加标题。"
-          }
-        }
-      }
-    },
-    "Add at least one route before you publish." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "发布前请至少添加一条路线。"
+            "value" : "请添加标题、简介、封面、类型和至少一条路线，且每条路线至少包含两个地点。"
           }
         }
       }
@@ -703,30 +428,25 @@
         }
       }
     },
-    "Already have an account?" : {
-      "extractionState" : "stale",
+    "An account already uses this email. Log in instead." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已有账号？"
-          }
-        }
-      }
-    },
-    "Already have an account? Sign in" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已有账号？登录"
+            "value" : "该邮箱已注册账户，请直接登录。"
           }
         }
       }
     },
     "Anime" : {
-
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "动画"
+          }
+        }
+      }
     },
     "Answer" : {
       "localizations" : {
@@ -744,28 +464,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "App 问题与建议"
-          }
-        }
-      }
-    },
-    "Apple did not return a sign-in token." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apple 没有返回登录凭证。"
-          }
-        }
-      }
-    },
-    "At least 8 characters" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "至少 8 个字符"
           }
         }
       }
@@ -850,28 +548,6 @@
         }
       }
     },
-    "Check your connection and try again." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "请检查网络后重试。"
-          }
-        }
-      }
-    },
-    "Check your email" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "查看你的邮箱"
-          }
-        }
-      }
-    },
     "Check-in" : {
       "localizations" : {
         "zh-Hans" : {
@@ -932,35 +608,12 @@
         }
       }
     },
-    "Choose a username and nickname. You cannot change the username later." : {
-      "extractionState" : "stale",
+    "Choose a stronger password with at least 6 characters." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "请设置用户名和昵称。用户名之后不能修改。"
-          }
-        }
-      }
-    },
-    "Choose at least one type before you publish." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "发布前请至少选择一种类型。"
-          }
-        }
-      }
-    },
-    "City Walk" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "城市漫步"
+            "value" : "请设置更安全的密码，至少 6 个字符。"
           }
         }
       }
@@ -1065,22 +718,25 @@
         }
       }
     },
-    "Confirm password" : {
-      "extractionState" : "stale",
+    "Confirm with Apple" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "确认密码"
+            "value" : "通过 Apple 确认"
           }
         }
       }
     },
-    "Confirm with Apple" : {
-
-    },
     "Confirm Your Password" : {
-
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "确认你的密码"
+          }
+        }
+      }
     },
     "Connect to the internet to continue." : {
       "localizations" : {
@@ -1088,17 +744,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "请连接网络后继续。"
-          }
-        }
-      }
-    },
-    "Contact" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "联系"
           }
         }
       }
@@ -1123,24 +768,52 @@
         }
       }
     },
-    "Could not load your profile" : {
-      "extractionState" : "stale",
+    "Couldn’t Check In" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "无法载入你的资料"
+            "value" : "无法签到"
           }
         }
       }
     },
-    "Could not load your profile." : {
-      "extractionState" : "stale",
+    "Couldn’t connect. Check your connection and try again." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "无法载入你的资料。"
+            "value" : "无法连接，请检查网络后重试。"
+          }
+        }
+      }
+    },
+    "Couldn’t Delete Account" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法删除账户"
+          }
+        }
+      }
+    },
+    "Couldn’t load this adventure. Try again later." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法加载此冒险，请稍后重试。"
+          }
+        }
+      }
+    },
+    "Couldn’t sign in with Apple. Try again." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通过 Apple 登录失败，请重试。"
           }
         }
       }
@@ -1155,38 +828,12 @@
         }
       }
     },
-    "Create account" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "创建账号"
-          }
-        }
-      }
-    },
     "Create Account" : {
-
-    },
-    "Create an account to save your routes." : {
-      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "创建账号，以保存你的路线。"
-          }
-        }
-      }
-    },
-    "Create an account to start an adventure." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "创建一个账号，开始你的冒险。"
+            "value" : "创建账户"
           }
         }
       }
@@ -1242,7 +889,14 @@
       }
     },
     "Delete Account" : {
-
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "删除账户"
+          }
+        }
+      }
     },
     "Delete Account?" : {
       "localizations" : {
@@ -1290,17 +944,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "请勿发布侵犯版权或隐私、泄露个人信息或敏感地点、骚扰或威胁他人、煽动仇恨、包含露骨色情内容或助长欺诈的资料。请勿利用 Wayfolio 骚扰、威胁或伤害任何人。"
-          }
-        }
-      }
-    },
-    "Don't have an account? Create account" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "还没有账号？创建账号"
           }
         }
       }
@@ -1355,17 +998,6 @@
         }
       }
     },
-    "Each route needs at least two places before you publish." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "发布前每条路线至少要有两个地点。"
-          }
-        }
-      }
-    },
     "Edit" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1396,17 +1028,6 @@
         }
       }
     },
-    "Email either contact for support, content reports, copyright notices, or privacy requests." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "如需帮助，或要提交内容举报、版权通知或隐私请求，请发送邮件联系以下任一联系人。"
-          }
-        }
-      }
-    },
     "Email one of the contacts above with a description of the information you want corrected or removed and enough context to locate it. Keep personal details and sensitive material out of public GitHub issues." : {
       "localizations" : {
         "en" : {
@@ -1417,8 +1038,8 @@
         },
         "zh-Hans" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "请发送邮件联系下方任一联系人，说明你希望更正或删除的信息，并提供足够的线索以便定位。请勿在公开的 GitHub Issues 中发布个人信息或敏感资料。"
+            "state" : "translated",
+            "value" : "请发送邮件给上方任一联系人，说明需要更正或删除的信息，并提供足够的背景以便我们定位。请勿在公开的 GitHub Issue 中留下个人信息或敏感内容。"
           }
         }
       }
@@ -1493,17 +1114,6 @@
         }
       }
     },
-    "Enter a username and a nickname." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "请输入用户名和昵称。"
-          }
-        }
-      }
-    },
     "Enter a valid email address." : {
       "localizations" : {
         "zh-Hans" : {
@@ -1530,28 +1140,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "请输入答案。"
-          }
-        }
-      }
-    },
-    "Enter an email address." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "请输入邮箱地址。"
-          }
-        }
-      }
-    },
-    "Enter the email for your account. If an account exists, we will send a reset message." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "输入你的账号邮箱。如果该地址已注册，我们会发送重置邮件。"
           }
         }
       }
@@ -1586,39 +1174,6 @@
         }
       }
     },
-    "Fair" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "中等"
-          }
-        }
-      }
-    },
-    "Feedback" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "反馈"
-          }
-        }
-      }
-    },
-    "Festival" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "节庆"
-          }
-        }
-      }
-    },
     "Filter Places" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1639,19 +1194,25 @@
         }
       }
     },
-    "Forgot password?" : {
-      "extractionState" : "stale",
+    "For your security, log in again and retry." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "忘记密码？"
+            "value" : "为保障账户安全，请重新登录后再试。"
           }
         }
       }
     },
     "Guest" : {
-
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "访客"
+          }
+        }
+      }
     },
     "Guide" : {
       "localizations" : {
@@ -1659,28 +1220,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "指引"
-          }
-        }
-      }
-    },
-    "Hide password" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "隐藏密码"
-          }
-        }
-      }
-    },
-    "Hiking" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "徒步"
           }
         }
       }
@@ -1735,30 +1274,15 @@
         }
       }
     },
-    "I have read and agree to the Terms of Use" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "我已阅读并同意使用条款"
-          }
-        }
-      }
-    },
-    "I've verified" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "我已验证"
-          }
-        }
-      }
-    },
     "I've Verified My Email" : {
-
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "我已验证邮箱"
+          }
+        }
+      }
     },
     "Icon" : {
       "localizations" : {
@@ -1790,17 +1314,6 @@
         }
       }
     },
-    "If an account exists for this address, we sent a reset message." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "如果该地址已注册，重置邮件已发出。"
-          }
-        }
-      }
-    },
     "Image" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1817,39 +1330,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "进行中"
-          }
-        }
-      }
-    },
-    "Include a letter and a number" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "包含字母和数字"
-          }
-        }
-      }
-    },
-    "Include a letter." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "需包含字母。"
-          }
-        }
-      }
-    },
-    "Include a number." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "需包含数字。"
           }
         }
       }
@@ -1880,6 +1360,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "语言"
+          }
+        }
+      }
+    },
+    "Less" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "收起"
           }
         }
       }
@@ -1954,8 +1444,7 @@
         }
       }
     },
-    "Log in" : {
-      "extractionState" : "stale",
+    "Log In" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -1965,8 +1454,15 @@
         }
       }
     },
-    "Log In" : {
-
+    "Log in again to keep syncing." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请重新登录以继续同步。"
+          }
+        }
+      }
     },
     "Log Out" : {
       "localizations" : {
@@ -1988,6 +1484,16 @@
         }
       }
     },
+    "Log Out?" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要退出登录吗？"
+          }
+        }
+      }
+    },
     "Look" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1999,7 +1505,14 @@
       }
     },
     "Manga" : {
-
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "漫画"
+          }
+        }
+      }
     },
     "Map" : {
       "localizations" : {
@@ -2017,17 +1530,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "将这条线索标为已完成。"
-          }
-        }
-      }
-    },
-    "Meets the requirement of at least 8 characters, including a letter and a number." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已满足至少 8 个字符、包含字母和数字的要求。"
           }
         }
       }
@@ -2053,7 +1555,14 @@
       }
     },
     "Mode" : {
-
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "模式"
+          }
+        }
+      }
     },
     "Modified Date" : {
       "localizations" : {
@@ -2071,6 +1580,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "花费"
+          }
+        }
+      }
+    },
+    "More" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "展开"
           }
         }
       }
@@ -2106,7 +1625,14 @@
       }
     },
     "Movie" : {
-
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "电影"
+          }
+        }
+      }
     },
     "Museums" : {
       "localizations" : {
@@ -2138,34 +1664,22 @@
         }
       }
     },
-    "Need an account?" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "还没有账号？"
-          }
-        }
-      }
-    },
-    "Need an account? Create one" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "还没有账号？创建一个"
-          }
-        }
-      }
-    },
     "New Adventure" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "新建冒险"
+          }
+        }
+      }
+    },
+    "New Clue" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新线索"
           }
         }
       }
@@ -2270,6 +1784,16 @@
         }
       }
     },
+    "Not Ready to Publish" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暂时无法发布"
+          }
+        }
+      }
+    },
     "Not Started" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2291,7 +1815,14 @@
       }
     },
     "Novel" : {
-
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "小说"
+          }
+        }
+      }
     },
     "OK" : {
       "localizations" : {
@@ -2349,17 +1880,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "开门"
-          }
-        }
-      }
-    },
-    "or" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "或"
           }
         }
       }
@@ -2424,85 +1944,15 @@
         }
       }
     },
-    "Password reset email is not configured yet." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "密码重置邮件尚未配置。"
-          }
-        }
-      }
-    },
-    "Password strength" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "密码强度"
-          }
-        }
-      }
-    },
-    "Password strength: Fair" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "密码强度：中等"
-          }
-        }
-      }
-    },
-    "Password strength: Strong" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "密码强度：强"
-          }
-        }
-      }
-    },
-    "Password strength: Weak" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "密码强度：弱"
-          }
-        }
-      }
-    },
-    "Passwords do not match." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "两次输入的密码不一致。"
-          }
-        }
-      }
-    },
-    "Passwords match." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "两次输入的密码一致。"
-          }
-        }
-      }
-    },
     "People see the version you last published. Publish Update shares your latest edits. Set to Private removes “%@” from Search. People who already added a copy keep it." : {
-
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "其他人看到的是你上次发布的版本。“发布更新”会分享你最新的修改；“设为私密”会将“%@”从搜索中移除，已添加副本的人仍可保留。"
+          }
+        }
+      }
     },
     "Phone" : {
       "localizations" : {
@@ -2530,17 +1980,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "照片"
-          }
-        }
-      }
-    },
-    "Pilgrimage" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "朝圣"
           }
         }
       }
@@ -2676,7 +2115,14 @@
       }
     },
     "Publish Update" : {
-
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "发布更新"
+          }
+        }
+      }
     },
     "Published" : {
       "localizations" : {
@@ -2709,7 +2155,14 @@
       }
     },
     "Publishing" : {
-
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "发布中"
+          }
+        }
+      }
     },
     "Publishing adventures" : {
       "localizations" : {
@@ -2722,10 +2175,24 @@
       }
     },
     "Publishing needs an account. Your adventure stays on this device until you publish it." : {
-
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "发布需要账户。在发布之前，你的冒险只会保存在此设备上。"
+          }
+        }
+      }
     },
     "Publishing…" : {
-
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在发布…"
+          }
+        }
+      }
     },
     "question" : {
       "localizations" : {
@@ -2818,15 +2285,11 @@
       }
     },
     "Resend Email" : {
-
-    },
-    "Resend message" : {
-      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "重新发送"
+            "value" : "重新发送邮件"
           }
         }
       }
@@ -2841,23 +2304,22 @@
         }
       }
     },
-    "Reset password" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "重置密码"
-          }
-        }
-      }
-    },
     "Restart" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "重新开始"
+          }
+        }
+      }
+    },
+    "Restart Adventure?" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要重新开始冒险吗？"
           }
         }
       }
@@ -2878,17 +2340,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "洗手间"
-          }
-        }
-      }
-    },
-    "Retry" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "重试"
           }
         }
       }
@@ -2929,28 +2380,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "路线"
-          }
-        }
-      }
-    },
-    "Routes, clues, and notes you create stay associated with your account. You are responsible for the content you add." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "你创建的路线、线索和笔记会保存在你的账号下。你需要对添加的内容负责。"
-          }
-        }
-      }
-    },
-    "Save" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "保存"
           }
         }
       }
@@ -3025,34 +2454,12 @@
         }
       }
     },
-    "Send reset message" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "发送重置邮件"
-          }
-        }
-      }
-    },
     "Set to Private" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "设为私密"
-          }
-        }
-      }
-    },
-    "Set up your profile" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "设置个人资料"
           }
         }
       }
@@ -3107,80 +2514,17 @@
         }
       }
     },
-    "Show password" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "显示密码"
-          }
-        }
-      }
-    },
-    "Sign in" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "登录"
-          }
-        }
-      }
-    },
-    "Sign in to continue your adventures." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "登录以继续你的冒险。"
-          }
-        }
-      }
-    },
-    "Sign In to Publish" : {
-
-    },
-    "Sign in to sync your adventures." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "登录以同步你的冒险。"
-          }
-        }
-      }
-    },
-    "Sign in with Apple" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "通过 Apple 登录"
-          }
-        }
-      }
-    },
     "Sign in with Apple once more to delete your account." : {
-
-    },
-    "Sign Out" : {
-      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "退出登录"
+            "value" : "请再次通过 Apple 登录以删除你的账户。"
           }
         }
       }
     },
-    "Sign up" : {
-      "extractionState" : "stale",
+    "Sign Up" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -3190,11 +2534,45 @@
         }
       }
     },
-    "Sign Up" : {
-
-    },
     "Sign Up / Log In" : {
-
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "注册 / 登录"
+          }
+        }
+      }
+    },
+    "Sign Up or Log In to Publish" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "注册或登录后即可发布"
+          }
+        }
+      }
+    },
+    "Some changes haven’t been saved to your account yet. If you log out now, they will be lost." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "部分更改尚未保存到你的账户。如果现在退出登录，这些更改将会丢失。"
+          }
+        }
+      }
+    },
+    "Something went wrong. Try again." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "出了点问题，请重试。"
+          }
+        }
+      }
     },
     "Star" : {
       "localizations" : {
@@ -3226,34 +2604,12 @@
         }
       }
     },
-    "Strong" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "强"
-          }
-        }
-      }
-    },
     "Subtitle" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "副标题"
-          }
-        }
-      }
-    },
-    "Support" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "支持"
           }
         }
       }
@@ -3298,17 +2654,6 @@
         }
       }
     },
-    "That address is not verified yet." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "这个邮箱还没有完成验证。"
-          }
-        }
-      }
-    },
     "That answer is not correct. Check the hint and try again." : {
       "localizations" : {
         "zh-Hans" : {
@@ -3319,13 +2664,12 @@
         }
       }
     },
-    "That username is already taken." : {
-      "extractionState" : "stale",
+    "The email or password is incorrect." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "这个用户名已被使用。"
+            "value" : "邮箱或密码不正确。"
           }
         }
       }
@@ -3410,6 +2754,16 @@
         }
       }
     },
+    "This account has been disabled." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此账户已被停用。"
+          }
+        }
+      }
+    },
     "this adventure" : {
       "localizations" : {
         "zh-Hans" : {
@@ -3436,6 +2790,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "这位作者还没有发布冒险。"
+          }
+        }
+      }
+    },
+    "This clears your check-ins and clue progress, then starts again from the first place." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这会清除你的签到和线索进度，并从第一个地点重新开始。"
+          }
+        }
+      }
+    },
+    "This email is already used with another sign-in method." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "该邮箱已通过其他方式登录过。"
           }
         }
       }
@@ -3590,38 +2964,12 @@
         }
       }
     },
-    "Use 50 characters or fewer." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "请不要超过 50 个字符。"
-          }
-        }
-      }
-    },
     "Use Another Account" : {
-
-    },
-    "Use at least 8 characters, including a letter and a number." : {
-      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "至少需要 8 个字符，并包含字母和数字。"
-          }
-        }
-      }
-    },
-    "Use at least 8 characters." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "至少使用 8 个字符。"
+            "value" : "使用其他账户"
           }
         }
       }
@@ -3646,28 +2994,6 @@
         }
       }
     },
-    "User Content" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "用户内容"
-          }
-        }
-      }
-    },
-    "Username" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "用户名"
-          }
-        }
-      }
-    },
     "Using Wayfolio" : {
       "localizations" : {
         "zh-Hans" : {
@@ -3678,27 +3004,12 @@
         }
       }
     },
-    "Verification message sent." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "验证邮件已发送。"
-          }
-        }
-      }
-    },
     "Verify Your Email" : {
-
-    },
-    "View terms" : {
-      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "查看使用条款"
+            "value" : "验证你的邮箱"
           }
         }
       }
@@ -3713,41 +3024,22 @@
         }
       }
     },
-    "Wayfolio uses your location to show the map, nearby places, and the route you are following." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wayfolio 会使用你的位置，以显示地图、附近地点，以及你正在走的路线。"
-          }
-        }
-      }
-    },
     "We sent a verification link to %@. Open it, then come back here. Your work stays on this device until you verify." : {
-
-    },
-    "We sent a verification message to %@. Open it to verify your address, then continue." : {
-      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "我们已向 %@ 发送验证邮件。打开邮件完成验证，然后继续。"
+            "value" : "我们已向 %@ 发送验证链接。请打开链接后返回此处。验证完成前，你的内容只会保存在此设备上。"
           }
         }
       }
     },
     "We'll email you a verification link. Your adventures stay on this device until you verify." : {
-
-    },
-    "Weak" : {
-      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "弱"
+            "value" : "我们会向你发送一封包含验证链接的邮件。验证完成前，你的冒险只会保存在此设备上。"
           }
         }
       }
@@ -3772,27 +3064,12 @@
         }
       }
     },
-    "When using the local Auth emulator, the message is not delivered to a real inbox. Open the Emulator UI and use the verification link shown there." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "使用本地 Auth 模拟器时，邮件不会进入真实邮箱。请打开模拟器界面，使用那里显示的验证链接。"
-          }
-        }
-      }
-    },
     "Will publish when you're back online" : {
-
-    },
-    "Write an introduction before you publish." : {
-      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "发布前请写一段简介。"
+            "value" : "恢复网络连接后将自动发布"
           }
         }
       }
@@ -3823,23 +3100,42 @@
         }
       }
     },
-    "You need an account to sync adventures across devices. You can sign in with email or Apple, and you can sign out at any time." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "你需要账号，才能在不同设备间同步冒险。可以使用邮箱或 Apple 登录，也可以随时退出。"
-          }
-        }
-      }
-    },
     "You published “%@”. Removing it permanently deletes the original, including its routes, places, and clues. This cannot be undone." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "你发布了“%1$@”。移除后会永久删除原件，包括其路线、地点和线索。此操作无法撤销。"
+          }
+        }
+      }
+    },
+    "Your account changed. Try again." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "账户已变更，请重试。"
+          }
+        }
+      }
+    },
+    "Your account, adventures, published adventures, and progress will be permanently deleted from all your devices. Copies others have added are kept. This can’t be undone." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的账户、冒险、已发布的冒险及进度将从你的所有设备上永久删除。其他人已添加的副本会被保留。此操作无法撤销。"
+          }
+        }
+      }
+    },
+    "Your adventures will be removed from this device. They stay in your account, so you can log in again to get them back." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的冒险将从此设备上移除，但仍保存在你的账户中，重新登录即可恢复。"
           }
         }
       }
@@ -3854,13 +3150,12 @@
         }
       }
     },
-    "Your content" : {
-      "extractionState" : "stale",
+    "Your email isn’t verified yet. Open the link we sent you, then try again." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "你的内容"
+            "value" : "邮箱尚未验证。请打开我们发送的链接后重试。"
           }
         }
       }

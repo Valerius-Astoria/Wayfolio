@@ -56,11 +56,11 @@ nonisolated enum SyncFailure: LocalizedError {
     case invalid, offline, unavailable, verification, stale
     var errorDescription: String? {
         switch self {
-        case .invalid: String(localized: "Couldn’t load this adventure. Try again later.")
-        case .offline: String(localized: "Connect to the internet to continue.")
-        case .unavailable: String(localized: "Log in again to keep syncing.")
-        case .verification: String(localized: "Your email isn’t verified yet. Open the link we sent you, then try again.")
-        case .stale: String(localized: "Your account changed. Try again.")
+        case .invalid: String(appLocalized: "Couldn’t load this adventure. Try again later.")
+        case .offline: String(appLocalized: "Connect to the internet to continue.")
+        case .unavailable: String(appLocalized: "Log in again to keep syncing.")
+        case .verification: String(appLocalized: "Your email isn’t verified yet. Open the link we sent you, then try again.")
+        case .stale: String(appLocalized: "Your account changed. Try again.")
         }
     }
 }
@@ -78,21 +78,21 @@ extension Error {
             case .networkError:
                 return Self.connectionMessage
             case .invalidEmail:
-                return String(localized: "Enter a valid email address.")
+                return String(appLocalized: "Enter a valid email address.")
             case .wrongPassword, .invalidCredential, .userNotFound, .userMismatch:
-                return String(localized: "The email or password is incorrect.")
+                return String(appLocalized: "The email or password is incorrect.")
             case .emailAlreadyInUse:
-                return String(localized: "An account already uses this email. Log in instead.")
+                return String(appLocalized: "An account already uses this email. Log in instead.")
             case .weakPassword:
-                return String(localized: "Choose a stronger password with at least 6 characters.")
+                return String(appLocalized: "Choose a stronger password with at least 6 characters.")
             case .tooManyRequests:
-                return String(localized: "Too many attempts. Try again later.")
+                return String(appLocalized: "Too many attempts. Try again later.")
             case .userDisabled:
-                return String(localized: "This account has been disabled.")
+                return String(appLocalized: "This account has been disabled.")
             case .requiresRecentLogin:
-                return String(localized: "For your security, log in again and retry.")
+                return String(appLocalized: "For your security, log in again and retry.")
             case .accountExistsWithDifferentCredential, .credentialAlreadyInUse:
-                return String(localized: "This email is already used with another sign-in method.")
+                return String(appLocalized: "This email is already used with another sign-in method.")
             default:
                 break
             }
@@ -103,12 +103,12 @@ extension Error {
             return Self.connectionMessage
         }
         if error.domain == ASAuthorizationError.errorDomain {
-            return String(localized: "Couldn’t sign in with Apple. Try again.")
+            return String(appLocalized: "Couldn’t sign in with Apple. Try again.")
         }
-        return String(localized: "Something went wrong. Try again.")
+        return String(appLocalized: "Something went wrong. Try again.")
     }
 
     private static var connectionMessage: String {
-        String(localized: "Couldn’t connect. Check your connection and try again.")
+        String(appLocalized: "Couldn’t connect. Check your connection and try again.")
     }
 }

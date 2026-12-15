@@ -63,7 +63,7 @@ import SwiftData
          isChecked: Bool = false,
          order: Int,
          route: Route) {
-        self.name = name ?? item.name ?? String(localized: "Unnamed")
+        self.name = name ?? item.name ?? String(appLocalized: "Unnamed")
         self.icon = icon
         self.intro = intro
         self.schedule = schedule
@@ -132,7 +132,7 @@ import SwiftData
     @discardableResult
     func addClue() -> Clue {
         let clue = Clue(
-            clueName: "New Clue",
+            clueName: String(appLocalized: "New Clue"),
             detail: "",
             waypoint: self,
             order: (clues.map(\.order).max() ?? -1) + 1

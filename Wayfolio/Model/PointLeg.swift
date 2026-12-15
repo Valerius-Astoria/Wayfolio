@@ -97,13 +97,13 @@ nonisolated enum TransportType: CaseIterable, Codable {
     var label: IconLabel {
         switch self {
         case .walking:
-            IconLabel(name: String(localized: "walking"), icon: "figure.walk")
+            IconLabel(name: String(appLocalized: "walking"), icon: "figure.walk")
         case .cycling:
-            IconLabel(name: String(localized: "ride"), icon: "bicycle")
+            IconLabel(name: String(appLocalized: "ride"), icon: "bicycle")
         case .automobile:
-            IconLabel(name: String(localized: "drive"), icon: "car.fill")
+            IconLabel(name: String(appLocalized: "drive"), icon: "car.fill")
         case .transit:
-            IconLabel(name: String(localized: "public"), icon: "bus.fill")
+            IconLabel(name: String(appLocalized: "public"), icon: "bus.fill")
         }
     }
 }
