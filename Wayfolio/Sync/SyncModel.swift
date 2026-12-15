@@ -59,7 +59,7 @@ nonisolated enum SyncFailure: LocalizedError {
         case .invalid: String(appLocalized: "Couldn’t load this adventure. Try again later.")
         case .offline: String(appLocalized: "Connect to the internet to continue.")
         case .unavailable: String(appLocalized: "Log in again to keep syncing.")
-        case .verification: String(appLocalized: "Your email isn’t verified yet. Open the link we sent you, then try again.")
+        case .verification: String(appLocalized: "Email not verified. Open the link we sent, then try again.")
         case .stale: String(appLocalized: "Your account changed. Try again.")
         }
     }
@@ -82,17 +82,17 @@ extension Error {
             case .wrongPassword, .invalidCredential, .userNotFound, .userMismatch:
                 return String(appLocalized: "The email or password is incorrect.")
             case .emailAlreadyInUse:
-                return String(appLocalized: "An account already uses this email. Log in instead.")
+                return String(appLocalized: "This email is already registered. Log in instead.")
             case .weakPassword:
-                return String(appLocalized: "Choose a stronger password with at least 6 characters.")
+                return String(appLocalized: "Use a password with at least 6 characters.")
             case .tooManyRequests:
                 return String(appLocalized: "Too many attempts. Try again later.")
             case .userDisabled:
                 return String(appLocalized: "This account has been disabled.")
             case .requiresRecentLogin:
-                return String(appLocalized: "For your security, log in again and retry.")
+                return String(appLocalized: "For security, please log in again.")
             case .accountExistsWithDifferentCredential, .credentialAlreadyInUse:
-                return String(appLocalized: "This email is already used with another sign-in method.")
+                return String(appLocalized: "This email uses a different sign-in method.")
             default:
                 break
             }

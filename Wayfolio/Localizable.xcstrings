@@ -14,52 +14,52 @@
         }
       }
     },
-    "“%@” and its routes, places, and clues will be permanently deleted. This cannot be undone." : {
+    "“%@” will be permanently deleted. This can’t be undone." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“%1$@”及其路线、地点和线索将被永久删除。此操作无法撤销。"
+            "value" : "“%1$@”将被永久删除，此操作无法撤销。"
           }
         }
       }
     },
-    "“%@” will appear in Search. Others can view it and add their own copy. They cannot edit your original." : {
+    "“%@” will appear in Search. Others can add a copy but can’t edit yours." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“%1$@”会出现在搜索列表中。其他玩家可以查看你的作品，并添加自己的副本以进行体验。"
+            "value" : "“%1$@”将出现在搜索中。其他人可以添加副本，但无法编辑你的原作。"
           }
         }
       }
     },
-    "“%@” will be removed from My Adventures, including your progress on this copy. The published original stays available in Search." : {
+    "“%@” and your progress will be removed. The original stays in Search." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“%1$@”将从我的冒险中移除，包括你在这个副本上的进度。已发布的原件仍可在搜索中找到。"
+            "value" : "“%1$@”及你的进度将被移除，原作仍可在搜索中找到。"
           }
         }
       }
     },
-    "“%@” will be removed from My Adventures. The published original stays available in Search." : {
+    "“%@” will be removed. The original stays in Search." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“%1$@”将从我的冒险中移除。已发布的原件仍可在搜索中找到。"
+            "value" : "“%1$@”将被移除，原作仍可在搜索中找到。"
           }
         }
       }
     },
-    "“%@” will be removed from My Adventures. The published original stays available." : {
+    "“%@” will be removed. The original stays available." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“%1$@”将从我的冒险中移除。已发布的原件仍然可用。"
+            "value" : "“%1$@”将被移除，原作仍然可用。"
           }
         }
       }
@@ -288,12 +288,12 @@
         }
       }
     },
-    "Add a title, an introduction, a cover, a type, and at least one route. Each route needs at least two places." : {
+    "Add a title, intro, cover, type, and a route. Each route needs at least two places." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "请添加标题、简介、封面、类型和至少一条路线，且每条路线至少包含两个地点。"
+            "value" : "请添加标题、简介、封面、类型和路线，每条路线至少两个地点。"
           }
         }
       }
@@ -328,12 +328,12 @@
         }
       }
     },
-    "Added successfully. Go start your adventure 🥾" : {
+    "Added! Start your adventure 🥾" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "添加成功。去开始你的冒险 🥾"
+            "value" : "已添加，开始冒险吧 🥾"
           }
         }
       }
@@ -428,12 +428,12 @@
         }
       }
     },
-    "An account already uses this email. Log in instead." : {
+    "This email is already registered. Log in instead." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "该邮箱已注册账户，请直接登录。"
+            "value" : "该邮箱已注册，请直接登录。"
           }
         }
       }
@@ -608,12 +608,12 @@
         }
       }
     },
-    "Choose a stronger password with at least 6 characters." : {
+    "Use a password with at least 6 characters." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "请设置更安全的密码，至少 6 个字符。"
+            "value" : "密码至少需要 6 个字符。"
           }
         }
       }
@@ -1124,12 +1124,12 @@
         }
       }
     },
-    "Enter an answer before checking this clue." : {
+    "Enter an answer first." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "打卡前请先输入答案。"
+            "value" : "请先输入答案。"
           }
         }
       }
@@ -1154,12 +1154,12 @@
         }
       }
     },
-    "Every place is checked in. Completing marks the adventure as finished. Restarting later clears your check-ins and clue progress." : {
+    "All places are checked in. Restarting later will clear your progress." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "每个地点都已打卡。完成后冒险会标为已完成。之后重新开始会清除打卡和线索进度。"
+            "value" : "所有地点均已打卡。之后重新开始将清除进度。"
           }
         }
       }
@@ -1194,12 +1194,12 @@
         }
       }
     },
-    "For your security, log in again and retry." : {
+    "For security, please log in again." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "为保障账户安全，请重新登录后再试。"
+            "value" : "为了安全，请重新登录。"
           }
         }
       }
@@ -1424,22 +1424,22 @@
         }
       }
     },
-    "Location access is restricted on this device, so check-in cannot confirm where you are." : {
+    "Check-in needs location, which is restricted on this device." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "这台设备限制了定位，因此无法确认你在哪里。"
+            "value" : "打卡需要定位，但此设备已限制定位。"
           }
         }
       }
     },
-    "Location access is turned off. Allow it in Settings to check in." : {
+    "Turn on Location in Settings to check in." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "定位未开启。请在设置中允许定位后再打卡。"
+            "value" : "请在设置中开启定位以打卡。"
           }
         }
       }
@@ -1944,12 +1944,12 @@
         }
       }
     },
-    "People see the version you last published. Publish Update shares your latest edits. Set to Private removes “%@” from Search. People who already added a copy keep it." : {
+    "Publish Update shares your latest edits. Set to Private removes “%@” from Search; existing copies are kept." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "其他人看到的是你上次发布的版本。“发布更新”会分享你最新的修改；“设为私密”会将“%@”从搜索中移除，已添加副本的人仍可保留。"
+            "value" : "“发布更新”会同步你的最新修改；“设为私密”会将“%@”从搜索中移除，已有副本不受影响。"
           }
         }
       }
@@ -2174,12 +2174,12 @@
         }
       }
     },
-    "Publishing needs an account. Your adventure stays on this device until you publish it." : {
+    "Log in to publish. Your adventure is saved on this device for now." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "发布需要账户。在发布之前，你的冒险只会保存在此设备上。"
+            "value" : "登录后即可发布，在此之前冒险会保存在本机。"
           }
         }
       }
@@ -2434,12 +2434,12 @@
         }
       }
     },
-    "Search for a place, or choose one on the map, to add it to this route." : {
+    "Search or tap the map to add a place." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "搜索地点，或在地图上选择一个，以加入这条路线。"
+            "value" : "搜索或在地图上选择地点以添加。"
           }
         }
       }
@@ -2554,12 +2554,12 @@
         }
       }
     },
-    "Some changes haven’t been saved to your account yet. If you log out now, they will be lost." : {
+    "Some changes haven’t synced yet and will be lost if you log out now." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "部分更改尚未保存到你的账户。如果现在退出登录，这些更改将会丢失。"
+            "value" : "部分更改尚未同步，现在退出将会丢失。"
           }
         }
       }
@@ -2654,12 +2654,12 @@
         }
       }
     },
-    "That answer is not correct. Check the hint and try again." : {
+    "Not quite. Check the hint and try again." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "答案不正确。请看提示后再试。"
+            "value" : "答案不对，看看提示再试试。"
           }
         }
       }
@@ -2674,42 +2674,42 @@
         }
       }
     },
-    "The photo could not be read. Take it again." : {
+    "Couldn’t read the photo. Please retake it." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "无法读取这张照片。请重新拍摄。"
+            "value" : "无法读取照片，请重拍。"
           }
         }
       }
     },
-    "The photos could not be compared. Try another photo." : {
+    "Couldn’t compare the photos. Try another one." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "无法比较这些照片。请换一张再试。"
+            "value" : "无法比对照片，请换一张。"
           }
         }
       }
     },
-    "The reference photo is missing, so this clue cannot be checked." : {
+    "This clue is missing its reference photo." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "缺少参考照片，因此这条线索无法打卡。"
+            "value" : "此线索缺少参考照片。"
           }
         }
       }
     },
-    "The selected photo could not be loaded. Choose it again." : {
+    "Couldn’t load the photo. Please choose it again." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "无法载入所选照片。请重新选择。"
+            "value" : "无法载入照片，请重新选择。"
           }
         }
       }
@@ -2734,12 +2734,12 @@
         }
       }
     },
-    "These adventures, including their routes, places, and clues, will be permanently deleted. This cannot be undone." : {
+    "These adventures will be permanently deleted. This can’t be undone." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "这些冒险及其路线、地点和线索将被永久删除。此操作无法撤销。"
+            "value" : "这些冒险将被永久删除，此操作无法撤销。"
           }
         }
       }
@@ -2794,42 +2794,42 @@
         }
       }
     },
-    "This clears your check-ins and clue progress, then starts again from the first place." : {
+    "Your progress will be cleared and you’ll start from the first place." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "这会清除你的签到和线索进度，并从第一个地点重新开始。"
+            "value" : "进度将被清除，并从第一个地点重新开始。"
           }
         }
       }
     },
-    "This email is already used with another sign-in method." : {
+    "This email uses a different sign-in method." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "该邮箱已通过其他方式登录过。"
+            "value" : "该邮箱已使用其他方式登录。"
           }
         }
       }
     },
-    "This ends the adventure before every place is checked in. You can restart later, which clears your check-ins and clue progress." : {
+    "Not every place is checked in yet. You can restart later, but your progress will be cleared." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "这会在每个地点都打卡之前结束冒险。之后可以重新开始，重新开始会清除打卡和线索进度。"
+            "value" : "还有地点未打卡。之后可以重新开始，但进度将被清除。"
           }
         }
       }
     },
-    "This photo does not match the reference closely enough. Try again from the place described in the clue." : {
+    "The photo doesn’t match. Try again from the spot in the clue." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "这张照片与参考照片不够相似。请从线索描述的地方再拍一次。"
+            "value" : "照片不匹配，请在线索所指的位置重拍。"
           }
         }
       }
@@ -2844,12 +2844,12 @@
         }
       }
     },
-    "This question does not have an answer yet, so it cannot be checked." : {
+    "This question has no answer set yet." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "这个问题还没有答案，因此无法打卡。"
+            "value" : "此问题尚未设置答案。"
           }
         }
       }
@@ -3024,22 +3024,22 @@
         }
       }
     },
-    "We sent a verification link to %@. Open it, then come back here. Your work stays on this device until you verify." : {
+    "We sent a verification link to %@. Open it, then come back here." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "我们已向 %@ 发送验证链接。请打开链接后返回此处。验证完成前，你的内容只会保存在此设备上。"
+            "value" : "验证链接已发送至 %@，打开后请返回此处。"
           }
         }
       }
     },
-    "We'll email you a verification link. Your adventures stay on this device until you verify." : {
+    "We’ll email you a verification link." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "我们会向你发送一封包含验证链接的邮件。验证完成前，你的冒险只会保存在此设备上。"
+            "value" : "我们将向你发送验证邮件。"
           }
         }
       }
@@ -3074,38 +3074,38 @@
         }
       }
     },
-    "You are about %lld m away. Check-in requires you to be within %lld m." : {
+    "You’re about %lld m away. Get within %lld m to check in." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "You are about %1$lld m away. Check-in requires you to be within %2$lld m."
+            "value" : "You’re about %1$lld m away. Get within %2$lld m to check in."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "你大约在 %1$lld 米外。打卡需要你在 %2$lld 米以内。"
+            "value" : "你距离约 %1$lld 米，需在 %2$lld 米内才能打卡。"
           }
         }
       }
     },
-    "You are not close enough to check in yet." : {
+    "You’re too far away to check in." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "你还不够近，暂时无法打卡。"
+            "value" : "距离太远，无法打卡。"
           }
         }
       }
     },
-    "You published “%@”. Removing it permanently deletes the original, including its routes, places, and clues. This cannot be undone." : {
+    "Removing “%@” will permanently delete your published original. This can’t be undone." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "你发布了“%1$@”。移除后会永久删除原件，包括其路线、地点和线索。此操作无法撤销。"
+            "value" : "移除“%1$@”将永久删除你发布的原作，此操作无法撤销。"
           }
         }
       }
@@ -3120,22 +3120,22 @@
         }
       }
     },
-    "Your account, adventures, published adventures, and progress will be permanently deleted from all your devices. Copies others have added are kept. This can’t be undone." : {
+    "Your account and all your data will be permanently deleted. Copies others added are kept. This can’t be undone." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "你的账户、冒险、已发布的冒险及进度将从你的所有设备上永久删除。其他人已添加的副本会被保留。此操作无法撤销。"
+            "value" : "你的账户及所有数据将被永久删除，他人已添加的副本会保留。此操作无法撤销。"
           }
         }
       }
     },
-    "Your adventures will be removed from this device. They stay in your account, so you can log in again to get them back." : {
+    "Your data is safely stored in the cloud and will sync automatically when you log back in." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "你的冒险将从此设备上移除，但仍保存在你的账户中，重新登录即可恢复。"
+            "value" : "你的数据已安全保存在云端，重新登录后将自动同步。"
           }
         }
       }
@@ -3150,32 +3150,32 @@
         }
       }
     },
-    "Your email isn’t verified yet. Open the link we sent you, then try again." : {
+    "Email not verified. Open the link we sent, then try again." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "邮箱尚未验证。请打开我们发送的链接后重试。"
+            "value" : "邮箱未验证，请打开验证链接后重试。"
           }
         }
       }
     },
-    "Your location could not be determined. Move to an open area and try again." : {
+    "Couldn’t find your location. Move to an open area and try again." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "无法确定你的位置。请到开阔处再试。"
+            "value" : "无法定位，请到开阔处重试。"
           }
         }
       }
     },
-    "Your location could not be determined. Try again." : {
+    "Couldn’t find your location. Try again." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "无法确定你的位置。请再试。"
+            "value" : "无法定位，请重试。"
           }
         }
       }

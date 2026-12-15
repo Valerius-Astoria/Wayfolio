@@ -45,12 +45,12 @@ struct AdventurePublishConfirmation: View {
 
     private var explanation: LocalizedStringKey {
         if isGuest {
-            return "Publishing needs an account. Your adventure stays on this device until you publish it."
+            return "Log in to publish. Your adventure is saved on this device for now."
         }
         if isPublished {
-            return "People see the version you last published. Publish Update shares your latest edits. Set to Private removes “\(adventure.title)” from Search. People who already added a copy keep it."
+            return "Publish Update shares your latest edits. Set to Private removes “\(adventure.title)” from Search; existing copies are kept."
         }
-        return "“\(adventure.title)” will appear in Search. Others can view it and add their own copy. They cannot edit your original."
+        return "“\(adventure.title)” will appear in Search. Others can add a copy but can’t edit yours."
     }
 
     var body: some View {

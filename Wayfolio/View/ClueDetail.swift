@@ -238,7 +238,7 @@ struct ClueDetail: View {
                         do {
                             guard let data = try? await selectedPhoto.loadTransferable(type: Data.self),
                                   let image = UIImage(data: data) else {
-                                throw ConditionFailure(String(appLocalized: "The selected photo could not be loaded. Choose it again."))
+                                throw ConditionFailure(String(appLocalized: "Couldn’t load the photo. Please choose it again."))
                             }
                             try photo.check(photo: image)
                             photoError = nil

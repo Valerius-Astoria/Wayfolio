@@ -75,13 +75,13 @@ struct AccountFlows: ViewModifier {
                 Button("Cancel", role: .cancel) {}
                 Button("Log Out", role: .destructive) { logOut(discarding: false) }
             } message: {
-                Text("Your adventures will be removed from this device. They stay in your account, so you can log in again to get them back.")
+                Text("Your data is safely stored in the cloud and will sync automatically when you log back in.")
             }
             .alert("Unsynced Changes", isPresented: $isConfirmingDiscard) {
                 Button("Cancel", role: .cancel) {}
                 Button("Log Out Anyway", role: .destructive) { logOut(discarding: true) }
             } message: {
-                Text("Some changes haven’t been saved to your account yet. If you log out now, they will be lost.")
+                Text("Some changes haven’t synced yet and will be lost if you log out now.")
             }
             .alert("Delete Account?", isPresented: $isConfirmingDeletion) {
                 Button("Cancel", role: .cancel) {}
@@ -94,7 +94,7 @@ struct AccountFlows: ViewModifier {
                     }
                 }
             } message: {
-                Text("Your account, adventures, published adventures, and progress will be permanently deleted from all your devices. Copies others have added are kept. This can’t be undone.")
+                Text("Your account and all your data will be permanently deleted. Copies others added are kept. This can’t be undone.")
             }
             .alert("Confirm Your Password", isPresented: $isEnteringPassword) {
                 SecureField("Password", text: $password)
@@ -218,7 +218,7 @@ struct AuthView: View {
                 .textContentType(isSignUp ? .newPassword : .password)
         } footer: {
             if isSignUp {
-                Text("We'll email you a verification link. Your adventures stay on this device until you verify.")
+                Text("We’ll email you a verification link.")
             }
         }
         .disabled(isWorking)
@@ -261,7 +261,7 @@ struct AuthView: View {
     @ViewBuilder
     private func verification(_ address: String) -> some View {
         Section {
-            Text("We sent a verification link to \(address). Open it, then come back here. Your work stays on this device until you verify.")
+            Text("We sent a verification link to \(address). Open it, then come back here.")
                 .foregroundStyle(.secondary)
             Button { run(.verify) { try await sync?.checkVerification() } } label: {
                 label("I've Verified My Email", for: .verify)

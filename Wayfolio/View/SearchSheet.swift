@@ -216,9 +216,9 @@ struct SearchSheet: View {
     private var removalMessage: String {
         let name = adventurePendingRemoval?.title ?? String(appLocalized: "this adventure")
         if removalDeletesPublishedAdventure {
-            return String(appLocalized: "You published “\(name)”. Removing it permanently deletes the original, including its routes, places, and clues. This cannot be undone.")
+            return String(appLocalized: "Removing “\(name)” will permanently delete your published original. This can’t be undone.")
         }
-        return String(appLocalized: "“\(name)” will be removed from My Adventures. The published original stays available in Search.")
+        return String(appLocalized: "“\(name)” will be removed. The original stays in Search.")
     }
 
     /// Three single-line filter menus pinned directly below the search bar.
@@ -411,7 +411,7 @@ struct AdventureAddedPrompt: View {
                 .scaleEffect(isChecked ? 1 : 0.6)
                 .opacity(isChecked ? 1 : 0)
 
-            Text("Added successfully. Go start your adventure 🥾")
+            Text("Added! Start your adventure 🥾")
                 .font(.body)
                 .multilineTextAlignment(.center)
 

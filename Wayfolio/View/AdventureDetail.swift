@@ -242,7 +242,7 @@ struct AdventureDetail: View {
         .alert("Not Ready to Publish", isPresented: $showsPublishRestriction) {
             Button("OK", role: .cancel) {}
         } message: {
-            Text("Add a title, an introduction, a cover, a type, and at least one route. Each route needs at least two places.")
+            Text("Add a title, intro, cover, type, and a route. Each route needs at least two places.")
         }
         .sheet(isPresented: $showsAddedPrompt, onDismiss: { pendingAddedCopy = nil }) {
             AdventureAddedPrompt {
@@ -259,7 +259,7 @@ struct AdventureDetail: View {
         }
         .sheet(isPresented: $isConfirmingRemoval) {
             AdventureRemovedPrompt(
-                message: String(appLocalized: "“\(removalName)” will be removed from My Adventures, including your progress on this copy. The published original stays available in Search."),
+                message: String(appLocalized: "“\(removalName)” and your progress will be removed. The original stays in Search."),
                 buttonTitle: String(appLocalized: "Remove"),
                 onConfirm: {
                     isConfirmingRemoval = false
@@ -271,19 +271,19 @@ struct AdventureDetail: View {
             Button("End", role: .destructive, action: endAdventure)
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("This ends the adventure before every place is checked in. You can restart later, which clears your check-ins and clue progress.")
+            Text("Not every place is checked in yet. You can restart later, but your progress will be cleared.")
         }
         .alert("Restart Adventure?", isPresented: $isConfirmingRestart) {
             Button("Restart", role: .destructive, action: restartAdventure)
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("This clears your check-ins and clue progress, then starts again from the first place.")
+            Text("Your progress will be cleared and you’ll start from the first place.")
         }
         .alert("Complete Adventure?", isPresented: $isConfirmingComplete) {
             Button("Complete", action: completeAdventure)
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("Every place is checked in. Completing marks the adventure as finished. Restarting later clears your check-ins and clue progress.")
+            Text("All places are checked in. Restarting later will clear your progress.")
         }
         .onAppear {
             adventure.ensureDayCountCoversRoutes()

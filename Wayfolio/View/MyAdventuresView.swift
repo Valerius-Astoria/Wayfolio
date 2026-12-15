@@ -131,8 +131,8 @@ struct MyAdventuresView: View {
         )) {
             AdventureRemovedPrompt(
                 message: pendingDeletion.count == 1
-                    ? String(appLocalized: "“\(pendingDeletion.first?.title ?? String(appLocalized: "This adventure"))” and its routes, places, and clues will be permanently deleted. This cannot be undone.")
-                    : String(appLocalized: "These adventures, including their routes, places, and clues, will be permanently deleted. This cannot be undone."),
+                    ? String(appLocalized: "“\(pendingDeletion.first?.title ?? String(appLocalized: "This adventure"))” will be permanently deleted. This can’t be undone.")
+                    : String(appLocalized: "These adventures will be permanently deleted. This can’t be undone."),
                 buttonTitle: String(appLocalized: "Delete"),
                 onConfirm: {
                     let doomed = pendingDeletion

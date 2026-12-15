@@ -133,7 +133,7 @@ struct AuthorAdventuresView: View {
             set: { if !$0 { adventurePendingRemoval = nil } }
         )) {
             AdventureRemovedPrompt(
-                message: String(appLocalized: "“\(adventurePendingRemoval?.title ?? String(appLocalized: "This adventure"))” will be removed from My Adventures. The published original stays available."),
+                message: String(appLocalized: "“\(adventurePendingRemoval?.title ?? String(appLocalized: "This adventure"))” will be removed. The original stays available."),
                 buttonTitle: String(appLocalized: "Remove"),
                 onConfirm: {
                     if let adventure = adventurePendingRemoval {
