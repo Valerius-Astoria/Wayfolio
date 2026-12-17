@@ -32,6 +32,7 @@ actor Replica {
     }
 
     func updateIndex(_ listings: [Listing], uid: String?) throws -> [Listing] {
+        try Task.checkCancellation()
         let db = context()
         let local = User.ensureLocal(in: db)
         let all = try db.fetch(FetchDescriptor<Adventure>())
@@ -55,6 +56,7 @@ actor Replica {
     }
 
     func cache(_ listing: Listing, rows: [RecordDTO], avatar: Data?) throws {
+        try Task.checkCancellation()
         let db = context()
         guard rows.count == listing.count, let root = rows.first(where: { $0.kind == .adventure }),
               root.id == listing.id, root.image != nil, root.payload.source == nil else { throw SyncFailure.invalid }
@@ -73,6 +75,7 @@ actor Replica {
     /// Returns whether reconciling remote order created local edits to send back.
     @discardableResult
     func apply(uid: String, profile: RecordDTO?, adventures: [[RecordDTO]], attaching: Bool) throws -> Bool {
+        try Task.checkCancellation()
         let db = context()
         var reordered = false
         let u = User.ensureLocal(in: db)
@@ -413,6 +416,7 @@ extension Replica {
 
     /// Marks confirmed writes synced, unless the record changed again while the write was in flight.
     func acknowledge(_ acks: [Ack]) throws {
+        try Task.checkCancellation()
         let db = ModelContext(container)
         let (u, records) = localGraph(db)
         for ack in acks {
@@ -426,23 +430,27 @@ extension Replica {
                 item.syncBase = ack.base
             }
         }
+        try Task.checkCancellation()
         if db.hasChanges { try db.save() }
     }
 
     /// Records that a release request finished. A newer request stays queued.
     func released(_ release: PendingRelease, version: UUID?) throws {
+        try Task.checkCancellation()
         let db = ModelContext(container)
         let u = User.ensureLocal(in: db)
         guard let a = u.allMyAdventures.first(where: { $0.id == release.adventure }) else { return }
         if a.publication == release.snapshot { a.publication = nil }
         a.publishedVersion = version
         a.isPublished = version != nil
+        try Task.checkCancellation()
         try db.save()
     }
 
     /// Hard-deletes tombstones once the server has them, children first.
     /// Guests never sync, so their tombstones go immediately.
     func purge() throws {
+        try Task.checkCancellation()
         let db = ModelContext(container)
         let (u, records) = localGraph(db)
         let ready = records.values.filter { $0.deletedAt != nil && ($0.syncState == .synced || u.uid == nil) }
@@ -458,8 +466,13 @@ extension Replica {
             if u.uid != nil, let a = item as? Adventure, a.publication != nil { continue }
             db.delete(item)
         }
+        try Task.checkCancellation()
         if db.hasChanges { try db.save() }
     }
+
+    /// All local writes are synchronous on this actor. Await this after cancelling
+    /// old tasks to ensure no previously started write is still saving.
+    func waitForLocalWrites() {}
 
     /// Unsynced edits, deletions, check-ins or queued publications.
     func hasPendingWork() -> Bool {

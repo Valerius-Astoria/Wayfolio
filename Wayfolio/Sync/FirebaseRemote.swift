@@ -158,12 +158,14 @@ nonisolated final class FirebaseRemote: @unchecked Sendable {
     /// the other device changed are kept (`Payload.merge`). A deletion always wins, as the newer change.
     /// Device clocks are never compared.
     func push(_ row: RecordDTO, uid: String) async throws -> PushResult {
+        try Task.checkCancellation()
         let path = privateImagePath(for: row, uid: uid)
         let baseDigest = row.base.flatMap { try? JSONDecoder().decode(Payload.self, from: $0) }?.imageDigest
         let imageChanged = row.base == nil || baseDigest != row.payload.imageDigest
         if !row.deleted, imageChanged, let image = row.image, let path {
             try await upload(image, to: path)
         }
+        try Task.checkCancellation()
         let ref = try reference(for: row, uid: uid)
         let expected = row.version
         let result = try await db.runTransaction { transaction, errorPointer -> Any? in
@@ -203,14 +205,17 @@ nonisolated final class FirebaseRemote: @unchecked Sendable {
     /// One server read of the whole account, used when a guest attaches to an account.
     func fetchAccount(uid: String) async throws -> AccountSnapshot {
         let profileSnapshot = try await profile(uid).getDocument(source: .server)
+        try Task.checkCancellation()
         let profileRow = try profileSnapshot.data().map { try RecordDTO(document: $0, root: nil) }
         var progressRows = [UUID: RecordDTO]()
         for doc in try await progress(uid).getDocuments(source: .server).documents {
             let row = try RecordDTO(document: doc.data(), root: UUID(uuidString: doc.documentID))
             progressRows[row.id] = row
         }
+        try Task.checkCancellation()
         var groups = [[RecordDTO]]()
         for doc in try await adventures(uid).getDocuments(source: .server).documents {
+            try Task.checkCancellation()
             let root = try RecordDTO(document: doc.data(), root: UUID(uuidString: doc.documentID))
             var group = [root]
             for item in try await items(uid, adventure: root.id).getDocuments(source: .server).documents {
@@ -226,6 +231,7 @@ nonisolated final class FirebaseRemote: @unchecked Sendable {
     func attachImages(_ rows: [RecordDTO], ids: Set<UUID>) async throws -> [RecordDTO] {
         var result = rows
         for index in result.indices where ids.contains(result[index].id) {
+            try Task.checkCancellation()
             if let path = result[index].imagePath, !result[index].deleted {
                 result[index].image = try await download(path)
             }
@@ -254,6 +260,7 @@ nonisolated final class FirebaseRemote: @unchecked Sendable {
         var batch = db.batch()
         var pending = 0
         for item in release.items {
+            try Task.checkCancellation()
             var path: String?
             if let image = item.image {
                 path = Self.releaseImagePath(uid: uid, adventure: adventure, version: release.version, item: item.id)
@@ -262,15 +269,19 @@ nonisolated final class FirebaseRemote: @unchecked Sendable {
             batch.setData(try item.publicDocument(imagePath: path), forDocument: items.document(item.id.uuidString))
             pending += 1
             if pending == 400 {
+                try Task.checkCancellation()
                 try await batch.commit()
                 batch = db.batch()
                 pending = 0
             }
         }
+        try Task.checkCancellation()
         if pending > 0 { try await batch.commit() }
 
+        try Task.checkCancellation()
         let entry = listings.document(adventure.uuidString)
         let previous = try await entry.getDocument(source: .server)
+        try Task.checkCancellation()
         try await entry.setData([
             "creatorId": uid,
             "version": release.version.uuidString,
@@ -288,9 +299,11 @@ nonisolated final class FirebaseRemote: @unchecked Sendable {
 
     /// Removes the listing, which also revokes public reads of its releases.
     func unpublish(adventure: UUID, uid: String) async throws {
+        try Task.checkCancellation()
         let entry = listings.document(adventure.uuidString)
         let current = try await entry.getDocument(source: .server)
         guard let data = current.data(), data["creatorId"] as? String == uid else { return }
+        try Task.checkCancellation()
         try await entry.delete()
         if let version = (data["version"] as? String).flatMap(UUID.init(uuidString:)) {
             await discardRelease(adventure: adventure, uid: uid, version: version)

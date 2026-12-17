@@ -438,6 +438,16 @@
         }
       }
     },
+    "An account action is already in progress. Try again shortly." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在处理账户操作，请稍后再试。"
+          }
+        }
+      }
+    },
     "Anime" : {
       "localizations" : {
         "zh-Hans" : {
@@ -778,22 +788,22 @@
         }
       }
     },
-    "Couldn’t connect. Check your connection and try again." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法连接，请检查网络后重试。"
-          }
-        }
-      }
-    },
     "Couldn’t Delete Account" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "无法删除账户"
+          }
+        }
+      }
+    },
+    "Couldn’t Log Out" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法退出登录"
           }
         }
       }
@@ -1464,6 +1474,16 @@
         }
       }
     },
+    "Log in with the account already on this device to keep its changes." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请使用此设备上原有的账户登录，以保留本地改动。"
+          }
+        }
+      }
+    },
     "Log Out" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1870,6 +1890,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "当前营业"
+          }
+        }
+      }
+    },
+    "Open the verification link for %@, then come back here. If the email hasn’t arrived, tap Resend Email." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请打开 %@ 收到的验证链接，再返回此页面。如果没收到邮件，请点按「重新发送邮件」。"
           }
         }
       }
@@ -3024,12 +3054,12 @@
         }
       }
     },
-    "We sent a verification link to %@. Open it, then come back here." : {
+    "We can’t connect to the server right now. Please consider switching to a different network." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "验证链接已发送至 %@，打开后请返回此处。"
+            "value" : "我们暂时无法连接到服务器，请考虑切换您的网络环境"
           }
         }
       }
@@ -3040,6 +3070,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "我们将向你发送验证邮件。"
+          }
+        }
+      }
+    },
+    "We’ll try to sync any pending changes before logging out." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "退出登录前，应用会尝试同步尚未上传的改动。"
           }
         }
       }
@@ -3126,16 +3166,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "你的账户及所有数据将被永久删除，他人已添加的副本会保留。此操作无法撤销。"
-          }
-        }
-      }
-    },
-    "Your data is safely stored in the cloud and will sync automatically when you log back in." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "你的数据已安全保存在云端，重新登录后将自动同步。"
           }
         }
       }

@@ -185,11 +185,16 @@ import SwiftData
     /// The MKMapItem corresponds to the current waypoint.
     ///
     /// - Returns: A map item for the place, used for directions. `nil` if a POI can't be fetched.
-    func getMKMapItem() async -> MKMapItem? { await self.isPOI ? getPOIMKMapItem() : getCustomMKMapItem() }
+    @MainActor
+    func getMKMapItem() async -> MKMapItem? {
+        guard modelContext != nil, !isDeleted, deletedAt == nil else { return nil }
+        return isPOI ? await getPOIMKMapItem() : getCustomMKMapItem()
+    }
 
     /// Fetches the up-to-date map item from Apple Maps using `poiIdentifier`.
     ///
     /// - Returns: The map item, or `nil` if the identifier is missing or the request fails.
+    @MainActor
     private func getPOIMKMapItem() async -> MKMapItem? {
         guard let raw = poiIdentifier, let identifier = MKMapItem.Identifier(rawValue: raw) else { return nil }
         let request = MKMapItemRequest(mapItemIdentifier: identifier)

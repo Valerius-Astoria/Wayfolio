@@ -105,7 +105,11 @@ class MapModel: NSObject, MKLocalSearchCompleterDelegate {
         selectedAdventure = nil
         selectedRoute = nil
         selectedWaypoint = nil
+        selectedPOI = nil
+        highlightedPlace = nil
         drawnRoutes = []
+        drafts.removeAll()
+        ignoreNextPop = false
         navigationPath = NavigationPath()
         userNavigationPath = NavigationPath()
         adventureEditMode = .inactive
@@ -273,7 +277,7 @@ class MapModel: NSObject, MKLocalSearchCompleterDelegate {
     /// Remembers a newly created adventure or route until Done, or until the user pops it.
     func beginDraft(_ model: some PersistentModel, depth: Int, stack: SheetStack) {
         drafts.removeAll { $0.id == model.persistentModelID }
-        drafts.append(NavigationDraft(id: model.persistentModelID, depth: depth, stack: stack))
+        drafts.append(NavigationDraft(id: model.persistentModelID, isAdventure: model is Adventure, depth: depth, stack: stack))
     }
 
     /// Keeps a new adventure or route after the user submits with Done.
@@ -293,8 +297,9 @@ class MapModel: NSObject, MKLocalSearchCompleterDelegate {
         try? context.save()
     }
 
+    /// `registeredModel(for:)` force-casts to the requested type, so check the draft's type before fetching.
     private func discard(_ draft: NavigationDraft, in context: ModelContext) {
-        if let adventure: Adventure = context.registeredModel(for: draft.id) {
+        if draft.isAdventure, let adventure: Adventure = context.registeredModel(for: draft.id) {
             if selectedAdventure?.persistentModelID == adventure.persistentModelID {
                 selectedAdventure = nil
                 selectedRoute = nil
@@ -302,7 +307,7 @@ class MapModel: NSObject, MKLocalSearchCompleterDelegate {
                 isEditingAdventure = false
             }
             adventure.tombstone()
-        } else if let route: Route = context.registeredModel(for: draft.id) {
+        } else if !draft.isAdventure, let route: Route = context.registeredModel(for: draft.id) {
             if selectedRoute?.persistentModelID == route.persistentModelID {
                 selectedRoute = nil
                 selectedWaypoint = nil
@@ -331,12 +336,14 @@ class MapModel: NSObject, MKLocalSearchCompleterDelegate {
         }
 
         for (index, route) in routes.enumerated() {
+            guard !Task.isCancelled, drawnRoutes.indices.contains(index),
+                  drawnRoutes[index].id == route.persistentModelID else { return }
             for leg in route.orderedPointlegs {
-                if Task.isCancelled { return }
-                if let mkRoute = try? await leg.getOfficialDirections() {
-                    if Task.isCancelled { return }
-                    drawnRoutes[index].paths.append(mkRoute)
-                }
+                let directions = try? await leg.getOfficialDirections()
+                // Navigation can clear the overlays while MapKit is still answering.
+                guard !Task.isCancelled, drawnRoutes.indices.contains(index),
+                      drawnRoutes[index].id == route.persistentModelID else { return }
+                if let directions { drawnRoutes[index].paths.append(directions) }
             }
         }
     }
@@ -386,6 +393,8 @@ enum SheetStack: Hashable {
 /// A newly created adventure or route that still needs Done to be kept.
 private struct NavigationDraft: Equatable {
     var id: PersistentIdentifier
+    /// An `Adventure` draft; otherwise a `Route`.
+    var isAdventure: Bool
     var depth: Int
     var stack: SheetStack
 }

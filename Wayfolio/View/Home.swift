@@ -17,7 +17,7 @@ struct Home: View {
     @State private var isTabPresented = true
 
     private var currentUser: User? {
-        users.first(where: \.isSignedInUser)
+        users.first { $0.modelContext != nil && !$0.isDeleted && $0.isSignedInUser }
     }
 
     var body: some View {
@@ -41,6 +41,7 @@ struct Home: View {
                         Group {
                             if let user = currentUser, sync?.isResetting != true {
                                 UserView(user: user)
+                                    .id(user.persistentModelID)
                             } else {
                                 ProgressView()
                             }

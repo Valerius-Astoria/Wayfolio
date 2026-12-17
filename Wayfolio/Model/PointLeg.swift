@@ -48,16 +48,26 @@ import SwiftData
     ///
     /// - Returns: The first route found, or `nil` if there is none.
     /// - Throws: An `MKError` if the directions request fails.
+    @MainActor
     func getOfficialDirections() async throws -> MKRoute? {
+        try Task.checkCancellation()
+        guard modelContext != nil, !isDeleted, deletedAt == nil else { return nil }
         let request = MKDirections.Request()
-        await request.source = startingPoint.getMKMapItem()
-        await request.destination = endPoint.getMKMapItem()
         request.transportType = transportType.directionsTransportType
-        let route = try await MKDirections(request: request).calculate().routes.first
-        guard self.route.adventure.canEdit else { return route }
-        self.expectedTravelTime = route?.expectedTravelTime
-        self.distance = route?.distance
-        return route
+        guard let source = await startingPoint.getMKMapItem() else { return nil }
+        try Task.checkCancellation()
+        guard modelContext != nil, !isDeleted, deletedAt == nil,
+              let destination = await endPoint.getMKMapItem() else { return nil }
+        request.source = source
+        request.destination = destination
+        let directions = try await MKDirections(request: request).calculate().routes.first
+        try Task.checkCancellation()
+        // Account changes can delete this leg while MapKit is working.
+        guard modelContext != nil, !isDeleted, deletedAt == nil else { return nil }
+        guard route.adventure.canEdit else { return directions }
+        expectedTravelTime = directions?.expectedTravelTime
+        distance = directions?.distance
+        return directions
     }
 }
 

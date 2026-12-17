@@ -16,6 +16,7 @@ class SampleData {
 
     /// The in-memory container. Pass it to `.modelContainer(_:)` in previews.
     let modelContainer: ModelContainer
+    let featuredAdventure: Adventure
 
     /// The container's main context.
     var context: ModelContext {
@@ -36,6 +37,7 @@ class SampleData {
 
         do {
             modelContainer = try ModelContainer(for: schema, configurations: [modelConfiguration])
+            featuredAdventure = Adventure.createSampleAdventure(owner: .sample)
             insertSampleData()
             try context.save()
         } catch {
@@ -44,11 +46,10 @@ class SampleData {
     }
 
     private func insertSampleData() {
-        let owner = User.sample
         let otherOwner = User.otherSample
-        context.insert(owner)
+        context.insert(featuredAdventure.owner)
         context.insert(otherOwner)
-        context.insert(Adventure.createSampleAdventure(owner: owner))
+        context.insert(featuredAdventure)
         context.insert(Adventure.createEmptyAdventure(owner: otherOwner))
         context.insert(Adventure.createGuestAdventure(owner: otherOwner))
     }

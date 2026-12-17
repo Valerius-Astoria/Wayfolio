@@ -53,7 +53,7 @@ extension Adventure {
 }
 
 nonisolated enum SyncFailure: LocalizedError {
-    case invalid, offline, unavailable, verification, stale
+    case invalid, offline, unavailable, verification, stale, accountBusy, differentAccount, accountTimeout
     var errorDescription: String? {
         switch self {
         case .invalid: String(appLocalized: "Couldn’t load this adventure. Try again later.")
@@ -61,6 +61,9 @@ nonisolated enum SyncFailure: LocalizedError {
         case .unavailable: String(appLocalized: "Log in again to keep syncing.")
         case .verification: String(appLocalized: "Email not verified. Open the link we sent, then try again.")
         case .stale: String(appLocalized: "Your account changed. Try again.")
+        case .accountBusy: String(appLocalized: "An account action is already in progress. Try again shortly.")
+        case .accountTimeout: String(appLocalized: "We can’t connect to the server right now. Please consider switching to a different network.")
+        case .differentAccount: String(appLocalized: "Log in with the account already on this device to keep its changes.")
         }
     }
 }
@@ -109,6 +112,6 @@ extension Error {
     }
 
     private static var connectionMessage: String {
-        String(appLocalized: "Couldn’t connect. Check your connection and try again.")
+        SyncFailure.accountTimeout.localizedDescription
     }
 }

@@ -21,7 +21,31 @@ struct WayfolioApp: App {
 
     init() {
         let environment = ProcessInfo.processInfo.environment
+        #if DEBUG && targetEnvironment(simulator)
+        if let name = environment["WAYFOLIO_PROMO_SCREEN"], let screen = PromoDemo.Screen(rawValue: name) {
+            let demoMap = MapModel()
+            do {
+                modelContainer = try PromoDemo.makeContainer(screen: screen, map: demoMap)
+            } catch {
+                fatalError("Could not create promo demo: \(error)")
+            }
+            _mapModel = State(initialValue: demoMap)
+            syncEngine = nil
+            return
+        }
+        #endif
         #if DEBUG
+        if environment["WAYFOLIO_SAMPLE_DATA"] == "da-vinci-code" {
+            let sample = SampleData.shared
+            let demoMap = MapModel()
+            demoMap.select(sample.featuredAdventure)
+            demoMap.navigationPath.append(sample.featuredAdventure)
+            demoMap.sheetDetent = .large
+            _mapModel = State(initialValue: demoMap)
+            modelContainer = sample.modelContainer
+            syncEngine = nil
+            return
+        }
         if environment["XCODE_RUNNING_FOR_PREVIEWS"] == "1" {
             modelContainer = SampleData.shared.modelContainer
             syncEngine = nil

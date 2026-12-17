@@ -57,6 +57,7 @@ struct AccountFlows: ViewModifier {
     @State private var isConfirmingWithApple = false
     @State private var password = ""
     @State private var message: String?
+    @State private var failedRequest: AccountRequest?
 
     func body(content: Content) -> some View {
         content
@@ -75,7 +76,7 @@ struct AccountFlows: ViewModifier {
                 Button("Cancel", role: .cancel) {}
                 Button("Log Out", role: .destructive) { logOut(discarding: false) }
             } message: {
-                Text("Your data is safely stored in the cloud and will sync automatically when you log back in.")
+                Text("We’ll try to sync any pending changes before logging out.")
             }
             .alert("Unsynced Changes", isPresented: $isConfirmingDiscard) {
                 Button("Cancel", role: .cancel) {}
@@ -107,7 +108,8 @@ struct AccountFlows: ViewModifier {
                     deleteAccount(proof)
                 }
             }
-            .alert("Couldn’t Delete Account", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) {
+            .alert(failedRequest == .logOut ? "Couldn’t Log Out" : "Couldn’t Delete Account",
+                   isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) {
                 Button("OK", role: .cancel) {}
             } message: {
                 Text(message ?? "")
@@ -120,10 +122,15 @@ struct AccountFlows: ViewModifier {
         Task {
             defer { busy = nil }
             // Account data is about to be deleted, so the map drops every reference to it first.
-            let result = await sync.signOut(discardingUnsyncedChanges: discarding) {
-                mapModel.resetForSignOut()
+            do {
+                let result = try await sync.signOut(discardingUnsyncedChanges: discarding) {
+                    mapModel.resetForSignOut()
+                }
+                if result == .unsyncedChanges { isConfirmingDiscard = true }
+            } catch {
+                failedRequest = .logOut
+                message = error.userMessage
             }
-            if result == .unsyncedChanges { isConfirmingDiscard = true }
         }
     }
 
@@ -135,6 +142,7 @@ struct AccountFlows: ViewModifier {
             do {
                 try await sync.deleteAccount(proof) { mapModel.resetForSignOut() }
             } catch {
+                failedRequest = .delete
                 message = error.userMessage
             }
         }
@@ -160,8 +168,12 @@ struct AuthView: View {
     @State private var errorText: String?
     @State private var nonce = ""
 
-    private var isSignUp: Bool { mode == .signUp }
-    private var isWorking: Bool { pending != nil }
+    private var isRecovering: Bool {
+        if case .needsSignIn = sync?.account { true } else { false }
+    }
+
+    private var isSignUp: Bool { !isRecovering && mode == .signUp }
+    private var isWorking: Bool { pending != nil || sync?.isChangingAccount == true }
     private var isOnline: Bool { sync?.isOnline == true }
 
     var body: some View {
@@ -174,9 +186,9 @@ struct AuthView: View {
                 }
                 if let errorText {
                     Text(errorText).foregroundStyle(.red)
-                }
-                if !isOnline {
-                    Text("Connect to the internet to continue.").foregroundStyle(.secondary)
+                } else if !isOnline, !isWorking {
+                    Text("We can’t connect to the server right now. Please consider switching to a different network.")
+                        .foregroundStyle(.secondary)
                 }
             }
             .navigationTitle(title)
@@ -184,6 +196,7 @@ struct AuthView: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
+                        .disabled(pending != nil)
                 }
             }
         }
@@ -201,12 +214,14 @@ struct AuthView: View {
     @ViewBuilder
     private var credentials: some View {
         Section {
-            Picker("Mode", selection: $mode) {
-                Text("Sign Up").tag(Mode.signUp)
-                Text("Log In").tag(Mode.logIn)
+            if !isRecovering {
+                Picker("Mode", selection: $mode) {
+                    Text("Sign Up").tag(Mode.signUp)
+                    Text("Log In").tag(Mode.logIn)
+                }
+                .pickerStyle(.segmented)
+                .accessibilityIdentifier("auth.mode")
             }
-            .pickerStyle(.segmented)
-            .accessibilityIdentifier("auth.mode")
             TextField("Email", text: $email)
                 .accessibilityIdentifier("auth.email")
                 .textContentType(.emailAddress)
@@ -261,7 +276,7 @@ struct AuthView: View {
     @ViewBuilder
     private func verification(_ address: String) -> some View {
         Section {
-            Text("We sent a verification link to \(address). Open it, then come back here.")
+            Text("Open the verification link for \(address), then come back here. If the email hasn’t arrived, tap Resend Email.")
                 .foregroundStyle(.secondary)
             Button { run(.verify) { try await sync?.checkVerification() } } label: {
                 label("I've Verified My Email", for: .verify)
@@ -272,10 +287,19 @@ struct AuthView: View {
             }
             .disabled(isWorking || !isOnline)
         }
+        useAnotherAccount
+    }
+
+    private var useAnotherAccount: some View {
         Section {
             Button("Use Another Account", role: .destructive) {
-                errorText = nil
-                sync?.cancelVerification()
+                do {
+                    try sync?.cancelVerification()
+                    password = ""
+                    errorText = nil
+                } catch {
+                    errorText = error.userMessage
+                }
             }
             .disabled(isWorking)
         }

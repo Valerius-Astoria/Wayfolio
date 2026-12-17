@@ -1,3 +1,4 @@
+import class FirebaseAuth.Auth
 import FirebaseFirestore
 import Foundation
 import SwiftData
@@ -132,7 +133,7 @@ struct EmulatorTests {
         let password = "correct-horse"
         try await createVerifiedUser(email: email, password: password)
         let (container, engine) = try makeDevice()
-        engine.cancelVerification()
+        try engine.cancelVerification()
         engine.start()
         try await engine.signIn(email: email, password: password)
         let uid = try #require(engine.uid)
@@ -141,7 +142,11 @@ struct EmulatorTests {
         let replica = Replica(container)
         let remote = FirebaseRemote()
         let profile = remote.profile(uid)
-        #expect(try await profile.getDocument(source: .server).data()?["username"] as? String == "")
+        // The account is usable as soon as its data is loaded. The first upload runs in the background.
+        let initialUploadFinished = try await eventually {
+            try await profile.getDocument(source: .server).data()?["username"] as? String == ""
+        }
+        try #require(initialUploadFinished)
         // An older client has set a handle. A profile save must preserve it.
         try await profile.updateData(["username": "prior_handle", "updatedAt": FieldValue.serverTimestamp()])
 
@@ -159,7 +164,7 @@ struct EmulatorTests {
         await engine.setNetworkEnabled(true, includingFirestore: false)
         #expect(try await eventually { await !replica.hasPendingWork() })
         #expect(try await remote.fetchAccount(uid: uid).profile?.payload.nickname == "Offline edit")
-        _ = await engine.signOut(discardingUnsyncedChanges: true)
+        _ = try await engine.signOut(discardingUnsyncedChanges: true)
     }
 
     @Test func automaticSyncSendsOrderRepairsMadeByTheListener() async throws {
@@ -167,7 +172,7 @@ struct EmulatorTests {
         let password = "correct-horse"
         try await createVerifiedUser(email: email, password: password)
         let (container, engine) = try makeDevice()
-        engine.cancelVerification()
+        try engine.cancelVerification()
         engine.start()
         try await engine.signIn(email: email, password: password)
         let uid = try #require(engine.uid)
@@ -190,7 +195,7 @@ struct EmulatorTests {
             let snapshot = try await remote.fetchAccount(uid: uid)
             return snapshot.adventures.joined().first { $0.id == route.id }?.payload.order == 0
         })
-        #expect(await engine.signOut() == .signedOut)
+        #expect(try await engine.signOut() == .signedOut)
     }
 
     @Test func signOutSavesAndUploadsTheLastEditBeforeWiping() async throws {
@@ -198,22 +203,22 @@ struct EmulatorTests {
         let password = "correct-horse"
         try await createVerifiedUser(email: email, password: password)
         let (container, engine) = try makeDevice()
-        engine.cancelVerification()
+        try engine.cancelVerification()
         engine.start()
         try await engine.signIn(email: email, password: password)
         let context = container.mainContext
         context.autosaveEnabled = false
         let me = User.ensureLocal(in: context)
         me.nickname = "Last edit"
-        let logout = Task.immediate { await engine.signOut() }
+        let logout = Task.immediate { try await engine.signOut() }
         // A second edit arrives while sign-out is checking the outbox.
         me.motto = "One more change"
-        #expect(await logout.value == .signedOut)
+        #expect(try await logout.value == .signedOut)
 
         try await engine.signIn(email: email, password: password)
         #expect(User.ensureLocal(in: context).nickname == "Last edit")
         #expect(User.ensureLocal(in: context).motto == "One more change")
-        _ = await engine.signOut(discardingUnsyncedChanges: true)
+        _ = try await engine.signOut(discardingUnsyncedChanges: true)
     }
 
     @Test func rejectedOnlineWriteStaysLocalUntilCorrectedAndSynced() async throws {
@@ -221,7 +226,7 @@ struct EmulatorTests {
         let password = "correct-horse"
         try await createVerifiedUser(email: email, password: password)
         let (container, engine) = try makeDevice()
-        engine.cancelVerification()
+        try engine.cancelVerification()
         engine.start()
         try await engine.signIn(email: email, password: password)
         let uid = try #require(engine.uid)
@@ -231,14 +236,14 @@ struct EmulatorTests {
 
         // The profile rule rejects nicknames longer than 128 characters, even online.
         me.nickname = String(repeating: "a", count: 129)
-        #expect(await engine.signOut() == .unsyncedChanges)
+        #expect(try await engine.signOut() == .unsyncedChanges)
         #expect(engine.uid == uid)
         #expect(await replica.hasPendingWork())
         me.nickname = "Corrected"
         try context.save()
         #expect(try await eventually { await !replica.hasPendingWork() })
         #expect(try await FirebaseRemote().fetchAccount(uid: uid).profile?.payload.nickname == "Corrected")
-        #expect(await engine.signOut() == .signedOut)
+        #expect(try await engine.signOut() == .signedOut)
     }
 
     @Test func signOutWipesLocalAccountDataAndLeavesTheCloudUntouched() async throws {
@@ -249,7 +254,7 @@ struct EmulatorTests {
         let container = try makeContainer()
         let context = container.mainContext
         let engine = SyncEngine(container: container)
-        engine.cancelVerification() // Drop any Firebase session left in the simulator keychain.
+        try engine.cancelVerification() // Drop any Firebase session left in the simulator keychain.
         User.ensureLocal(in: context)
         try context.save()
         engine.start()
@@ -279,13 +284,13 @@ struct EmulatorTests {
         try context.save()
 
         // The final push fails, so the user is asked. Cancelling keeps everything.
-        #expect(await engine.signOut() == .unsyncedChanges)
+        #expect(try await engine.signOut() == .unsyncedChanges)
         #expect(engine.uid == uid)
         #expect(try context.fetchCount(privateAdventure) == 1)
         #expect(try context.fetchCount(privateRoute) == 1)
 
         // Confirming discards the local account data without touching the cloud.
-        #expect(await engine.signOut(discardingUnsyncedChanges: true) == .signedOut)
+        #expect(try await engine.signOut(discardingUnsyncedChanges: true) == .signedOut)
         #expect(engine.account == .guest)
         let locals = try context.fetch(FetchDescriptor<User>(predicate: #Predicate { $0.isLocal }))
         #expect(locals.count == 1)
@@ -296,7 +301,11 @@ struct EmulatorTests {
 
         // Reconnect and read the cloud through a fresh device.
         await engine.setNetworkEnabled(true)
+        engine.foreground()
         try await Task.sleep(for: .seconds(1))
+        #expect(engine.account == .guest)
+        #expect(Auth.auth().currentUser == nil)
+        #expect(try context.fetchCount(privateAdventure) == 0)
         let other = try makeContainer()
         let second = SyncEngine(container: other)
         User.ensureLocal(in: other.mainContext)
@@ -308,7 +317,41 @@ struct EmulatorTests {
         #expect(restored.first?.deletedAt == nil)
         #expect(restored.first?.routes.count == 1)
         #expect(User.ensureLocal(in: other.mainContext).pinnedAdventureIDs == [adventureID])
-        _ = await second.signOut(discardingUnsyncedChanges: true)
+        _ = try await second.signOut(discardingUnsyncedChanges: true)
+    }
+
+    @Test func verifiedSignInStaysOnCredentialsWhenFirestoreWasUnreachable() async throws {
+        let email = "wayfolio-\(UUID().uuidString.prefix(8).lowercased())@example.com"
+        let password = "correct-horse"
+        try await createVerifiedUser(email: email, password: password)
+        let (container, engine) = try makeDevice()
+        try engine.cancelVerification()
+        let context = container.mainContext
+        let guest = User.ensureLocal(in: context)
+        guest.nickname = "My offline profile"
+        try context.save()
+
+        // Auth still works, but Firestore is unreachable even with a working local network.
+        let firestore = Firestore.firestore()
+        try await firestore.disableNetwork()
+        do {
+            try await engine.signIn(email: email, password: password)
+            Issue.record("Attaching the account unexpectedly succeeded without Firestore")
+        } catch {
+            #expect(engine.account == .guest)
+            #expect(Auth.auth().currentUser == nil)
+            #expect(engine.uid == nil)
+            #expect(guest.uid == nil)
+            #expect(guest.nickname == "My offline profile")
+        }
+        try await firestore.enableNetwork()
+
+        // Submitting the same credentials works after the connection comes back.
+        try await engine.signIn(email: email, password: password)
+        let uid = try #require(engine.uid)
+        #expect(Auth.auth().currentUser?.uid == uid)
+        #expect(User.ensureLocal(in: context).uid == uid)
+        #expect(try await engine.signOut(discardingUnsyncedChanges: true) == .signedOut)
     }
 
     @Test func offlinePublishWaitsThenGuestsCanReadIt() async throws {
@@ -319,7 +362,7 @@ struct EmulatorTests {
         let container = try makeContainer()
         let context = container.mainContext
         let author = SyncEngine(container: container)
-        author.cancelVerification()
+        try author.cancelVerification()
         User.ensureLocal(in: context)
         try context.save()
         author.start()
@@ -359,7 +402,7 @@ struct EmulatorTests {
         let adventureID = adventure.id
 
         // A guest on another device, never signed in.
-        #expect(await author.signOut() == .signedOut)
+        #expect(try await author.signOut() == .signedOut)
         let guestContainer = try makeContainer()
         User.ensureLocal(in: guestContainer.mainContext)
         try guestContainer.mainContext.save()
@@ -388,7 +431,7 @@ struct EmulatorTests {
 
         // Device A creates and syncs an adventure.
         let (containerA, deviceA) = try makeDevice()
-        deviceA.cancelVerification()
+        try deviceA.cancelVerification()
         deviceA.start()
         try await deviceA.signIn(email: email, password: password)
         let uid = try #require(deviceA.uid)
@@ -436,8 +479,8 @@ struct EmulatorTests {
         }, "B receives A's title and check-in")
         #expect(try routeOnB()?.subtitle == "Afternoon")
 
-        _ = await deviceB.signOut(discardingUnsyncedChanges: true)
-        _ = await deviceA.signOut(discardingUnsyncedChanges: true)
+        _ = try await deviceB.signOut(discardingUnsyncedChanges: true)
+        _ = try await deviceA.signOut(discardingUnsyncedChanges: true)
     }
 
     @Test func deletingTheAccountRemovesItsCloudData() async throws {
@@ -447,7 +490,7 @@ struct EmulatorTests {
 
         let (container, engine) = try makeDevice()
         let context = container.mainContext
-        engine.cancelVerification()
+        try engine.cancelVerification()
         engine.start()
         try await engine.signIn(email: email, password: password)
         let uid = try #require(engine.uid)
@@ -502,7 +545,7 @@ struct EmulatorTests {
         let idToken = String(decoding: try JSONSerialization.data(withJSONObject: claims), as: UTF8.self)
 
         let (container, engine) = try makeDevice()
-        engine.cancelVerification()
+        try engine.cancelVerification()
         engine.start()
         var name = PersonNameComponents()
         name.givenName = "Ada"

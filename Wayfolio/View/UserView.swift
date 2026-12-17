@@ -175,7 +175,13 @@ private struct UserProfileList: View {
             }
             .disabled(isEditing)
 
-            if isSignedIn {
+            if needsSignIn {
+                Section {
+                    Text("Log in again to keep syncing.")
+                        .foregroundStyle(.secondary)
+                }
+            }
+            if isSignedIn || needsSignIn {
                 AccountSection(request: $accountRequest, busy: accountBusy)
                     .disabled(isEditing)
             }
@@ -186,6 +192,10 @@ private struct UserProfileList: View {
 
     private var isSignedIn: Bool {
         if case .signedIn = sync?.account { true } else { false }
+    }
+
+    private var needsSignIn: Bool {
+        if case .needsSignIn = sync?.account { true } else { false }
     }
 
     private var themeRow: some View {
